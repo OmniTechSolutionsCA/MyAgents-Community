@@ -5935,6 +5935,76 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.AgentEvalCase.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.AgentEvalCase.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.AgentEvalCase",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.AgentEvalCase.yml\" sourcestartlinenumber=\"1\">A single scripted evaluation scenario for an agent.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.AgentEvalJudges.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.AgentEvalJudges.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.AgentEvalJudges",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.AgentEvalJudges.yml\" sourcestartlinenumber=\"1\">Built-in evaluator factories for <xref href=\"MyAgents.Testing.AgentEvalCase.CustomEvaluator\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.AgentEvalOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.AgentEvalOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.AgentEvalOutcome",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.AgentEvalOutcome.yml\" sourcestartlinenumber=\"1\">Observed outcome for a single <xref href=\"MyAgents.Testing.AgentEvalCase\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.AgentEvalRunner.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.AgentEvalRunner.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.AgentEvalRunner",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.AgentEvalRunner.yml\" sourcestartlinenumber=\"1\">Executes a dataset of <xref href=\"MyAgents.Testing.AgentEvalCase\" data-throw-if-not-resolved=\"false\"></xref> scenarios against an <xref href=\"MyAgents.Core.IAgentSessionFactory\" data-throw-if-not-resolved=\"false\"></xref>\nand produces an <xref href=\"MyAgents.Testing.AgentEvalScorecard\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.AgentEvalScorecard.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.AgentEvalScorecard.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.AgentEvalScorecard",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.AgentEvalScorecard.yml\" sourcestartlinenumber=\"1\">Aggregated scorecard across an <xref href=\"MyAgents.Testing.AgentEvalRunner\" data-throw-if-not-resolved=\"false\"></xref> run.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Testing.FakeAgentSession.yml",
       "output": {
         ".html": {

@@ -26196,6 +26196,430 @@ references:
   commentId: N:MyAgents.Testing
   fullName: MyAgents.Testing
   nameWithType: MyAgents.Testing
+- uid: MyAgents.Testing.AgentEvalCase
+  name: AgentEvalCase
+  href: api/MyAgents.Testing.AgentEvalCase.html
+  commentId: T:MyAgents.Testing.AgentEvalCase
+  fullName: MyAgents.Testing.AgentEvalCase
+  nameWithType: AgentEvalCase
+- uid: MyAgents.Testing.AgentEvalCase.#ctor(System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Nullable{System.Boolean},System.Collections.Generic.IReadOnlyList{System.String},System.Func{MyAgents.Testing.AgentEvalOutcome,System.Threading.Tasks.ValueTask{System.Boolean}},System.String)
+  name: AgentEvalCase(string, IReadOnlyList<AgentMessage>, bool?, IReadOnlyList<string>?, Func<AgentEvalOutcome, ValueTask<bool>>?, string?)
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase__ctor_System_String_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Nullable_System_Boolean__System_Collections_Generic_IReadOnlyList_System_String__System_Func_MyAgents_Testing_AgentEvalOutcome_System_Threading_Tasks_ValueTask_System_Boolean___System_String_
+  commentId: M:MyAgents.Testing.AgentEvalCase.#ctor(System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Nullable{System.Boolean},System.Collections.Generic.IReadOnlyList{System.String},System.Func{MyAgents.Testing.AgentEvalOutcome,System.Threading.Tasks.ValueTask{System.Boolean}},System.String)
+  name.vb: New(String, IReadOnlyList(Of AgentMessage), Boolean?, IReadOnlyList(Of String), Func(Of AgentEvalOutcome, ValueTask(Of Boolean)), String)
+  fullName: MyAgents.Testing.AgentEvalCase.AgentEvalCase(string, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>, bool?, System.Collections.Generic.IReadOnlyList<string>?, System.Func<MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask<bool>>?, string?)
+  fullName.vb: MyAgents.Testing.AgentEvalCase.New(String, System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.AgentMessage), Boolean?, System.Collections.Generic.IReadOnlyList(Of String), System.Func(Of MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask(Of Boolean)), String)
+  nameWithType: AgentEvalCase.AgentEvalCase(string, IReadOnlyList<AgentMessage>, bool?, IReadOnlyList<string>?, Func<AgentEvalOutcome, ValueTask<bool>>?, string?)
+  nameWithType.vb: AgentEvalCase.New(String, IReadOnlyList(Of AgentMessage), Boolean?, IReadOnlyList(Of String), Func(Of AgentEvalOutcome, ValueTask(Of Boolean)), String)
+- uid: MyAgents.Testing.AgentEvalCase.#ctor*
+  name: AgentEvalCase
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase__ctor_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Testing.AgentEvalCase.AgentEvalCase
+  fullName.vb: MyAgents.Testing.AgentEvalCase.New
+  nameWithType: AgentEvalCase.AgentEvalCase
+  nameWithType.vb: AgentEvalCase.New
+- uid: MyAgents.Testing.AgentEvalCase.CaseId
+  name: CaseId
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_CaseId
+  commentId: P:MyAgents.Testing.AgentEvalCase.CaseId
+  fullName: MyAgents.Testing.AgentEvalCase.CaseId
+  nameWithType: AgentEvalCase.CaseId
+- uid: MyAgents.Testing.AgentEvalCase.CaseId*
+  name: CaseId
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_CaseId_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.CaseId
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.CaseId
+  nameWithType: AgentEvalCase.CaseId
+- uid: MyAgents.Testing.AgentEvalCase.CustomEvaluator
+  name: CustomEvaluator
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_CustomEvaluator
+  commentId: P:MyAgents.Testing.AgentEvalCase.CustomEvaluator
+  fullName: MyAgents.Testing.AgentEvalCase.CustomEvaluator
+  nameWithType: AgentEvalCase.CustomEvaluator
+- uid: MyAgents.Testing.AgentEvalCase.CustomEvaluator*
+  name: CustomEvaluator
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_CustomEvaluator_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.CustomEvaluator
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.CustomEvaluator
+  nameWithType: AgentEvalCase.CustomEvaluator
+- uid: MyAgents.Testing.AgentEvalCase.Description
+  name: Description
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_Description
+  commentId: P:MyAgents.Testing.AgentEvalCase.Description
+  fullName: MyAgents.Testing.AgentEvalCase.Description
+  nameWithType: AgentEvalCase.Description
+- uid: MyAgents.Testing.AgentEvalCase.Description*
+  name: Description
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_Description_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.Description
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.Description
+  nameWithType: AgentEvalCase.Description
+- uid: MyAgents.Testing.AgentEvalCase.ExpectedEscalation
+  name: ExpectedEscalation
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_ExpectedEscalation
+  commentId: P:MyAgents.Testing.AgentEvalCase.ExpectedEscalation
+  fullName: MyAgents.Testing.AgentEvalCase.ExpectedEscalation
+  nameWithType: AgentEvalCase.ExpectedEscalation
+- uid: MyAgents.Testing.AgentEvalCase.ExpectedEscalation*
+  name: ExpectedEscalation
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_ExpectedEscalation_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.ExpectedEscalation
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.ExpectedEscalation
+  nameWithType: AgentEvalCase.ExpectedEscalation
+- uid: MyAgents.Testing.AgentEvalCase.ExpectedOutputContains
+  name: ExpectedOutputContains
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_ExpectedOutputContains
+  commentId: P:MyAgents.Testing.AgentEvalCase.ExpectedOutputContains
+  fullName: MyAgents.Testing.AgentEvalCase.ExpectedOutputContains
+  nameWithType: AgentEvalCase.ExpectedOutputContains
+- uid: MyAgents.Testing.AgentEvalCase.ExpectedOutputContains*
+  name: ExpectedOutputContains
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_ExpectedOutputContains_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.ExpectedOutputContains
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.ExpectedOutputContains
+  nameWithType: AgentEvalCase.ExpectedOutputContains
+- uid: MyAgents.Testing.AgentEvalCase.Messages
+  name: Messages
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_Messages
+  commentId: P:MyAgents.Testing.AgentEvalCase.Messages
+  fullName: MyAgents.Testing.AgentEvalCase.Messages
+  nameWithType: AgentEvalCase.Messages
+- uid: MyAgents.Testing.AgentEvalCase.Messages*
+  name: Messages
+  href: api/MyAgents.Testing.AgentEvalCase.html#MyAgents_Testing_AgentEvalCase_Messages_
+  commentId: Overload:MyAgents.Testing.AgentEvalCase.Messages
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalCase.Messages
+  nameWithType: AgentEvalCase.Messages
+- uid: MyAgents.Testing.AgentEvalJudges
+  name: AgentEvalJudges
+  href: api/MyAgents.Testing.AgentEvalJudges.html
+  commentId: T:MyAgents.Testing.AgentEvalJudges
+  fullName: MyAgents.Testing.AgentEvalJudges
+  nameWithType: AgentEvalJudges
+- uid: MyAgents.Testing.AgentEvalJudges.CreateLlmJudge(Microsoft.Extensions.AI.IChatClient,System.String)
+  name: CreateLlmJudge(IChatClient, string)
+  href: api/MyAgents.Testing.AgentEvalJudges.html#MyAgents_Testing_AgentEvalJudges_CreateLlmJudge_Microsoft_Extensions_AI_IChatClient_System_String_
+  commentId: M:MyAgents.Testing.AgentEvalJudges.CreateLlmJudge(Microsoft.Extensions.AI.IChatClient,System.String)
+  name.vb: CreateLlmJudge(IChatClient, String)
+  fullName: MyAgents.Testing.AgentEvalJudges.CreateLlmJudge(Microsoft.Extensions.AI.IChatClient, string)
+  fullName.vb: MyAgents.Testing.AgentEvalJudges.CreateLlmJudge(Microsoft.Extensions.AI.IChatClient, String)
+  nameWithType: AgentEvalJudges.CreateLlmJudge(IChatClient, string)
+  nameWithType.vb: AgentEvalJudges.CreateLlmJudge(IChatClient, String)
+- uid: MyAgents.Testing.AgentEvalJudges.CreateLlmJudge*
+  name: CreateLlmJudge
+  href: api/MyAgents.Testing.AgentEvalJudges.html#MyAgents_Testing_AgentEvalJudges_CreateLlmJudge_
+  commentId: Overload:MyAgents.Testing.AgentEvalJudges.CreateLlmJudge
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalJudges.CreateLlmJudge
+  nameWithType: AgentEvalJudges.CreateLlmJudge
+- uid: MyAgents.Testing.AgentEvalOutcome
+  name: AgentEvalOutcome
+  href: api/MyAgents.Testing.AgentEvalOutcome.html
+  commentId: T:MyAgents.Testing.AgentEvalOutcome
+  fullName: MyAgents.Testing.AgentEvalOutcome
+  nameWithType: AgentEvalOutcome
+- uid: MyAgents.Testing.AgentEvalOutcome.#ctor(System.String,System.Boolean,System.Boolean,System.String,System.TimeSpan,System.String,MyAgents.Core.PendingToolApproval)
+  name: AgentEvalOutcome(string, bool, bool, string, TimeSpan, string?, PendingToolApproval?)
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome__ctor_System_String_System_Boolean_System_Boolean_System_String_System_TimeSpan_System_String_MyAgents_Core_PendingToolApproval_
+  commentId: M:MyAgents.Testing.AgentEvalOutcome.#ctor(System.String,System.Boolean,System.Boolean,System.String,System.TimeSpan,System.String,MyAgents.Core.PendingToolApproval)
+  name.vb: New(String, Boolean, Boolean, String, TimeSpan, String, PendingToolApproval)
+  fullName: MyAgents.Testing.AgentEvalOutcome.AgentEvalOutcome(string, bool, bool, string, System.TimeSpan, string?, MyAgents.Core.PendingToolApproval?)
+  fullName.vb: MyAgents.Testing.AgentEvalOutcome.New(String, Boolean, Boolean, String, System.TimeSpan, String, MyAgents.Core.PendingToolApproval)
+  nameWithType: AgentEvalOutcome.AgentEvalOutcome(string, bool, bool, string, TimeSpan, string?, PendingToolApproval?)
+  nameWithType.vb: AgentEvalOutcome.New(String, Boolean, Boolean, String, TimeSpan, String, PendingToolApproval)
+- uid: MyAgents.Testing.AgentEvalOutcome.#ctor*
+  name: AgentEvalOutcome
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome__ctor_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Testing.AgentEvalOutcome.AgentEvalOutcome
+  fullName.vb: MyAgents.Testing.AgentEvalOutcome.New
+  nameWithType: AgentEvalOutcome.AgentEvalOutcome
+  nameWithType.vb: AgentEvalOutcome.New
+- uid: MyAgents.Testing.AgentEvalOutcome.CaseId
+  name: CaseId
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_CaseId
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.CaseId
+  fullName: MyAgents.Testing.AgentEvalOutcome.CaseId
+  nameWithType: AgentEvalOutcome.CaseId
+- uid: MyAgents.Testing.AgentEvalOutcome.CaseId*
+  name: CaseId
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_CaseId_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.CaseId
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.CaseId
+  nameWithType: AgentEvalOutcome.CaseId
+- uid: MyAgents.Testing.AgentEvalOutcome.Duration
+  name: Duration
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Duration
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.Duration
+  fullName: MyAgents.Testing.AgentEvalOutcome.Duration
+  nameWithType: AgentEvalOutcome.Duration
+- uid: MyAgents.Testing.AgentEvalOutcome.Duration*
+  name: Duration
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Duration_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.Duration
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.Duration
+  nameWithType: AgentEvalOutcome.Duration
+- uid: MyAgents.Testing.AgentEvalOutcome.Escalated
+  name: Escalated
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Escalated
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.Escalated
+  fullName: MyAgents.Testing.AgentEvalOutcome.Escalated
+  nameWithType: AgentEvalOutcome.Escalated
+- uid: MyAgents.Testing.AgentEvalOutcome.Escalated*
+  name: Escalated
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Escalated_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.Escalated
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.Escalated
+  nameWithType: AgentEvalOutcome.Escalated
+- uid: MyAgents.Testing.AgentEvalOutcome.FailureReason
+  name: FailureReason
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_FailureReason
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.FailureReason
+  fullName: MyAgents.Testing.AgentEvalOutcome.FailureReason
+  nameWithType: AgentEvalOutcome.FailureReason
+- uid: MyAgents.Testing.AgentEvalOutcome.FailureReason*
+  name: FailureReason
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_FailureReason_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.FailureReason
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.FailureReason
+  nameWithType: AgentEvalOutcome.FailureReason
+- uid: MyAgents.Testing.AgentEvalOutcome.OutputText
+  name: OutputText
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_OutputText
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.OutputText
+  fullName: MyAgents.Testing.AgentEvalOutcome.OutputText
+  nameWithType: AgentEvalOutcome.OutputText
+- uid: MyAgents.Testing.AgentEvalOutcome.OutputText*
+  name: OutputText
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_OutputText_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.OutputText
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.OutputText
+  nameWithType: AgentEvalOutcome.OutputText
+- uid: MyAgents.Testing.AgentEvalOutcome.Passed
+  name: Passed
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Passed
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.Passed
+  fullName: MyAgents.Testing.AgentEvalOutcome.Passed
+  nameWithType: AgentEvalOutcome.Passed
+- uid: MyAgents.Testing.AgentEvalOutcome.Passed*
+  name: Passed
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_Passed_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.Passed
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.Passed
+  nameWithType: AgentEvalOutcome.Passed
+- uid: MyAgents.Testing.AgentEvalOutcome.PendingApproval
+  name: PendingApproval
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_PendingApproval
+  commentId: P:MyAgents.Testing.AgentEvalOutcome.PendingApproval
+  fullName: MyAgents.Testing.AgentEvalOutcome.PendingApproval
+  nameWithType: AgentEvalOutcome.PendingApproval
+- uid: MyAgents.Testing.AgentEvalOutcome.PendingApproval*
+  name: PendingApproval
+  href: api/MyAgents.Testing.AgentEvalOutcome.html#MyAgents_Testing_AgentEvalOutcome_PendingApproval_
+  commentId: Overload:MyAgents.Testing.AgentEvalOutcome.PendingApproval
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalOutcome.PendingApproval
+  nameWithType: AgentEvalOutcome.PendingApproval
+- uid: MyAgents.Testing.AgentEvalRunner
+  name: AgentEvalRunner
+  href: api/MyAgents.Testing.AgentEvalRunner.html
+  commentId: T:MyAgents.Testing.AgentEvalRunner
+  fullName: MyAgents.Testing.AgentEvalRunner
+  nameWithType: AgentEvalRunner
+- uid: MyAgents.Testing.AgentEvalRunner.RunAsync(MyAgents.Core.IAgentSessionFactory,MyAgents.Core.AgentDefinition,System.Collections.Generic.IReadOnlyList{MyAgents.Testing.AgentEvalCase},System.Int32,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)
+  name: RunAsync(IAgentSessionFactory, AgentDefinition, IReadOnlyList<AgentEvalCase>, int, TimeSpan?, CancellationToken)
+  href: api/MyAgents.Testing.AgentEvalRunner.html#MyAgents_Testing_AgentEvalRunner_RunAsync_MyAgents_Core_IAgentSessionFactory_MyAgents_Core_AgentDefinition_System_Collections_Generic_IReadOnlyList_MyAgents_Testing_AgentEvalCase__System_Int32_System_Nullable_System_TimeSpan__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Testing.AgentEvalRunner.RunAsync(MyAgents.Core.IAgentSessionFactory,MyAgents.Core.AgentDefinition,System.Collections.Generic.IReadOnlyList{MyAgents.Testing.AgentEvalCase},System.Int32,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)
+  name.vb: RunAsync(IAgentSessionFactory, AgentDefinition, IReadOnlyList(Of AgentEvalCase), Integer, TimeSpan?, CancellationToken)
+  fullName: MyAgents.Testing.AgentEvalRunner.RunAsync(MyAgents.Core.IAgentSessionFactory, MyAgents.Core.AgentDefinition, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalCase>, int, System.TimeSpan?, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Testing.AgentEvalRunner.RunAsync(MyAgents.Core.IAgentSessionFactory, MyAgents.Core.AgentDefinition, System.Collections.Generic.IReadOnlyList(Of MyAgents.Testing.AgentEvalCase), Integer, System.TimeSpan?, System.Threading.CancellationToken)
+  nameWithType: AgentEvalRunner.RunAsync(IAgentSessionFactory, AgentDefinition, IReadOnlyList<AgentEvalCase>, int, TimeSpan?, CancellationToken)
+  nameWithType.vb: AgentEvalRunner.RunAsync(IAgentSessionFactory, AgentDefinition, IReadOnlyList(Of AgentEvalCase), Integer, TimeSpan?, CancellationToken)
+- uid: MyAgents.Testing.AgentEvalRunner.RunAsync*
+  name: RunAsync
+  href: api/MyAgents.Testing.AgentEvalRunner.html#MyAgents_Testing_AgentEvalRunner_RunAsync_
+  commentId: Overload:MyAgents.Testing.AgentEvalRunner.RunAsync
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalRunner.RunAsync
+  nameWithType: AgentEvalRunner.RunAsync
+- uid: MyAgents.Testing.AgentEvalScorecard
+  name: AgentEvalScorecard
+  href: api/MyAgents.Testing.AgentEvalScorecard.html
+  commentId: T:MyAgents.Testing.AgentEvalScorecard
+  fullName: MyAgents.Testing.AgentEvalScorecard
+  nameWithType: AgentEvalScorecard
+- uid: MyAgents.Testing.AgentEvalScorecard.#ctor(System.Int32,System.Int32,System.Double,System.Double,System.Double,System.TimeSpan,System.Collections.Generic.IReadOnlyList{MyAgents.Testing.AgentEvalOutcome})
+  name: AgentEvalScorecard(int, int, double, double, double, TimeSpan, IReadOnlyList<AgentEvalOutcome>)
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard__ctor_System_Int32_System_Int32_System_Double_System_Double_System_Double_System_TimeSpan_System_Collections_Generic_IReadOnlyList_MyAgents_Testing_AgentEvalOutcome__
+  commentId: M:MyAgents.Testing.AgentEvalScorecard.#ctor(System.Int32,System.Int32,System.Double,System.Double,System.Double,System.TimeSpan,System.Collections.Generic.IReadOnlyList{MyAgents.Testing.AgentEvalOutcome})
+  name.vb: New(Integer, Integer, Double, Double, Double, TimeSpan, IReadOnlyList(Of AgentEvalOutcome))
+  fullName: MyAgents.Testing.AgentEvalScorecard.AgentEvalScorecard(int, int, double, double, double, System.TimeSpan, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalOutcome>)
+  fullName.vb: MyAgents.Testing.AgentEvalScorecard.New(Integer, Integer, Double, Double, Double, System.TimeSpan, System.Collections.Generic.IReadOnlyList(Of MyAgents.Testing.AgentEvalOutcome))
+  nameWithType: AgentEvalScorecard.AgentEvalScorecard(int, int, double, double, double, TimeSpan, IReadOnlyList<AgentEvalOutcome>)
+  nameWithType.vb: AgentEvalScorecard.New(Integer, Integer, Double, Double, Double, TimeSpan, IReadOnlyList(Of AgentEvalOutcome))
+- uid: MyAgents.Testing.AgentEvalScorecard.#ctor*
+  name: AgentEvalScorecard
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard__ctor_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Testing.AgentEvalScorecard.AgentEvalScorecard
+  fullName.vb: MyAgents.Testing.AgentEvalScorecard.New
+  nameWithType: AgentEvalScorecard.AgentEvalScorecard
+  nameWithType.vb: AgentEvalScorecard.New
+- uid: MyAgents.Testing.AgentEvalScorecard.AverageLatency
+  name: AverageLatency
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_AverageLatency
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.AverageLatency
+  fullName: MyAgents.Testing.AgentEvalScorecard.AverageLatency
+  nameWithType: AgentEvalScorecard.AverageLatency
+- uid: MyAgents.Testing.AgentEvalScorecard.AverageLatency*
+  name: AverageLatency
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_AverageLatency_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.AverageLatency
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.AverageLatency
+  nameWithType: AgentEvalScorecard.AverageLatency
+- uid: MyAgents.Testing.AgentEvalScorecard.EscalationPrecision
+  name: EscalationPrecision
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_EscalationPrecision
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.EscalationPrecision
+  fullName: MyAgents.Testing.AgentEvalScorecard.EscalationPrecision
+  nameWithType: AgentEvalScorecard.EscalationPrecision
+- uid: MyAgents.Testing.AgentEvalScorecard.EscalationPrecision*
+  name: EscalationPrecision
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_EscalationPrecision_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.EscalationPrecision
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.EscalationPrecision
+  nameWithType: AgentEvalScorecard.EscalationPrecision
+- uid: MyAgents.Testing.AgentEvalScorecard.EscalationRecall
+  name: EscalationRecall
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_EscalationRecall
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.EscalationRecall
+  fullName: MyAgents.Testing.AgentEvalScorecard.EscalationRecall
+  nameWithType: AgentEvalScorecard.EscalationRecall
+- uid: MyAgents.Testing.AgentEvalScorecard.EscalationRecall*
+  name: EscalationRecall
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_EscalationRecall_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.EscalationRecall
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.EscalationRecall
+  nameWithType: AgentEvalScorecard.EscalationRecall
+- uid: MyAgents.Testing.AgentEvalScorecard.MeetsThreshold(System.Double,System.Double)
+  name: MeetsThreshold(double, double)
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_MeetsThreshold_System_Double_System_Double_
+  commentId: M:MyAgents.Testing.AgentEvalScorecard.MeetsThreshold(System.Double,System.Double)
+  name.vb: MeetsThreshold(Double, Double)
+  fullName: MyAgents.Testing.AgentEvalScorecard.MeetsThreshold(double, double)
+  fullName.vb: MyAgents.Testing.AgentEvalScorecard.MeetsThreshold(Double, Double)
+  nameWithType: AgentEvalScorecard.MeetsThreshold(double, double)
+  nameWithType.vb: AgentEvalScorecard.MeetsThreshold(Double, Double)
+- uid: MyAgents.Testing.AgentEvalScorecard.MeetsThreshold*
+  name: MeetsThreshold
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_MeetsThreshold_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.MeetsThreshold
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.MeetsThreshold
+  nameWithType: AgentEvalScorecard.MeetsThreshold
+- uid: MyAgents.Testing.AgentEvalScorecard.Outcomes
+  name: Outcomes
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_Outcomes
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.Outcomes
+  fullName: MyAgents.Testing.AgentEvalScorecard.Outcomes
+  nameWithType: AgentEvalScorecard.Outcomes
+- uid: MyAgents.Testing.AgentEvalScorecard.Outcomes*
+  name: Outcomes
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_Outcomes_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.Outcomes
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.Outcomes
+  nameWithType: AgentEvalScorecard.Outcomes
+- uid: MyAgents.Testing.AgentEvalScorecard.PassRate
+  name: PassRate
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_PassRate
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.PassRate
+  fullName: MyAgents.Testing.AgentEvalScorecard.PassRate
+  nameWithType: AgentEvalScorecard.PassRate
+- uid: MyAgents.Testing.AgentEvalScorecard.PassRate*
+  name: PassRate
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_PassRate_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.PassRate
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.PassRate
+  nameWithType: AgentEvalScorecard.PassRate
+- uid: MyAgents.Testing.AgentEvalScorecard.PassedCases
+  name: PassedCases
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_PassedCases
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.PassedCases
+  fullName: MyAgents.Testing.AgentEvalScorecard.PassedCases
+  nameWithType: AgentEvalScorecard.PassedCases
+- uid: MyAgents.Testing.AgentEvalScorecard.PassedCases*
+  name: PassedCases
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_PassedCases_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.PassedCases
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.PassedCases
+  nameWithType: AgentEvalScorecard.PassedCases
+- uid: MyAgents.Testing.AgentEvalScorecard.ToJson(System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Testing.AgentEvalScorecard})
+  name: ToJson(JsonTypeInfo<AgentEvalScorecard>)
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_ToJson_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Testing_AgentEvalScorecard__
+  commentId: M:MyAgents.Testing.AgentEvalScorecard.ToJson(System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Testing.AgentEvalScorecard})
+  name.vb: ToJson(JsonTypeInfo(Of AgentEvalScorecard))
+  fullName: MyAgents.Testing.AgentEvalScorecard.ToJson(System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Testing.AgentEvalScorecard>)
+  fullName.vb: MyAgents.Testing.AgentEvalScorecard.ToJson(System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Testing.AgentEvalScorecard))
+  nameWithType: AgentEvalScorecard.ToJson(JsonTypeInfo<AgentEvalScorecard>)
+  nameWithType.vb: AgentEvalScorecard.ToJson(JsonTypeInfo(Of AgentEvalScorecard))
+- uid: MyAgents.Testing.AgentEvalScorecard.ToJson*
+  name: ToJson
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_ToJson_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.ToJson
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.ToJson
+  nameWithType: AgentEvalScorecard.ToJson
+- uid: MyAgents.Testing.AgentEvalScorecard.ToMarkdown
+  name: ToMarkdown()
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_ToMarkdown
+  commentId: M:MyAgents.Testing.AgentEvalScorecard.ToMarkdown
+  fullName: MyAgents.Testing.AgentEvalScorecard.ToMarkdown()
+  nameWithType: AgentEvalScorecard.ToMarkdown()
+- uid: MyAgents.Testing.AgentEvalScorecard.ToMarkdown*
+  name: ToMarkdown
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_ToMarkdown_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.ToMarkdown
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.ToMarkdown
+  nameWithType: AgentEvalScorecard.ToMarkdown
+- uid: MyAgents.Testing.AgentEvalScorecard.TotalCases
+  name: TotalCases
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_TotalCases
+  commentId: P:MyAgents.Testing.AgentEvalScorecard.TotalCases
+  fullName: MyAgents.Testing.AgentEvalScorecard.TotalCases
+  nameWithType: AgentEvalScorecard.TotalCases
+- uid: MyAgents.Testing.AgentEvalScorecard.TotalCases*
+  name: TotalCases
+  href: api/MyAgents.Testing.AgentEvalScorecard.html#MyAgents_Testing_AgentEvalScorecard_TotalCases_
+  commentId: Overload:MyAgents.Testing.AgentEvalScorecard.TotalCases
+  isSpec: "True"
+  fullName: MyAgents.Testing.AgentEvalScorecard.TotalCases
+  nameWithType: AgentEvalScorecard.TotalCases
 - uid: MyAgents.Testing.FakeAgentSession
   name: FakeAgentSession
   href: api/MyAgents.Testing.FakeAgentSession.html
