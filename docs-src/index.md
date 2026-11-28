@@ -2,7 +2,7 @@
 
 **Modular, NativeAOT-ready, and provider-neutral AI agent runtime for .NET 10.**
 
-[![NuGet Version](https://img.shields.io/badge/nuget-v1.1.0-blue)](https://www.nuget.org/packages?q=MyAgents)
+[![NuGet Version](https://img.shields.io/badge/nuget-v1.3.0-blue)](https://www.nuget.org/packages?q=MyAgents)
 [![Target Framework](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/LICENSE)
 [![GitHub Workflow](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions)
@@ -84,7 +84,9 @@ Install only the modules your workload needs:
 | **`MyAgents.Runtime.Chat`** | Provider-neutral execution runtime using `Microsoft.Extensions.AI.IChatClient`. |
 | **`MyAgents.Generators`** | Roslyn incremental source generator for zero-reflection `[AgentTool]` code emission. |
 | **`MyAgents.Runtime.Workers`** | Long-running durable worker host with lease heartbeats, batch execution, and workflow adapters. |
-| **`MyAgents.Runtime.Workers.Sqlite`** | Transactional SQLite backend for persistent durable runs. |
+| **`MyAgents.Runtime.Workers.Sqlite`** | Transactional SQLite backend for persistent durable runs and session approvals. |
+| **`MyAgents.Runtime.Workers.Postgres`** | Multi-node PostgreSQL backend (`SKIP LOCKED`, `LISTEN/NOTIFY`), session approvals, and distributed RPM rate limiting. |
+| **`MyAgents.Memory.Postgres`** | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical RAG memory store. |
 | **`MyAgents.Memory`** | SIMD vector store, SQLite/VectorData stores, BM25 inverted index, Reciprocal Rank Fusion, and document ingestion. |
 | **`MyAgents.Mcp`** | Model Context Protocol (MCP) tool, prompt, resource, hot-reload, and skill discovery adapters. |
 | **`MyAgents.Agents`** | Subagent dispatching, group chats, guardrails, structured outputs, OpenTelemetry, and model tier routing. |

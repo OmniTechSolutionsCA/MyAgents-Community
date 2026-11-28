@@ -74,7 +74,7 @@
 <h1 id="myagents-community">MyAgents Community</h1>
 
 <p><strong>Modular, NativeAOT-ready, and provider-neutral AI agent runtime for .NET 10.</strong></p>
-<p><a href="https://www.nuget.org/packages?q=MyAgents"><img src="https://img.shields.io/badge/nuget-v1.1.0-blue" alt="NuGet Version"></a>
+<p><a href="https://www.nuget.org/packages?q=MyAgents"><img src="https://img.shields.io/badge/nuget-v1.3.0-blue" alt="NuGet Version"></a>
 <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-10.0-purple" alt="Target Framework"></a>
 <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions"><img src="https://img.shields.io/badge/build-passing-brightgreen" alt="GitHub Workflow"></a></p>
@@ -165,7 +165,15 @@ foreach (var message in turn.Output)
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>MyAgents.Runtime.Workers.Sqlite</code></strong></td>
-<td style="text-align: left;">Transactional SQLite backend for persistent durable runs.</td>
+<td style="text-align: left;">Transactional SQLite backend for persistent durable runs and session approvals.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>MyAgents.Runtime.Workers.Postgres</code></strong></td>
+<td style="text-align: left;">Multi-node PostgreSQL backend (<code>SKIP LOCKED</code>, <code>LISTEN/NOTIFY</code>), session approvals, and distributed RPM rate limiting.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>MyAgents.Memory.Postgres</code></strong></td>
+<td style="text-align: left;">Shared multi-node PostgreSQL (<code>pgvector</code> + <code>tsvector</code>) vector and lexical RAG memory store.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>MyAgents.Memory</code></strong></td>
