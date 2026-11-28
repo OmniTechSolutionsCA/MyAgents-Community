@@ -234,7 +234,7 @@ is maintained separately from this Community repository.
 
 ## Project status
 
-MyAgents Community is at **General Availability (GA) 1.1.0** with full semantic versioning
+MyAgents Community is at **General Availability (GA) 1.3.0** with full semantic versioning
 and backward-compatibility commitments. All packages are published to
 [NuGet.org](https://www.nuget.org/profiles/OmniTechSolutionsCA) with symbol packages
 (`snupkg`), Source Link, and deterministic builds.
