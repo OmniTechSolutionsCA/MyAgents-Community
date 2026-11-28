@@ -158,8 +158,8 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
 
   <a id="MyAgents_Core_Execution_AgentRunHandlerResult__ctor_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.#ctor*"></a>
 
-  <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult__ctor_MyAgents_Core_Execution_AgentRunHandlerDisposition_System_String_System_String_System_String_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String)">
-  AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?)
+  <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult__ctor_MyAgents_Core_Execution_AgentRunHandlerDisposition_System_String_System_String_System_String_System_Nullable_System_DateTimeOffset__" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset})">
+  AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?, DateTimeOffset?)
   <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L4"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -168,7 +168,7 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public AgentRunHandlerResult(AgentRunHandlerDisposition Disposition, string? OutputJson = null, string? CheckpointJson = null, string? PendingInputDescription = null)</code></pre>
+    <pre><code class="lang-csharp hljs">public AgentRunHandlerResult(AgentRunHandlerDisposition Disposition, string? OutputJson = null, string? CheckpointJson = null, string? PendingInputDescription = null, DateTimeOffset? PendingInputExpiresAt = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -180,6 +180,8 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
     <dt><code>CheckpointJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
     <dt><code>PendingInputDescription</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>PendingInputExpiresAt</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
     <dd></dd>
   </dl>
 
@@ -322,6 +324,37 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
 
 
 
+  <a id="MyAgents_Core_Execution_AgentRunHandlerResult_PendingInputExpiresAt_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt*"></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult_PendingInputExpiresAt" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt">
+  PendingInputExpiresAt
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L9"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DateTimeOffset? PendingInputExpiresAt { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -330,7 +363,7 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
 
   <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult_Completed_System_String_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.Completed(System.String)">
   Completed(string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a successful terminal result.</p>
@@ -365,9 +398,9 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
 
   <a id="MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput*"></a>
 
-  <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_System_String_System_String_" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String)">
-  WaitingForInput(string, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <h3 id="MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_System_String_System_String_System_Nullable_System_DateTimeOffset__" data-uid="MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String,System.Nullable{System.DateTimeOffset})">
+  WaitingForInput(string, string, DateTimeOffset?)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunHandlerResult.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pauses a run and stores the handler's resume checkpoint.</p>
@@ -375,7 +408,7 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static AgentRunHandlerResult WaitingForInput(string checkpointJson, string pendingInputDescription)</code></pre>
+    <pre><code class="lang-csharp hljs">public static AgentRunHandlerResult WaitingForInput(string checkpointJson, string pendingInputDescription, DateTimeOffset? expiresAt = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -383,6 +416,8 @@ Class AgentRunHandlerResult  <a class="header-action link-secondary" title="View
     <dt><code>checkpointJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
     <dt><code>pendingInputDescription</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>expiresAt</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
     <dd></dd>
   </dl>
 

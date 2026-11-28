@@ -144,6 +144,11 @@ Classes
       <dd><p>Result of submitting a run, including whether an idempotent submission was reused.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.TokenBucketModelRateLimiter.html">TokenBucketModelRateLimiter</a></dt>
+      <dd><p>In-process concurrency + requests-per-minute (RPM) limiter for <a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a>.</p>
+</dd>
+    </dl>
     <h3 id="interfaces">
 Interfaces
 </h3>
@@ -166,6 +171,11 @@ claim, lease, and terminal transitions atomic within their own persistence bound
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.IAgentRunHandler.html">IAgentRunHandler</a></dt>
       <dd><p>Executes one provider-neutral agent run payload.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a></dt>
+      <dd><p>Controls concurrent and rate-limited access to an AI model across parallel agents.</p>
 </dd>
     </dl>
     <h3 id="enums">

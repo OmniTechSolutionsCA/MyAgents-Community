@@ -10,9 +10,9 @@
 [![PR checks](https://img.shields.io/badge/PR%20checks-view-24292f?logo=github)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/pulls)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](#getting-started)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Release: 1.1.0](https://img.shields.io/badge/release-1.1.0-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
+[![Release: 1.3.0](https://img.shields.io/badge/release-1.3.0-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
 [![NuGet](https://img.shields.io/nuget/v/MyAgents.Core?label=NuGet&logo=nuget)](https://www.nuget.org/packages/MyAgents.Core/)
-[![Status: General Availability](https://img.shields.io/badge/status-GA%201.1.0-brightgreen)](#project-status)
+[![Status: General Availability](https://img.shields.io/badge/status-GA%201.3.0-brightgreen)](#project-status)
 
 **Explore:** [Documentation Site](https://omnitechsolutionsca.github.io/MyAgents-Community/) · [Quick start](#getting-started) · [Capabilities](#capabilities) ·
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
@@ -66,13 +66,13 @@ foreach (var message in turn.Output)
 - **Compile-time NativeAOT tools (`MyAgents.Generators`).** Annotate methods with `[AgentTool]`;
   the Roslyn incremental source generator generates compile-time JSON schemas, zero-reflection
   argument binders, and NativeAOT-safe serialization.
-- **Durable agent execution (`MyAgents.Runtime.Workers`).** Generic Host worker for leased agent runs,
-  at-least-once execution, admission throttling, and transactional SQLite restart recovery
-  (`MyAgents.Runtime.Workers.Sqlite`).
-- **Hybrid RAG & memory retrieval (`MyAgents.Memory`).** Dense SIMD vector search (`TensorPrimitives.Dot`)
+- **Durable agent execution & multi-node scale (`MyAgents.Runtime.Workers`).** Generic Host worker for leased agent runs,
+  at-least-once execution, multi-agent fan-out/fan-in (`AgentBatchCoordinator`), async HITL suspend/resume (`ChatAgentRunHandler`),
+  and transactional SQLite (`MyAgents.Runtime.Workers.Sqlite`) or PostgreSQL (`MyAgents.Runtime.Workers.Postgres` with `SKIP LOCKED` & `LISTEN/NOTIFY`) persistence.
+- **Hybrid RAG & memory retrieval (`MyAgents.Memory`, `MyAgents.Memory.Postgres`).** Dense SIMD vector search (`TensorPrimitives.Dot`)
   combined with sparse BM25 lexical ranking via Reciprocal Rank Fusion (RRF), zero-dependency document
-  readers (HTML-to-Markdown, Markdown front-matter, JSON, Text), and persistent SQLite/VectorData stores.
-- **Safe tool governance & telemetry.** Pluggable `IToolApprovalPolicy`, streaming guardrails,
+  readers (HTML-to-Markdown, Markdown front-matter, JSON, Text), and persistent SQLite, VectorData, or PostgreSQL (`pgvector` + `tsvector`) stores.
+- **Safe tool governance, rate limiting & telemetry.** Pluggable `IToolApprovalPolicy` (including `ApproveWithEdits` and persistent session grants), `IModelRateLimiter` (`TokenBucketModelRateLimiter` & `PostgresModelRateLimiter`), streaming guardrails,
   circuit breakers, and end-to-end OpenTelemetry distributed tracing across all turns and tool calls.
 - **Deterministic testing (`MyAgents.Testing`).** Exercise turn loops, approvals, and workflows
   without connecting to a live model or remote service.
@@ -105,9 +105,11 @@ session to your provider and applies the configured tool policy.
 | [MyAgents.Core](MyAgents.Core/README.md) | Agent, session, runtime, tool, approval, and result contracts. |
 | [MyAgents.Agents](MyAgents.Agents/README.md) | Reusable features for prompts, tools, model selection, and observations. |
 | [MyAgents.Runtime.Chat](MyAgents.Runtime.Chat/README.md) | In-process chat and tool execution over any `IChatClient` provider. |
-| [MyAgents.Runtime.Workers](MyAgents.Runtime.Workers/README.md) | Optional Generic Host worker for durable agent runs and workflow handlers. |
-| [MyAgents.Runtime.Workers.Sqlite](MyAgents.Runtime.Workers.Sqlite/README.md) | Single-machine SQLite persistence adapter for durable agent runs. |
+| [MyAgents.Runtime.Workers](MyAgents.Runtime.Workers/README.md) | Optional Generic Host worker for durable agent runs, fan-out/fan-in, and workflow/chat handlers. |
+| [MyAgents.Runtime.Workers.Sqlite](MyAgents.Runtime.Workers.Sqlite/README.md) | Single-machine SQLite persistence adapter for durable agent runs and session approvals. |
+| [MyAgents.Runtime.Workers.Postgres](MyAgents.Runtime.Workers.Postgres/README.md) | Multi-node PostgreSQL persistence (`SKIP LOCKED`, `LISTEN/NOTIFY`), session approvals, and distributed RPM rate limiting. |
 | [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and SQLite / VectorData persistence. |
+| [MyAgents.Memory.Postgres](MyAgents.Memory.Postgres/README.md) | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical memory store. |
 | [MyAgents.Mcp](MyAgents.Mcp/README.md) | Adapters for applications using the .NET Model Context Protocol library. |
 | [MyAgents.Testing](MyAgents.Testing/README.md) | Deterministic test doubles for agents and runtimes. |
 | [MyAgents.Generators](MyAgents.Generators/README.md) | Source generator for `[AgentTool]`: compile-time `ITool` wrappers with JSON schemas and NativeAOT-safe binding. Installed automatically with any package reference. |

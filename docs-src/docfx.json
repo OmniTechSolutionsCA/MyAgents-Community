@@ -11,7 +11,9 @@
             "MyAgents.Runtime.Chat/MyAgents.Runtime.Chat.csproj",
             "MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj",
             "MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj",
+            "MyAgents.Runtime.Workers.Postgres/MyAgents.Runtime.Workers.Postgres.csproj",
             "MyAgents.Memory/MyAgents.Memory.csproj",
+            "MyAgents.Memory.Postgres/MyAgents.Memory.Postgres.csproj",
             "MyAgents.Mcp/MyAgents.Mcp.csproj",
             "MyAgents.Testing/MyAgents.Testing.csproj",
             "MyAgents.Generators/MyAgents.Generators.csproj"

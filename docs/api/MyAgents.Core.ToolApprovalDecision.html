@@ -158,8 +158,8 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
 
   <a id="MyAgents_Core_ToolApprovalDecision__ctor_" data-uid="MyAgents.Core.ToolApprovalDecision.#ctor*"></a>
 
-  <h3 id="MyAgents_Core_ToolApprovalDecision__ctor_MyAgents_Core_ToolApprovalStatus_System_DateTimeOffset_System_String_System_String_MyAgents_Core_ApprovalScope_" data-uid="MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope)">
-  ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope)
+  <h3 id="MyAgents_Core_ToolApprovalDecision__ctor_MyAgents_Core_ToolApprovalStatus_System_DateTimeOffset_System_String_System_String_MyAgents_Core_ApprovalScope_System_String_" data-uid="MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope,System.String)">
+  ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope, string?)
   <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L6"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -168,7 +168,7 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ToolApprovalDecision(ToolApprovalStatus Status, DateTimeOffset DecidedAt, string? DecidedBy = null, string? Reason = null, ApprovalScope Scope = ApprovalScope.Once)</code></pre>
+    <pre><code class="lang-csharp hljs">public ToolApprovalDecision(ToolApprovalStatus Status, DateTimeOffset DecidedAt, string? DecidedBy = null, string? Reason = null, ApprovalScope Scope = ApprovalScope.Once, string? ModifiedArgumentsJson = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -182,6 +182,8 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
     <dt><code>Reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
     <dt><code>Scope</code> <a class="xref" href="MyAgents.Core.ApprovalScope.html">ApprovalScope</a></dt>
+    <dd></dd>
+    <dt><code>ModifiedArgumentsJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
 
@@ -243,6 +245,37 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public string? DecidedBy { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_ToolApprovalDecision_ModifiedArgumentsJson_" data-uid="MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson*"></a>
+
+  <h3 id="MyAgents_Core_ToolApprovalDecision_ModifiedArgumentsJson" data-uid="MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson">
+  ModifiedArgumentsJson
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? ModifiedArgumentsJson { get; init; }</code></pre>
   </div>
 
 
@@ -363,7 +396,7 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
 
   <h3 id="MyAgents_Core_ToolApprovalDecision_Approve_System_String_System_String_MyAgents_Core_ApprovalScope_" data-uid="MyAgents.Core.ToolApprovalDecision.Approve(System.String,System.String,MyAgents.Core.ApprovalScope)">
   Approve(string?, string?, ApprovalScope)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L17"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates an approval decision with optional decision maker, reason, and approval scope.</p>
@@ -400,11 +433,54 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
 
 
 
+  <a id="MyAgents_Core_ToolApprovalDecision_ApproveWithEdits_" data-uid="MyAgents.Core.ToolApprovalDecision.ApproveWithEdits*"></a>
+
+  <h3 id="MyAgents_Core_ToolApprovalDecision_ApproveWithEdits_System_String_System_String_System_String_MyAgents_Core_ApprovalScope_" data-uid="MyAgents.Core.ToolApprovalDecision.ApproveWithEdits(System.String,System.String,System.String,MyAgents.Core.ApprovalScope)">
+  ApproveWithEdits(string, string?, string?, ApprovalScope)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates an approval decision that overrides the tool's arguments with edited JSON.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static ToolApprovalDecision ApproveWithEdits(string modifiedArgumentsJson, string? decidedBy = null, string? reason = null, ApprovalScope scope = ApprovalScope.Once)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>modifiedArgumentsJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>decidedBy</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>scope</code> <a class="xref" href="MyAgents.Core.ApprovalScope.html">ApprovalScope</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.ToolApprovalDecision.html">ToolApprovalDecision</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="MyAgents_Core_ToolApprovalDecision_Pending_" data-uid="MyAgents.Core.ToolApprovalDecision.Pending*"></a>
 
   <h3 id="MyAgents_Core_ToolApprovalDecision_Pending_System_String_" data-uid="MyAgents.Core.ToolApprovalDecision.Pending(System.String)">
   Pending(string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a pending approval marker.</p>
@@ -441,7 +517,7 @@ Class ToolApprovalDecision  <a class="header-action link-secondary" title="View 
 
   <h3 id="MyAgents_Core_ToolApprovalDecision_Reject_System_String_System_String_" data-uid="MyAgents.Core.ToolApprovalDecision.Reject(System.String,System.String)">
   Reject(string?, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Approvals/ToolApprovalDecision.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a rejection decision.</p>

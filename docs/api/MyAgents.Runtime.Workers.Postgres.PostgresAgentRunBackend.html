@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class PostgresAgentRunBackend | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class PostgresAgentRunBackend | MyAgents Community Documentation ">
+      
+      <meta name="description" content="PostgreSQL-backed durable  supporting multi-node horizontal scaling via FOR UPDATE SKIP LOCKED work claiming and atomic fencing tokens.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/new/main/apiSpec/new?filename=MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend.md&amp;value=---%0Auid%3A%20MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend">
+
+
+
+  <h1 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend" class="text-break">
+Class PostgresAgentRunBackend  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">MyAgents</span>.<span class="xref">Runtime</span>.<a class="xref" href="MyAgents.Runtime.Workers.html">Workers</a>.<a class="xref" href="MyAgents.Runtime.Workers.Postgres.html">Postgres</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>MyAgents.Runtime.Workers.Postgres.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>PostgreSQL-backed durable <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a> supporting multi-node horizontal
+scaling via <code>FOR UPDATE SKIP LOCKED</code> work claiming and atomic fencing tokens.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">PostgresAgentRunBackend</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iasyncdisposable">IAsyncDisposable</a></div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_Npgsql_NpgsqlDataSource_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_Execution_AgentRunRecord__System_TimeProvider_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(Npgsql.NpgsqlDataSource,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)">
+  PostgresAgentRunBackend(NpgsqlDataSource, JsonTypeInfo&lt;AgentRunRecord&gt;, TimeProvider?)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a PostgreSQL run backend from an existing <span class="xref">Npgsql.NpgsqlDataSource</span>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public PostgresAgentRunBackend(NpgsqlDataSource dataSource, JsonTypeInfo&lt;AgentRunRecord&gt; recordTypeInfo, TimeProvider? timeProvider = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>dataSource</code> <span class="xref">NpgsqlDataSource</span></dt>
+    <dd></dd>
+    <dt><code>recordTypeInfo</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.serialization.metadata.jsontypeinfo-1">JsonTypeInfo</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>timeProvider</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timeprovider">TimeProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_System_String_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_Execution_AgentRunRecord__System_TimeProvider_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(System.String,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)">
+  PostgresAgentRunBackend(string, JsonTypeInfo&lt;AgentRunRecord&gt;, TimeProvider?)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a PostgreSQL run backend from a connection string.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public PostgresAgentRunBackend(string connectionString, JsonTypeInfo&lt;AgentRunRecord&gt; recordTypeInfo, TimeProvider? timeProvider = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>connectionString</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>recordTypeInfo</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.serialization.metadata.jsontypeinfo-1">JsonTypeInfo</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>timeProvider</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timeprovider">TimeProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync(System.String,System.Threading.CancellationToken)">
+  CancelAsync(string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L535"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Cancels an unleased run or requests cancellation from its current worker.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; CancelAsync(string runId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelBatchAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelBatchAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync(System.String,System.Threading.CancellationToken)">
+  CancelBatchAsync(string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L160"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;int&gt; CancelBatchAsync(string batchId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>batchId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ClaimAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ClaimAsync_System_String_System_TimeSpan_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync(System.String,System.TimeSpan,System.Threading.CancellationToken)">
+  ClaimAsync(string, TimeSpan, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L213"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Atomically claims the next eligible run for a worker.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;AgentRunLease?&gt; ClaimAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>workerId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>leaseDuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CompleteAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CompleteAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)">
+  CompleteAsync(AgentRunLease, string?, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L359"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Completes the run under the current lease.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; CompleteAsync(AgentRunLease lease, string? outputJson = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>outputJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_DisposeAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_DisposeAsync" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync">
+  DisposeAsync()
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L623"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or
+resetting unmanaged resources asynchronously.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask DisposeAsync()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd><p>A task that represents the asynchronous dispose operation.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_EnsureSchemaAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_EnsureSchemaAsync_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync(System.Threading.CancellationToken)">
+  EnsureSchemaAsync(CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ensures the <code>agent_runs</code> table and partial indexes exist.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask EnsureSchemaAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ExpireWaitingRunsAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ExpireWaitingRunsAsync_System_Nullable_System_DateTimeOffset__System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)">
+  ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L572"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Transitions any <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html#MyAgents_Core_Execution_AgentRunStatus_WaitingForInput">WaitingForInput</a> runs whose deadline has elapsed
+to <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html#MyAgents_Core_Execution_AgentRunStatus_DeadlineExceeded">DeadlineExceeded</a> and returns the number of expired runs.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;int&gt; ExpireWaitingRunsAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>now</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_FailAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_FailAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.Threading.CancellationToken)">
+  FailAsync(AgentRunLease, AgentRunFailure, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L507"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Marks a current run as failed, cancelled, or deadline-exceeded as applicable.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FailAsync(AgentRunLease lease, AgentRunFailure failure, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>failure</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunFailure.html">AgentRunFailure</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync(System.String,System.Threading.CancellationToken)">
+  GetAsync(string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the latest durable state of a run, or null when the ID is unknown.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;AgentRunRecord?&gt; GetAsync(string runId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetBatchRunsAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetBatchRunsAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync(System.String,System.Threading.CancellationToken)">
+  GetBatchRunsAsync(string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L142"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;IReadOnlyList&lt;AgentRunRecord&gt;&gt; GetBatchRunsAsync(string batchId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>batchId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a>&gt;&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RenewLeaseAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RenewLeaseAsync_MyAgents_Core_Execution_AgentRunLease_System_TimeSpan_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease,System.TimeSpan,System.Threading.CancellationToken)">
+  RenewLeaseAsync(AgentRunLease, TimeSpan, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L310"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Renews a current lease or reports that it expired, was replaced, or was cancelled.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;AgentRunLeaseRenewal&gt; RenewLeaseAsync(AgentRunLease lease, TimeSpan leaseDuration, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>leaseDuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunLeaseRenewal.html">AgentRunLeaseRenewal</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ResumeAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ResumeAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync(System.String,System.String,System.Threading.CancellationToken)">
+  ResumeAsync(string, string?, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L419"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resumes a run that is waiting for input and makes it eligible for claiming.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; ResumeAsync(string runId, string? resumeInputJson = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>resumeInputJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RetryAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RetryAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_TimeSpan_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.TimeSpan,System.Threading.CancellationToken)">
+  RetryAsync(AgentRunLease, AgentRunFailure, TimeSpan, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L460"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Schedules a retry or makes the run terminal when retry policy is exhausted.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; RetryAsync(AgentRunLease lease, AgentRunFailure failure, TimeSpan retryDelay, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>failure</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunFailure.html">AgentRunFailure</a></dt>
+    <dd></dd>
+    <dt><code>retryDelay</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SaveCheckpointAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SaveCheckpointAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)">
+  SaveCheckpointAsync(AgentRunLease, string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L336"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Saves handler state only when the supplied lease is still current.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; SaveCheckpointAsync(AgentRunLease lease, string checkpointJson, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>checkpointJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SubmitAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SubmitAsync_MyAgents_Core_Execution_AgentRunRequest_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync(MyAgents.Core.Execution.AgentRunRequest,System.Threading.CancellationToken)">
+  SubmitAsync(AgentRunRequest, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Submits a run. Matching scoped idempotency keys return the existing run.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;AgentRunSubmission&gt; SubmitAsync(AgentRunRequest request, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>request</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html">AgentRunRequest</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunSubmission.html">AgentRunSubmission</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForInputAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForInputAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.String,System.Threading.CancellationToken)">
+  WaitForInputAsync(AgentRunLease, string, string, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L386"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Pauses the run until application input or an approval arrives.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; WaitForInputAsync(AgentRunLease lease, string checkpointJson, string pendingInputDescription, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>lease</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
+    <dd></dd>
+    <dt><code>checkpointJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>pendingInputDescription</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForNotificationAsync_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForNotificationAsync_System_TimeSpan_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync(System.TimeSpan,System.Threading.CancellationToken)">
+  WaitForNotificationAsync(TimeSpan, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L180"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Waits for a PostgreSQL <code>NOTIFY myagents_runs_available</code> signal up to <code class="paramref">timeout</code>,
+returning <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if a notification arrived or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a> on timeout.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; WaitForNotificationAsync(TimeSpan timeout, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>timeout</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Postgres/PostgresAgentRunBackend.cs/#L12" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

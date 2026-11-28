@@ -241,7 +241,7 @@ not establish multi-host throughput or availability.</p>
 
   <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_CancelAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.CancelAsync(System.String,System.Threading.CancellationToken)">
   CancelAsync(string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L507"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L534"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cancels an unleased run or requests cancellation from its current worker.</p>
@@ -398,11 +398,51 @@ cancellation request that their workers observe through lease renewal.</p>
 
 
 
+  <a id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_ExpireWaitingRunsAsync_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync*"></a>
+
+  <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_ExpireWaitingRunsAsync_System_Nullable_System_DateTimeOffset__System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)">
+  ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L351"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Transitions any <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html#MyAgents_Core_Execution_AgentRunStatus_WaitingForInput">WaitingForInput</a> runs whose deadline has elapsed
+to <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html#MyAgents_Core_Execution_AgentRunStatus_DeadlineExceeded">DeadlineExceeded</a> and returns the number of expired runs.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;int&gt; ExpireWaitingRunsAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>now</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_FailAsync_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.FailAsync*"></a>
 
   <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_FailAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.Threading.CancellationToken)">
   FailAsync(AgentRunLease, AgentRunFailure, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L479"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L506"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Marks a current run as failed, cancelled, or deadline-exceeded as applicable.</p>
@@ -562,7 +602,7 @@ cancellation request that their workers observe through lease renewal.</p>
 
   <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_ResumeAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ResumeAsync(System.String,System.String,System.Threading.CancellationToken)">
   ResumeAsync(string, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L390"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L417"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resumes a run that is waiting for input and makes it eligible for claiming.</p>
@@ -603,7 +643,7 @@ cancellation request that their workers observe through lease renewal.</p>
 
   <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_RetryAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_TimeSpan_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.RetryAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.TimeSpan,System.Threading.CancellationToken)">
   RetryAsync(AgentRunLease, AgentRunFailure, TimeSpan, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L428"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L455"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Schedules a retry or makes the run terminal when retry policy is exhausted.</p>
@@ -726,7 +766,7 @@ cancellation request that their workers observe through lease renewal.</p>
 
   <h3 id="MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_WaitForInputAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.String,System.Threading.CancellationToken)">
   WaitForInputAsync(AgentRunLease, string, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L348"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers.Sqlite/SqliteAgentRunBackend.cs/#L375"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pauses the run until application input or an approval arrives.</p>

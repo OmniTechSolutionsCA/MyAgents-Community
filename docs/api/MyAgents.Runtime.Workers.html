@@ -95,6 +95,12 @@
 Classes
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.AgentBatchCoordinator.html">AgentBatchCoordinator</a></dt>
+      <dd><p>Coordinates multi-agent fan-out and fan-in over any <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a>
+using <a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html#MyAgents_Core_Execution_AgentRunRequest_BatchId">BatchId</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Runtime.Workers.AgentRunBatchCase.html">AgentRunBatchCase</a></dt>
       <dd><p>One input case submitted as part of an agent run batch.</p>
 </dd>
@@ -132,6 +138,19 @@ Classes
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Runtime.Workers.AgentRunWorkerServiceCollectionExtensions.html">AgentRunWorkerServiceCollectionExtensions</a></dt>
       <dd><p>Dependency-injection registration for the optional hosted run worker.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html">ChatAgentRunCheckpoint</a></dt>
+      <dd><p>Checkpoint state persisted when a conversational <a class="xref" href="MyAgents.Core.IAgentSession.html">IAgentSession</a> run
+pauses for asynchronous human-in-the-loop tool approval.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ChatAgentRunHandler.html">ChatAgentRunHandler</a></dt>
+      <dd><p>Adapts a conversational <a class="xref" href="MyAgents.Core.AgentDefinition.html">AgentDefinition</a> and <a class="xref" href="MyAgents.Core.IAgentSessionFactory.html">IAgentSessionFactory</a>
+to the durable <a class="xref" href="MyAgents.Core.Execution.IAgentRunHandler.html">IAgentRunHandler</a> contract, supporting asynchronous
+suspend/resume on <a class="xref" href="MyAgents.Core.ToolApprovalRequiredException.html">ToolApprovalRequiredException</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">

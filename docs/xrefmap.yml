@@ -6575,15 +6575,15 @@ references:
   commentId: T:MyAgents.Core.Execution.AgentRunHandlerResult
   fullName: MyAgents.Core.Execution.AgentRunHandlerResult
   nameWithType: AgentRunHandlerResult
-- uid: MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String)
-  name: AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?)
-  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult__ctor_MyAgents_Core_Execution_AgentRunHandlerDisposition_System_String_System_String_System_String_
-  commentId: M:MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String)
-  name.vb: New(AgentRunHandlerDisposition, String, String, String)
-  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.AgentRunHandlerResult(MyAgents.Core.Execution.AgentRunHandlerDisposition, string?, string?, string?)
-  fullName.vb: MyAgents.Core.Execution.AgentRunHandlerResult.New(MyAgents.Core.Execution.AgentRunHandlerDisposition, String, String, String)
-  nameWithType: AgentRunHandlerResult.AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?)
-  nameWithType.vb: AgentRunHandlerResult.New(AgentRunHandlerDisposition, String, String, String)
+- uid: MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset})
+  name: AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?, DateTimeOffset?)
+  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult__ctor_MyAgents_Core_Execution_AgentRunHandlerDisposition_System_String_System_String_System_String_System_Nullable_System_DateTimeOffset__
+  commentId: M:MyAgents.Core.Execution.AgentRunHandlerResult.#ctor(MyAgents.Core.Execution.AgentRunHandlerDisposition,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset})
+  name.vb: New(AgentRunHandlerDisposition, String, String, String, DateTimeOffset?)
+  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.AgentRunHandlerResult(MyAgents.Core.Execution.AgentRunHandlerDisposition, string?, string?, string?, System.DateTimeOffset?)
+  fullName.vb: MyAgents.Core.Execution.AgentRunHandlerResult.New(MyAgents.Core.Execution.AgentRunHandlerDisposition, String, String, String, System.DateTimeOffset?)
+  nameWithType: AgentRunHandlerResult.AgentRunHandlerResult(AgentRunHandlerDisposition, string?, string?, string?, DateTimeOffset?)
+  nameWithType.vb: AgentRunHandlerResult.New(AgentRunHandlerDisposition, String, String, String, DateTimeOffset?)
 - uid: MyAgents.Core.Execution.AgentRunHandlerResult.#ctor*
   name: AgentRunHandlerResult
   href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult__ctor_
@@ -6662,15 +6662,28 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputDescription
   nameWithType: AgentRunHandlerResult.PendingInputDescription
-- uid: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String)
-  name: WaitingForInput(string, string)
-  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_System_String_System_String_
-  commentId: M:MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String)
-  name.vb: WaitingForInput(String, String)
-  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(string, string)
-  fullName.vb: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(String, String)
-  nameWithType: AgentRunHandlerResult.WaitingForInput(string, string)
-  nameWithType.vb: AgentRunHandlerResult.WaitingForInput(String, String)
+- uid: MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt
+  name: PendingInputExpiresAt
+  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult_PendingInputExpiresAt
+  commentId: P:MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt
+  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt
+  nameWithType: AgentRunHandlerResult.PendingInputExpiresAt
+- uid: MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt*
+  name: PendingInputExpiresAt
+  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult_PendingInputExpiresAt_
+  commentId: Overload:MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.PendingInputExpiresAt
+  nameWithType: AgentRunHandlerResult.PendingInputExpiresAt
+- uid: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String,System.Nullable{System.DateTimeOffset})
+  name: WaitingForInput(string, string, DateTimeOffset?)
+  href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_System_String_System_String_System_Nullable_System_DateTimeOffset__
+  commentId: M:MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(System.String,System.String,System.Nullable{System.DateTimeOffset})
+  name.vb: WaitingForInput(String, String, DateTimeOffset?)
+  fullName: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(string, string, System.DateTimeOffset?)
+  fullName.vb: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput(String, String, System.DateTimeOffset?)
+  nameWithType: AgentRunHandlerResult.WaitingForInput(string, string, DateTimeOffset?)
+  nameWithType.vb: AgentRunHandlerResult.WaitingForInput(String, String, DateTimeOffset?)
 - uid: MyAgents.Core.Execution.AgentRunHandlerResult.WaitingForInput*
   name: WaitingForInput
   href: api/MyAgents.Core.Execution.AgentRunHandlerResult.html#MyAgents_Core_Execution_AgentRunHandlerResult_WaitingForInput_
@@ -7662,6 +7675,82 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.Execution.IAgentRunHandler.HandlerId
   nameWithType: IAgentRunHandler.HandlerId
+- uid: MyAgents.Core.Execution.IModelRateLimiter
+  name: IModelRateLimiter
+  href: api/MyAgents.Core.Execution.IModelRateLimiter.html
+  commentId: T:MyAgents.Core.Execution.IModelRateLimiter
+  fullName: MyAgents.Core.Execution.IModelRateLimiter
+  nameWithType: IModelRateLimiter
+- uid: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name: AcquireAsync(string, int, CancellationToken)
+  href: api/MyAgents.Core.Execution.IModelRateLimiter.html#MyAgents_Core_Execution_IModelRateLimiter_AcquireAsync_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: AcquireAsync(String, Integer, CancellationToken)
+  fullName: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync(string, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync(String, Integer, System.Threading.CancellationToken)
+  nameWithType: IModelRateLimiter.AcquireAsync(string, int, CancellationToken)
+  nameWithType.vb: IModelRateLimiter.AcquireAsync(String, Integer, CancellationToken)
+- uid: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync*
+  name: AcquireAsync
+  href: api/MyAgents.Core.Execution.IModelRateLimiter.html#MyAgents_Core_Execution_IModelRateLimiter_AcquireAsync_
+  commentId: Overload:MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync
+  nameWithType: IModelRateLimiter.AcquireAsync
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter
+  name: TokenBucketModelRateLimiter
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html
+  commentId: T:MyAgents.Core.Execution.TokenBucketModelRateLimiter
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter
+  nameWithType: TokenBucketModelRateLimiter
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.#ctor(System.Int32,System.Int32)
+  name: TokenBucketModelRateLimiter(int, int)
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter__ctor_System_Int32_System_Int32_
+  commentId: M:MyAgents.Core.Execution.TokenBucketModelRateLimiter.#ctor(System.Int32,System.Int32)
+  name.vb: New(Integer, Integer)
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.TokenBucketModelRateLimiter(int, int)
+  fullName.vb: MyAgents.Core.Execution.TokenBucketModelRateLimiter.New(Integer, Integer)
+  nameWithType: TokenBucketModelRateLimiter.TokenBucketModelRateLimiter(int, int)
+  nameWithType.vb: TokenBucketModelRateLimiter.New(Integer, Integer)
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.#ctor*
+  name: TokenBucketModelRateLimiter
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter__ctor_
+  commentId: Overload:MyAgents.Core.Execution.TokenBucketModelRateLimiter.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.TokenBucketModelRateLimiter
+  fullName.vb: MyAgents.Core.Execution.TokenBucketModelRateLimiter.New
+  nameWithType: TokenBucketModelRateLimiter.TokenBucketModelRateLimiter
+  nameWithType.vb: TokenBucketModelRateLimiter.New
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name: AcquireAsync(string, int, CancellationToken)
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter_AcquireAsync_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: AcquireAsync(String, Integer, CancellationToken)
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync(string, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync(String, Integer, System.Threading.CancellationToken)
+  nameWithType: TokenBucketModelRateLimiter.AcquireAsync(string, int, CancellationToken)
+  nameWithType.vb: TokenBucketModelRateLimiter.AcquireAsync(String, Integer, CancellationToken)
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync*
+  name: AcquireAsync
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter_AcquireAsync_
+  commentId: Overload:MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.AcquireAsync
+  nameWithType: TokenBucketModelRateLimiter.AcquireAsync
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose
+  name: Dispose()
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter_Dispose
+  commentId: M:MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose()
+  nameWithType: TokenBucketModelRateLimiter.Dispose()
+- uid: MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose*
+  name: Dispose
+  href: api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html#MyAgents_Core_Execution_TokenBucketModelRateLimiter_Dispose_
+  commentId: Overload:MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose
+  nameWithType: TokenBucketModelRateLimiter.Dispose
 - uid: MyAgents.Core.FallbackMiddleware
   name: FallbackMiddleware
   href: api/MyAgents.Core.FallbackMiddleware.html
@@ -11545,15 +11634,15 @@ references:
   commentId: T:MyAgents.Core.ToolApprovalDecision
   fullName: MyAgents.Core.ToolApprovalDecision
   nameWithType: ToolApprovalDecision
-- uid: MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope)
-  name: ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope)
-  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision__ctor_MyAgents_Core_ToolApprovalStatus_System_DateTimeOffset_System_String_System_String_MyAgents_Core_ApprovalScope_
-  commentId: M:MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope)
-  name.vb: New(ToolApprovalStatus, DateTimeOffset, String, String, ApprovalScope)
-  fullName: MyAgents.Core.ToolApprovalDecision.ToolApprovalDecision(MyAgents.Core.ToolApprovalStatus, System.DateTimeOffset, string?, string?, MyAgents.Core.ApprovalScope)
-  fullName.vb: MyAgents.Core.ToolApprovalDecision.New(MyAgents.Core.ToolApprovalStatus, System.DateTimeOffset, String, String, MyAgents.Core.ApprovalScope)
-  nameWithType: ToolApprovalDecision.ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope)
-  nameWithType.vb: ToolApprovalDecision.New(ToolApprovalStatus, DateTimeOffset, String, String, ApprovalScope)
+- uid: MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope,System.String)
+  name: ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope, string?)
+  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision__ctor_MyAgents_Core_ToolApprovalStatus_System_DateTimeOffset_System_String_System_String_MyAgents_Core_ApprovalScope_System_String_
+  commentId: M:MyAgents.Core.ToolApprovalDecision.#ctor(MyAgents.Core.ToolApprovalStatus,System.DateTimeOffset,System.String,System.String,MyAgents.Core.ApprovalScope,System.String)
+  name.vb: New(ToolApprovalStatus, DateTimeOffset, String, String, ApprovalScope, String)
+  fullName: MyAgents.Core.ToolApprovalDecision.ToolApprovalDecision(MyAgents.Core.ToolApprovalStatus, System.DateTimeOffset, string?, string?, MyAgents.Core.ApprovalScope, string?)
+  fullName.vb: MyAgents.Core.ToolApprovalDecision.New(MyAgents.Core.ToolApprovalStatus, System.DateTimeOffset, String, String, MyAgents.Core.ApprovalScope, String)
+  nameWithType: ToolApprovalDecision.ToolApprovalDecision(ToolApprovalStatus, DateTimeOffset, string?, string?, ApprovalScope, string?)
+  nameWithType.vb: ToolApprovalDecision.New(ToolApprovalStatus, DateTimeOffset, String, String, ApprovalScope, String)
 - uid: MyAgents.Core.ToolApprovalDecision.#ctor*
   name: ToolApprovalDecision
   href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision__ctor_
@@ -11580,6 +11669,22 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.ToolApprovalDecision.Approve
   nameWithType: ToolApprovalDecision.Approve
+- uid: MyAgents.Core.ToolApprovalDecision.ApproveWithEdits(System.String,System.String,System.String,MyAgents.Core.ApprovalScope)
+  name: ApproveWithEdits(string, string?, string?, ApprovalScope)
+  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_ApproveWithEdits_System_String_System_String_System_String_MyAgents_Core_ApprovalScope_
+  commentId: M:MyAgents.Core.ToolApprovalDecision.ApproveWithEdits(System.String,System.String,System.String,MyAgents.Core.ApprovalScope)
+  name.vb: ApproveWithEdits(String, String, String, ApprovalScope)
+  fullName: MyAgents.Core.ToolApprovalDecision.ApproveWithEdits(string, string?, string?, MyAgents.Core.ApprovalScope)
+  fullName.vb: MyAgents.Core.ToolApprovalDecision.ApproveWithEdits(String, String, String, MyAgents.Core.ApprovalScope)
+  nameWithType: ToolApprovalDecision.ApproveWithEdits(string, string?, string?, ApprovalScope)
+  nameWithType.vb: ToolApprovalDecision.ApproveWithEdits(String, String, String, ApprovalScope)
+- uid: MyAgents.Core.ToolApprovalDecision.ApproveWithEdits*
+  name: ApproveWithEdits
+  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_ApproveWithEdits_
+  commentId: Overload:MyAgents.Core.ToolApprovalDecision.ApproveWithEdits
+  isSpec: "True"
+  fullName: MyAgents.Core.ToolApprovalDecision.ApproveWithEdits
+  nameWithType: ToolApprovalDecision.ApproveWithEdits
 - uid: MyAgents.Core.ToolApprovalDecision.DecidedAt
   name: DecidedAt
   href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_DecidedAt
@@ -11606,6 +11711,19 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.ToolApprovalDecision.DecidedBy
   nameWithType: ToolApprovalDecision.DecidedBy
+- uid: MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson
+  name: ModifiedArgumentsJson
+  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_ModifiedArgumentsJson
+  commentId: P:MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson
+  fullName: MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson
+  nameWithType: ToolApprovalDecision.ModifiedArgumentsJson
+- uid: MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson*
+  name: ModifiedArgumentsJson
+  href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_ModifiedArgumentsJson_
+  commentId: Overload:MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson
+  isSpec: "True"
+  fullName: MyAgents.Core.ToolApprovalDecision.ModifiedArgumentsJson
+  nameWithType: ToolApprovalDecision.ModifiedArgumentsJson
 - uid: MyAgents.Core.ToolApprovalDecision.Pending(System.String)
   name: Pending(string?)
   href: api/MyAgents.Core.ToolApprovalDecision.html#MyAgents_Core_ToolApprovalDecision_Pending_System_String_
@@ -18532,15 +18650,15 @@ references:
   commentId: T:MyAgents.Mcp.McpFeatureOptions
   fullName: MyAgents.Mcp.McpFeatureOptions
   nameWithType: McpFeatureOptions
-- uid: MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean)
-  name: McpFeatureOptions(bool, bool)
-  href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions__ctor_System_Boolean_System_Boolean_
-  commentId: M:MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean)
-  name.vb: New(Boolean, Boolean)
-  fullName: MyAgents.Mcp.McpFeatureOptions.McpFeatureOptions(bool, bool)
-  fullName.vb: MyAgents.Mcp.McpFeatureOptions.New(Boolean, Boolean)
-  nameWithType: McpFeatureOptions.McpFeatureOptions(bool, bool)
-  nameWithType.vb: McpFeatureOptions.New(Boolean, Boolean)
+- uid: MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlySet{System.String})
+  name: McpFeatureOptions(bool, bool, IReadOnlySet<string>?)
+  href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions__ctor_System_Boolean_System_Boolean_System_Collections_Generic_IReadOnlySet_System_String__
+  commentId: M:MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlySet{System.String})
+  name.vb: New(Boolean, Boolean, IReadOnlySet(Of String))
+  fullName: MyAgents.Mcp.McpFeatureOptions.McpFeatureOptions(bool, bool, System.Collections.Generic.IReadOnlySet<string>?)
+  fullName.vb: MyAgents.Mcp.McpFeatureOptions.New(Boolean, Boolean, System.Collections.Generic.IReadOnlySet(Of String))
+  nameWithType: McpFeatureOptions.McpFeatureOptions(bool, bool, IReadOnlySet<string>?)
+  nameWithType.vb: McpFeatureOptions.New(Boolean, Boolean, IReadOnlySet(Of String))
 - uid: MyAgents.Mcp.McpFeatureOptions.#ctor*
   name: McpFeatureOptions
   href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions__ctor_
@@ -18551,6 +18669,19 @@ references:
   fullName.vb: MyAgents.Mcp.McpFeatureOptions.New
   nameWithType: McpFeatureOptions.McpFeatureOptions
   nameWithType.vb: McpFeatureOptions.New
+- uid: MyAgents.Mcp.McpFeatureOptions.AllowedToolNames
+  name: AllowedToolNames
+  href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions_AllowedToolNames
+  commentId: P:MyAgents.Mcp.McpFeatureOptions.AllowedToolNames
+  fullName: MyAgents.Mcp.McpFeatureOptions.AllowedToolNames
+  nameWithType: McpFeatureOptions.AllowedToolNames
+- uid: MyAgents.Mcp.McpFeatureOptions.AllowedToolNames*
+  name: AllowedToolNames
+  href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions_AllowedToolNames_
+  commentId: Overload:MyAgents.Mcp.McpFeatureOptions.AllowedToolNames
+  isSpec: "True"
+  fullName: MyAgents.Mcp.McpFeatureOptions.AllowedToolNames
+  nameWithType: McpFeatureOptions.AllowedToolNames
 - uid: MyAgents.Mcp.McpFeatureOptions.ExposeResourceTools
   name: ExposeResourceTools
   href: api/MyAgents.Mcp.McpFeatureOptions.html#MyAgents_Mcp_McpFeatureOptions_ExposeResourceTools
@@ -22744,6 +22875,188 @@ references:
   isSpec: "True"
   fullName: MyAgents.Memory.MemoryServiceExtensions.AddVectorDataMemoryStore
   nameWithType: MemoryServiceExtensions.AddVectorDataMemoryStore
+- uid: MyAgents.Memory.Postgres
+  name: MyAgents.Memory.Postgres
+  href: api/MyAgents.Memory.Postgres.html
+  commentId: N:MyAgents.Memory.Postgres
+  fullName: MyAgents.Memory.Postgres
+  nameWithType: MyAgents.Memory.Postgres
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore
+  name: PostgresVectorMemoryStore
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html
+  commentId: T:MyAgents.Memory.Postgres.PostgresVectorMemoryStore
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore
+  nameWithType: PostgresVectorMemoryStore
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.#ctor(System.String,Microsoft.Extensions.AI.IEmbeddingGenerator{System.String,Microsoft.Extensions.AI.Embedding{System.Single}},System.Int32,System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.Dictionary{System.String,System.String}})
+  name: PostgresVectorMemoryStore(string, IEmbeddingGenerator<string, Embedding<float>>, int, JsonTypeInfo<Dictionary<string, string>>)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore__ctor_System_String_Microsoft_Extensions_AI_IEmbeddingGenerator_System_String_Microsoft_Extensions_AI_Embedding_System_Single___System_Int32_System_Text_Json_Serialization_Metadata_JsonTypeInfo_System_Collections_Generic_Dictionary_System_String_System_String___
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.#ctor(System.String,Microsoft.Extensions.AI.IEmbeddingGenerator{System.String,Microsoft.Extensions.AI.Embedding{System.Single}},System.Int32,System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.Dictionary{System.String,System.String}})
+  name.vb: New(String, IEmbeddingGenerator(Of String, Embedding(Of Single)), Integer, JsonTypeInfo(Of Dictionary(Of String, String)))
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.PostgresVectorMemoryStore(string, Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>>, int, System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, string>>)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.New(String, Microsoft.Extensions.AI.IEmbeddingGenerator(Of String, Microsoft.Extensions.AI.Embedding(Of Single)), Integer, System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of System.Collections.Generic.Dictionary(Of String, String)))
+  nameWithType: PostgresVectorMemoryStore.PostgresVectorMemoryStore(string, IEmbeddingGenerator<string, Embedding<float>>, int, JsonTypeInfo<Dictionary<string, string>>)
+  nameWithType.vb: PostgresVectorMemoryStore.New(String, IEmbeddingGenerator(Of String, Embedding(Of Single)), Integer, JsonTypeInfo(Of Dictionary(Of String, String)))
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.#ctor*
+  name: PostgresVectorMemoryStore
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore__ctor_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.PostgresVectorMemoryStore
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.New
+  nameWithType: PostgresVectorMemoryStore.PostgresVectorMemoryStore
+  nameWithType.vb: PostgresVectorMemoryStore.New
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync(System.String,System.Threading.CancellationToken)
+  name: ClearAsync(string, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_ClearAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync(System.String,System.Threading.CancellationToken)
+  name.vb: ClearAsync(String, CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.ClearAsync(string, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.ClearAsync(String, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync*
+  name: ClearAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_ClearAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ClearAsync
+  nameWithType: PostgresVectorMemoryStore.ClearAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: DeleteAsync(string, string, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_DeleteAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: DeleteAsync(String, String, CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync(string, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.DeleteAsync(string, string, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.DeleteAsync(String, String, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync*
+  name: DeleteAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_DeleteAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DeleteAsync
+  nameWithType: PostgresVectorMemoryStore.DeleteAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync
+  name: DisposeAsync()
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_DisposeAsync
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync()
+  nameWithType: PostgresVectorMemoryStore.DisposeAsync()
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync*
+  name: DisposeAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_DisposeAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.DisposeAsync
+  nameWithType: PostgresVectorMemoryStore.DisposeAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync(System.Threading.CancellationToken)
+  name: EnsureSchemaAsync(CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_EnsureSchemaAsync_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync(System.Threading.CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync(System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.EnsureSchemaAsync(CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync*
+  name: EnsureSchemaAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_EnsureSchemaAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.EnsureSchemaAsync
+  nameWithType: PostgresVectorMemoryStore.EnsureSchemaAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: GetAsync(string, string, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_GetAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: GetAsync(String, String, CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync(string, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.GetAsync(string, string, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.GetAsync(String, String, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync*
+  name: GetAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_GetAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.GetAsync
+  nameWithType: PostgresVectorMemoryStore.GetAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name: ListAsync(string, int, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_ListAsync_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: ListAsync(String, Integer, CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync(string, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync(String, Integer, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.ListAsync(string, int, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.ListAsync(String, Integer, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync*
+  name: ListAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_ListAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.ListAsync
+  nameWithType: PostgresVectorMemoryStore.ListAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)
+  name: SearchAsync(string, string?, int, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SearchAsync_System_String_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: SearchAsync(String, String, Integer, CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync(string, string?, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync(String, String, Integer, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.SearchAsync(string, string?, int, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.SearchAsync(String, String, Integer, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync*
+  name: SearchAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SearchAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SearchAsync
+  nameWithType: PostgresVectorMemoryStore.SearchAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry,System.Threading.CancellationToken)
+  name: SetAsync(MemoryEntry, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SetAsync_MyAgents_Core_Memory_MemoryEntry_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry,System.Threading.CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry, System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.SetAsync(MemoryEntry, CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync*
+  name: SetAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SetAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetAsync
+  nameWithType: PostgresVectorMemoryStore.SetAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.Memory.MemoryEntry},System.Threading.CancellationToken)
+  name: SetBatchAsync(IReadOnlyList<MemoryEntry>, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SetBatchAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Memory_MemoryEntry__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.Memory.MemoryEntry},System.Threading.CancellationToken)
+  name.vb: SetBatchAsync(IReadOnlyList(Of MemoryEntry), CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.Memory.MemoryEntry>, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.Memory.MemoryEntry), System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.SetBatchAsync(IReadOnlyList<MemoryEntry>, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.SetBatchAsync(IReadOnlyList(Of MemoryEntry), CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync*
+  name: SetBatchAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_SetBatchAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.SetBatchAsync
+  nameWithType: PostgresVectorMemoryStore.SetBatchAsync
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync(System.String,System.String,System.Int32,System.Single,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)
+  name: VectorSearchAsync(string, string, int, float, IReadOnlyDictionary<string, string>?, CancellationToken)
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_VectorSearchAsync_System_String_System_String_System_Int32_System_Single_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync(System.String,System.String,System.Int32,System.Single,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)
+  name.vb: VectorSearchAsync(String, String, Integer, Single, IReadOnlyDictionary(Of String, String), CancellationToken)
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync(string, string, int, float, System.Collections.Generic.IReadOnlyDictionary<string, string>?, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync(String, String, Integer, Single, System.Collections.Generic.IReadOnlyDictionary(Of String, String), System.Threading.CancellationToken)
+  nameWithType: PostgresVectorMemoryStore.VectorSearchAsync(string, string, int, float, IReadOnlyDictionary<string, string>?, CancellationToken)
+  nameWithType.vb: PostgresVectorMemoryStore.VectorSearchAsync(String, String, Integer, Single, IReadOnlyDictionary(Of String, String), CancellationToken)
+- uid: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync*
+  name: VectorSearchAsync
+  href: api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html#MyAgents_Memory_Postgres_PostgresVectorMemoryStore_VectorSearchAsync_
+  commentId: Overload:MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Postgres.PostgresVectorMemoryStore.VectorSearchAsync
+  nameWithType: PostgresVectorMemoryStore.VectorSearchAsync
 - uid: MyAgents.Memory.RecallEpisodicMemoriesTool
   name: RecallEpisodicMemoriesTool
   href: api/MyAgents.Memory.RecallEpisodicMemoriesTool.html
@@ -24286,6 +24599,44 @@ references:
   commentId: N:MyAgents.Runtime.Workers
   fullName: MyAgents.Runtime.Workers
   nameWithType: MyAgents.Runtime.Workers
+- uid: MyAgents.Runtime.Workers.AgentBatchCoordinator
+  name: AgentBatchCoordinator
+  href: api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html
+  commentId: T:MyAgents.Runtime.Workers.AgentBatchCoordinator
+  fullName: MyAgents.Runtime.Workers.AgentBatchCoordinator
+  nameWithType: AgentBatchCoordinator
+- uid: MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync(MyAgents.Core.Execution.IAgentRunBackend,System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentRunRequest},System.Threading.CancellationToken)
+  name: FanOutAsync(IAgentRunBackend, string, IReadOnlyList<AgentRunRequest>, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html#MyAgents_Runtime_Workers_AgentBatchCoordinator_FanOutAsync_MyAgents_Core_Execution_IAgentRunBackend_System_String_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentRunRequest__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync(MyAgents.Core.Execution.IAgentRunBackend,System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentRunRequest},System.Threading.CancellationToken)
+  name.vb: FanOutAsync(IAgentRunBackend, String, IReadOnlyList(Of AgentRunRequest), CancellationToken)
+  fullName: MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync(MyAgents.Core.Execution.IAgentRunBackend, string, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRequest>, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync(MyAgents.Core.Execution.IAgentRunBackend, String, System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.Execution.AgentRunRequest), System.Threading.CancellationToken)
+  nameWithType: AgentBatchCoordinator.FanOutAsync(IAgentRunBackend, string, IReadOnlyList<AgentRunRequest>, CancellationToken)
+  nameWithType.vb: AgentBatchCoordinator.FanOutAsync(IAgentRunBackend, String, IReadOnlyList(Of AgentRunRequest), CancellationToken)
+- uid: MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync*
+  name: FanOutAsync
+  href: api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html#MyAgents_Runtime_Workers_AgentBatchCoordinator_FanOutAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.AgentBatchCoordinator.FanOutAsync
+  nameWithType: AgentBatchCoordinator.FanOutAsync
+- uid: MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync(MyAgents.Core.Execution.IAgentRunBackend,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentRunRecord}},System.Threading.CancellationToken)
+  name: TryFanInAsync(IAgentRunBackend, string, IReadOnlyList<string>, JsonTypeInfo<IReadOnlyList<AgentRunRecord>>, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html#MyAgents_Runtime_Workers_AgentBatchCoordinator_TryFanInAsync_MyAgents_Core_Execution_IAgentRunBackend_System_String_System_Collections_Generic_IReadOnlyList_System_String__System_Text_Json_Serialization_Metadata_JsonTypeInfo_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentRunRecord___System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync(MyAgents.Core.Execution.IAgentRunBackend,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentRunRecord}},System.Threading.CancellationToken)
+  name.vb: TryFanInAsync(IAgentRunBackend, String, IReadOnlyList(Of String), JsonTypeInfo(Of IReadOnlyList(Of AgentRunRecord)), CancellationToken)
+  fullName: MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync(MyAgents.Core.Execution.IAgentRunBackend, string, System.Collections.Generic.IReadOnlyList<string>, System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>>, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync(MyAgents.Core.Execution.IAgentRunBackend, String, System.Collections.Generic.IReadOnlyList(Of String), System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.Execution.AgentRunRecord)), System.Threading.CancellationToken)
+  nameWithType: AgentBatchCoordinator.TryFanInAsync(IAgentRunBackend, string, IReadOnlyList<string>, JsonTypeInfo<IReadOnlyList<AgentRunRecord>>, CancellationToken)
+  nameWithType.vb: AgentBatchCoordinator.TryFanInAsync(IAgentRunBackend, String, IReadOnlyList(Of String), JsonTypeInfo(Of IReadOnlyList(Of AgentRunRecord)), CancellationToken)
+- uid: MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync*
+  name: TryFanInAsync
+  href: api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html#MyAgents_Runtime_Workers_AgentBatchCoordinator_TryFanInAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.AgentBatchCoordinator.TryFanInAsync
+  nameWithType: AgentBatchCoordinator.TryFanInAsync
 - uid: MyAgents.Runtime.Workers.AgentRunBatchCase
   name: AgentRunBatchCase
   href: api/MyAgents.Runtime.Workers.AgentRunBatchCase.html
@@ -24820,6 +25171,634 @@ references:
   isSpec: "True"
   fullName: MyAgents.Runtime.Workers.AgentRunWorkerServiceCollectionExtensions.AddMyAgentsRunWorker
   nameWithType: AgentRunWorkerServiceCollectionExtensions.AddMyAgentsRunWorker
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint
+  name: ChatAgentRunCheckpoint
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html
+  commentId: T:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint
+  nameWithType: ChatAgentRunCheckpoint
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},MyAgents.Core.PendingToolApproval)
+  name: ChatAgentRunCheckpoint(IReadOnlyList<AgentMessage>, PendingToolApproval)
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__MyAgents_Core_PendingToolApproval_
+  commentId: M:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},MyAgents.Core.PendingToolApproval)
+  name.vb: New(IReadOnlyList(Of AgentMessage), PendingToolApproval)
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.ChatAgentRunCheckpoint(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>, MyAgents.Core.PendingToolApproval)
+  fullName.vb: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.New(System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.AgentMessage), MyAgents.Core.PendingToolApproval)
+  nameWithType: ChatAgentRunCheckpoint.ChatAgentRunCheckpoint(IReadOnlyList<AgentMessage>, PendingToolApproval)
+  nameWithType.vb: ChatAgentRunCheckpoint.New(IReadOnlyList(Of AgentMessage), PendingToolApproval)
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor*
+  name: ChatAgentRunCheckpoint
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.ChatAgentRunCheckpoint
+  fullName.vb: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.New
+  nameWithType: ChatAgentRunCheckpoint.ChatAgentRunCheckpoint
+  nameWithType.vb: ChatAgentRunCheckpoint.New
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages
+  name: Messages
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_Messages
+  commentId: P:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages
+  nameWithType: ChatAgentRunCheckpoint.Messages
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages*
+  name: Messages
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_Messages_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages
+  nameWithType: ChatAgentRunCheckpoint.Messages
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval
+  name: PendingToolApproval
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_PendingToolApproval
+  commentId: P:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval
+  nameWithType: ChatAgentRunCheckpoint.PendingToolApproval
+- uid: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval*
+  name: PendingToolApproval
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html#MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_PendingToolApproval_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval
+  nameWithType: ChatAgentRunCheckpoint.PendingToolApproval
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler
+  name: ChatAgentRunHandler
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html
+  commentId: T:MyAgents.Runtime.Workers.ChatAgentRunHandler
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler
+  nameWithType: ChatAgentRunHandler
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.#ctor(System.String,MyAgents.Core.IAgentSessionFactory,MyAgents.Core.AgentDefinition,System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage}},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Runtime.Workers.ChatAgentRunCheckpoint},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.ToolApprovalDecision},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.AgentTurnResult})
+  name: ChatAgentRunHandler(string, IAgentSessionFactory, AgentDefinition, JsonTypeInfo<IReadOnlyList<AgentMessage>>, JsonTypeInfo<ChatAgentRunCheckpoint>, JsonTypeInfo<ToolApprovalDecision>, JsonTypeInfo<AgentTurnResult>)
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler__ctor_System_String_MyAgents_Core_IAgentSessionFactory_MyAgents_Core_AgentDefinition_System_Text_Json_Serialization_Metadata_JsonTypeInfo_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage___System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_ToolApprovalDecision__System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_AgentTurnResult__
+  commentId: M:MyAgents.Runtime.Workers.ChatAgentRunHandler.#ctor(System.String,MyAgents.Core.IAgentSessionFactory,MyAgents.Core.AgentDefinition,System.Text.Json.Serialization.Metadata.JsonTypeInfo{System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage}},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Runtime.Workers.ChatAgentRunCheckpoint},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.ToolApprovalDecision},System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.AgentTurnResult})
+  name.vb: New(String, IAgentSessionFactory, AgentDefinition, JsonTypeInfo(Of IReadOnlyList(Of AgentMessage)), JsonTypeInfo(Of ChatAgentRunCheckpoint), JsonTypeInfo(Of ToolApprovalDecision), JsonTypeInfo(Of AgentTurnResult))
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.ChatAgentRunHandler(string, MyAgents.Core.IAgentSessionFactory, MyAgents.Core.AgentDefinition, System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>>, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Runtime.Workers.ChatAgentRunCheckpoint>, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.ToolApprovalDecision>, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.AgentTurnResult>)
+  fullName.vb: MyAgents.Runtime.Workers.ChatAgentRunHandler.New(String, MyAgents.Core.IAgentSessionFactory, MyAgents.Core.AgentDefinition, System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.AgentMessage)), System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Runtime.Workers.ChatAgentRunCheckpoint), System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Core.ToolApprovalDecision), System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Core.AgentTurnResult))
+  nameWithType: ChatAgentRunHandler.ChatAgentRunHandler(string, IAgentSessionFactory, AgentDefinition, JsonTypeInfo<IReadOnlyList<AgentMessage>>, JsonTypeInfo<ChatAgentRunCheckpoint>, JsonTypeInfo<ToolApprovalDecision>, JsonTypeInfo<AgentTurnResult>)
+  nameWithType.vb: ChatAgentRunHandler.New(String, IAgentSessionFactory, AgentDefinition, JsonTypeInfo(Of IReadOnlyList(Of AgentMessage)), JsonTypeInfo(Of ChatAgentRunCheckpoint), JsonTypeInfo(Of ToolApprovalDecision), JsonTypeInfo(Of AgentTurnResult))
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.#ctor*
+  name: ChatAgentRunHandler
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunHandler.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.ChatAgentRunHandler
+  fullName.vb: MyAgents.Runtime.Workers.ChatAgentRunHandler.New
+  nameWithType: ChatAgentRunHandler.ChatAgentRunHandler
+  nameWithType.vb: ChatAgentRunHandler.New
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync(MyAgents.Core.Execution.AgentRunContext,System.Threading.CancellationToken)
+  name: ExecuteAsync(AgentRunContext, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler_ExecuteAsync_MyAgents_Core_Execution_AgentRunContext_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync(MyAgents.Core.Execution.AgentRunContext,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync(MyAgents.Core.Execution.AgentRunContext, System.Threading.CancellationToken)
+  nameWithType: ChatAgentRunHandler.ExecuteAsync(AgentRunContext, CancellationToken)
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync*
+  name: ExecuteAsync
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler_ExecuteAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.ExecuteAsync
+  nameWithType: ChatAgentRunHandler.ExecuteAsync
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId
+  name: HandlerId
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler_HandlerId
+  commentId: P:MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId
+  nameWithType: ChatAgentRunHandler.HandlerId
+- uid: MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId*
+  name: HandlerId
+  href: api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html#MyAgents_Runtime_Workers_ChatAgentRunHandler_HandlerId_
+  commentId: Overload:MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.ChatAgentRunHandler.HandlerId
+  nameWithType: ChatAgentRunHandler.HandlerId
+- uid: MyAgents.Runtime.Workers.Postgres
+  name: MyAgents.Runtime.Workers.Postgres
+  href: api/MyAgents.Runtime.Workers.Postgres.html
+  commentId: N:MyAgents.Runtime.Workers.Postgres
+  fullName: MyAgents.Runtime.Workers.Postgres
+  nameWithType: MyAgents.Runtime.Workers.Postgres
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend
+  name: PostgresAgentRunBackend
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html
+  commentId: T:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend
+  nameWithType: PostgresAgentRunBackend
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(Npgsql.NpgsqlDataSource,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)
+  name: PostgresAgentRunBackend(NpgsqlDataSource, JsonTypeInfo<AgentRunRecord>, TimeProvider?)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_Npgsql_NpgsqlDataSource_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_Execution_AgentRunRecord__System_TimeProvider_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(Npgsql.NpgsqlDataSource,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)
+  name.vb: New(NpgsqlDataSource, JsonTypeInfo(Of AgentRunRecord), TimeProvider)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.PostgresAgentRunBackend(Npgsql.NpgsqlDataSource, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Execution.AgentRunRecord>, System.TimeProvider?)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.New(Npgsql.NpgsqlDataSource, System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Core.Execution.AgentRunRecord), System.TimeProvider)
+  nameWithType: PostgresAgentRunBackend.PostgresAgentRunBackend(NpgsqlDataSource, JsonTypeInfo<AgentRunRecord>, TimeProvider?)
+  nameWithType.vb: PostgresAgentRunBackend.New(NpgsqlDataSource, JsonTypeInfo(Of AgentRunRecord), TimeProvider)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(System.String,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)
+  name: PostgresAgentRunBackend(string, JsonTypeInfo<AgentRunRecord>, TimeProvider?)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_System_String_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_Execution_AgentRunRecord__System_TimeProvider_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor(System.String,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord},System.TimeProvider)
+  name.vb: New(String, JsonTypeInfo(Of AgentRunRecord), TimeProvider)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.PostgresAgentRunBackend(string, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Execution.AgentRunRecord>, System.TimeProvider?)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.New(String, System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Core.Execution.AgentRunRecord), System.TimeProvider)
+  nameWithType: PostgresAgentRunBackend.PostgresAgentRunBackend(string, JsonTypeInfo<AgentRunRecord>, TimeProvider?)
+  nameWithType.vb: PostgresAgentRunBackend.New(String, JsonTypeInfo(Of AgentRunRecord), TimeProvider)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor*
+  name: PostgresAgentRunBackend
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.PostgresAgentRunBackend
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.New
+  nameWithType: PostgresAgentRunBackend.PostgresAgentRunBackend
+  nameWithType.vb: PostgresAgentRunBackend.New
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync(System.String,System.Threading.CancellationToken)
+  name: CancelAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync(System.String,System.Threading.CancellationToken)
+  name.vb: CancelAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.CancelAsync(string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.CancelAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync*
+  name: CancelAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelAsync
+  nameWithType: PostgresAgentRunBackend.CancelAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync(System.String,System.Threading.CancellationToken)
+  name: CancelBatchAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelBatchAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync(System.String,System.Threading.CancellationToken)
+  name.vb: CancelBatchAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.CancelBatchAsync(string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.CancelBatchAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync*
+  name: CancelBatchAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CancelBatchAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CancelBatchAsync
+  nameWithType: PostgresAgentRunBackend.CancelBatchAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync(System.String,System.TimeSpan,System.Threading.CancellationToken)
+  name: ClaimAsync(string, TimeSpan, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ClaimAsync_System_String_System_TimeSpan_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync(System.String,System.TimeSpan,System.Threading.CancellationToken)
+  name.vb: ClaimAsync(String, TimeSpan, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync(string, System.TimeSpan, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync(String, System.TimeSpan, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.ClaimAsync(string, TimeSpan, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.ClaimAsync(String, TimeSpan, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync*
+  name: ClaimAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ClaimAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ClaimAsync
+  nameWithType: PostgresAgentRunBackend.ClaimAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)
+  name: CompleteAsync(AgentRunLease, string?, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CompleteAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)
+  name.vb: CompleteAsync(AgentRunLease, String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync(MyAgents.Core.Execution.AgentRunLease, string?, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync(MyAgents.Core.Execution.AgentRunLease, String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.CompleteAsync(AgentRunLease, string?, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.CompleteAsync(AgentRunLease, String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync*
+  name: CompleteAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_CompleteAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.CompleteAsync
+  nameWithType: PostgresAgentRunBackend.CompleteAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync
+  name: DisposeAsync()
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_DisposeAsync
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync()
+  nameWithType: PostgresAgentRunBackend.DisposeAsync()
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync*
+  name: DisposeAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_DisposeAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.DisposeAsync
+  nameWithType: PostgresAgentRunBackend.DisposeAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync(System.Threading.CancellationToken)
+  name: EnsureSchemaAsync(CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_EnsureSchemaAsync_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync(System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync(System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.EnsureSchemaAsync(CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync*
+  name: EnsureSchemaAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_EnsureSchemaAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.EnsureSchemaAsync
+  nameWithType: PostgresAgentRunBackend.EnsureSchemaAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)
+  name: ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ExpireWaitingRunsAsync_System_Nullable_System_DateTimeOffset__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync(System.DateTimeOffset?, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync*
+  name: ExpireWaitingRunsAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ExpireWaitingRunsAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ExpireWaitingRunsAsync
+  nameWithType: PostgresAgentRunBackend.ExpireWaitingRunsAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.Threading.CancellationToken)
+  name: FailAsync(AgentRunLease, AgentRunFailure, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_FailAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease, MyAgents.Core.Execution.AgentRunFailure, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.FailAsync(AgentRunLease, AgentRunFailure, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync*
+  name: FailAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_FailAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.FailAsync
+  nameWithType: PostgresAgentRunBackend.FailAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync(System.String,System.Threading.CancellationToken)
+  name: GetAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync(System.String,System.Threading.CancellationToken)
+  name.vb: GetAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.GetAsync(string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.GetAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync*
+  name: GetAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetAsync
+  nameWithType: PostgresAgentRunBackend.GetAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync(System.String,System.Threading.CancellationToken)
+  name: GetBatchRunsAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetBatchRunsAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync(System.String,System.Threading.CancellationToken)
+  name.vb: GetBatchRunsAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.GetBatchRunsAsync(string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.GetBatchRunsAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync*
+  name: GetBatchRunsAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_GetBatchRunsAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.GetBatchRunsAsync
+  nameWithType: PostgresAgentRunBackend.GetBatchRunsAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease,System.TimeSpan,System.Threading.CancellationToken)
+  name: RenewLeaseAsync(AgentRunLease, TimeSpan, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RenewLeaseAsync_MyAgents_Core_Execution_AgentRunLease_System_TimeSpan_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease,System.TimeSpan,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease, System.TimeSpan, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.RenewLeaseAsync(AgentRunLease, TimeSpan, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync*
+  name: RenewLeaseAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RenewLeaseAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RenewLeaseAsync
+  nameWithType: PostgresAgentRunBackend.RenewLeaseAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: ResumeAsync(string, string?, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ResumeAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: ResumeAsync(String, String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync(string, string?, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.ResumeAsync(string, string?, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.ResumeAsync(String, String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync*
+  name: ResumeAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_ResumeAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.ResumeAsync
+  nameWithType: PostgresAgentRunBackend.ResumeAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.TimeSpan,System.Threading.CancellationToken)
+  name: RetryAsync(AgentRunLease, AgentRunFailure, TimeSpan, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RetryAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_TimeSpan_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.TimeSpan,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync(MyAgents.Core.Execution.AgentRunLease, MyAgents.Core.Execution.AgentRunFailure, System.TimeSpan, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.RetryAsync(AgentRunLease, AgentRunFailure, TimeSpan, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync*
+  name: RetryAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_RetryAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.RetryAsync
+  nameWithType: PostgresAgentRunBackend.RetryAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)
+  name: SaveCheckpointAsync(AgentRunLease, string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SaveCheckpointAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.Threading.CancellationToken)
+  name.vb: SaveCheckpointAsync(AgentRunLease, String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease, String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.SaveCheckpointAsync(AgentRunLease, string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.SaveCheckpointAsync(AgentRunLease, String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync*
+  name: SaveCheckpointAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SaveCheckpointAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SaveCheckpointAsync
+  nameWithType: PostgresAgentRunBackend.SaveCheckpointAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync(MyAgents.Core.Execution.AgentRunRequest,System.Threading.CancellationToken)
+  name: SubmitAsync(AgentRunRequest, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SubmitAsync_MyAgents_Core_Execution_AgentRunRequest_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync(MyAgents.Core.Execution.AgentRunRequest,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync(MyAgents.Core.Execution.AgentRunRequest, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.SubmitAsync(AgentRunRequest, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync*
+  name: SubmitAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_SubmitAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.SubmitAsync
+  nameWithType: PostgresAgentRunBackend.SubmitAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.String,System.Threading.CancellationToken)
+  name: WaitForInputAsync(AgentRunLease, string, string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForInputAsync_MyAgents_Core_Execution_AgentRunLease_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease,System.String,System.String,System.Threading.CancellationToken)
+  name.vb: WaitForInputAsync(AgentRunLease, String, String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease, string, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease, String, String, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.WaitForInputAsync(AgentRunLease, string, string, CancellationToken)
+  nameWithType.vb: PostgresAgentRunBackend.WaitForInputAsync(AgentRunLease, String, String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync*
+  name: WaitForInputAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForInputAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForInputAsync
+  nameWithType: PostgresAgentRunBackend.WaitForInputAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync(System.TimeSpan,System.Threading.CancellationToken)
+  name: WaitForNotificationAsync(TimeSpan, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForNotificationAsync_System_TimeSpan_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync(System.TimeSpan,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync(System.TimeSpan, System.Threading.CancellationToken)
+  nameWithType: PostgresAgentRunBackend.WaitForNotificationAsync(TimeSpan, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync*
+  name: WaitForNotificationAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html#MyAgents_Runtime_Workers_Postgres_PostgresAgentRunBackend_WaitForNotificationAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.WaitForNotificationAsync
+  nameWithType: PostgresAgentRunBackend.WaitForNotificationAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter
+  name: PostgresModelRateLimiter
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html
+  commentId: T:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter
+  nameWithType: PostgresModelRateLimiter
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor(Npgsql.NpgsqlDataSource,System.Int32)
+  name: PostgresModelRateLimiter(NpgsqlDataSource, int)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter__ctor_Npgsql_NpgsqlDataSource_System_Int32_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor(Npgsql.NpgsqlDataSource,System.Int32)
+  name.vb: New(NpgsqlDataSource, Integer)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.PostgresModelRateLimiter(Npgsql.NpgsqlDataSource, int)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.New(Npgsql.NpgsqlDataSource, Integer)
+  nameWithType: PostgresModelRateLimiter.PostgresModelRateLimiter(NpgsqlDataSource, int)
+  nameWithType.vb: PostgresModelRateLimiter.New(NpgsqlDataSource, Integer)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor(System.String,System.Int32)
+  name: PostgresModelRateLimiter(string, int)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter__ctor_System_String_System_Int32_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor(System.String,System.Int32)
+  name.vb: New(String, Integer)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.PostgresModelRateLimiter(string, int)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.New(String, Integer)
+  nameWithType: PostgresModelRateLimiter.PostgresModelRateLimiter(string, int)
+  nameWithType.vb: PostgresModelRateLimiter.New(String, Integer)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor*
+  name: PostgresModelRateLimiter
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.PostgresModelRateLimiter
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.New
+  nameWithType: PostgresModelRateLimiter.PostgresModelRateLimiter
+  nameWithType.vb: PostgresModelRateLimiter.New
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name: AcquireAsync(string, int, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_AcquireAsync_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync(System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: AcquireAsync(String, Integer, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync(string, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync(String, Integer, System.Threading.CancellationToken)
+  nameWithType: PostgresModelRateLimiter.AcquireAsync(string, int, CancellationToken)
+  nameWithType.vb: PostgresModelRateLimiter.AcquireAsync(String, Integer, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync*
+  name: AcquireAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_AcquireAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.AcquireAsync
+  nameWithType: PostgresModelRateLimiter.AcquireAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync
+  name: DisposeAsync()
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_DisposeAsync
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync()
+  nameWithType: PostgresModelRateLimiter.DisposeAsync()
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync*
+  name: DisposeAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_DisposeAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.DisposeAsync
+  nameWithType: PostgresModelRateLimiter.DisposeAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync(System.Threading.CancellationToken)
+  name: EnsureSchemaAsync(CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_EnsureSchemaAsync_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync(System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync(System.Threading.CancellationToken)
+  nameWithType: PostgresModelRateLimiter.EnsureSchemaAsync(CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync*
+  name: EnsureSchemaAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html#MyAgents_Runtime_Workers_Postgres_PostgresModelRateLimiter_EnsureSchemaAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.EnsureSchemaAsync
+  nameWithType: PostgresModelRateLimiter.EnsureSchemaAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory
+  name: PostgresSessionApprovalMemory
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html
+  commentId: T:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory
+  nameWithType: PostgresSessionApprovalMemory
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor(Npgsql.NpgsqlDataSource)
+  name: PostgresSessionApprovalMemory(NpgsqlDataSource)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory__ctor_Npgsql_NpgsqlDataSource_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor(Npgsql.NpgsqlDataSource)
+  name.vb: New(NpgsqlDataSource)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.PostgresSessionApprovalMemory(Npgsql.NpgsqlDataSource)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.New(Npgsql.NpgsqlDataSource)
+  nameWithType: PostgresSessionApprovalMemory.PostgresSessionApprovalMemory(NpgsqlDataSource)
+  nameWithType.vb: PostgresSessionApprovalMemory.New(NpgsqlDataSource)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor(System.String)
+  name: PostgresSessionApprovalMemory(string)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory__ctor_System_String_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor(System.String)
+  name.vb: New(String)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.PostgresSessionApprovalMemory(string)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.New(String)
+  nameWithType: PostgresSessionApprovalMemory.PostgresSessionApprovalMemory(string)
+  nameWithType.vb: PostgresSessionApprovalMemory.New(String)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor*
+  name: PostgresSessionApprovalMemory
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.PostgresSessionApprovalMemory
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.New
+  nameWithType: PostgresSessionApprovalMemory.PostgresSessionApprovalMemory
+  nameWithType.vb: PostgresSessionApprovalMemory.New
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync(System.String,System.Threading.CancellationToken)
+  name: ClearSessionAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_ClearSessionAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync(System.String,System.Threading.CancellationToken)
+  name.vb: ClearSessionAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync(String, System.Threading.CancellationToken)
+  nameWithType: PostgresSessionApprovalMemory.ClearSessionAsync(string, CancellationToken)
+  nameWithType.vb: PostgresSessionApprovalMemory.ClearSessionAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync*
+  name: ClearSessionAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_ClearSessionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.ClearSessionAsync
+  nameWithType: PostgresSessionApprovalMemory.ClearSessionAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync
+  name: DisposeAsync()
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_DisposeAsync
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync()
+  nameWithType: PostgresSessionApprovalMemory.DisposeAsync()
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync*
+  name: DisposeAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_DisposeAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.DisposeAsync
+  nameWithType: PostgresSessionApprovalMemory.DisposeAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync(System.Threading.CancellationToken)
+  name: EnsureSchemaAsync(CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_EnsureSchemaAsync_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync(System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync(System.Threading.CancellationToken)
+  nameWithType: PostgresSessionApprovalMemory.EnsureSchemaAsync(CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync*
+  name: EnsureSchemaAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_EnsureSchemaAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.EnsureSchemaAsync
+  nameWithType: PostgresSessionApprovalMemory.EnsureSchemaAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest,MyAgents.Core.ToolApprovalDecision,System.Threading.CancellationToken)
+  name: RecordDecisionAsync(ToolApprovalRequest, ToolApprovalDecision, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_RecordDecisionAsync_MyAgents_Core_ToolApprovalRequest_MyAgents_Core_ToolApprovalDecision_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest,MyAgents.Core.ToolApprovalDecision,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest, MyAgents.Core.ToolApprovalDecision, System.Threading.CancellationToken)
+  nameWithType: PostgresSessionApprovalMemory.RecordDecisionAsync(ToolApprovalRequest, ToolApprovalDecision, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync*
+  name: RecordDecisionAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_RecordDecisionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.RecordDecisionAsync
+  nameWithType: PostgresSessionApprovalMemory.RecordDecisionAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest,System.Threading.CancellationToken)
+  name: TryGetGrantedDecisionAsync(ToolApprovalRequest, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_TryGetGrantedDecisionAsync_MyAgents_Core_ToolApprovalRequest_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest, System.Threading.CancellationToken)
+  nameWithType: PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync(ToolApprovalRequest, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync*
+  name: TryGetGrantedDecisionAsync
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html#MyAgents_Runtime_Workers_Postgres_PostgresSessionApprovalMemory_TryGetGrantedDecisionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync
+  nameWithType: PostgresSessionApprovalMemory.TryGetGrantedDecisionAsync
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions
+  name: PostgresWorkerServiceCollectionExtensions
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html
+  commentId: T:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions
+  nameWithType: PostgresWorkerServiceCollectionExtensions
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Int32)
+  name: AddMyAgentsPostgresModelRateLimiter(IServiceCollection, string, int)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresModelRateLimiter_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_System_Int32_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Int32)
+  name.vb: AddMyAgentsPostgresModelRateLimiter(IServiceCollection, String, Integer)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection, string, int)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection, String, Integer)
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(IServiceCollection, string, int)
+  nameWithType.vb: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter(IServiceCollection, String, Integer)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter*
+  name: AddMyAgentsPostgresModelRateLimiter
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresModelRateLimiter_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresModelRateLimiter
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord})
+  name: AddMyAgentsPostgresRunBackend(IServiceCollection, string, JsonTypeInfo<AgentRunRecord>)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresRunBackend_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_System_Text_Json_Serialization_Metadata_JsonTypeInfo_MyAgents_Core_Execution_AgentRunRecord__
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Text.Json.Serialization.Metadata.JsonTypeInfo{MyAgents.Core.Execution.AgentRunRecord})
+  name.vb: AddMyAgentsPostgresRunBackend(IServiceCollection, String, JsonTypeInfo(Of AgentRunRecord))
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(Microsoft.Extensions.DependencyInjection.IServiceCollection, string, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Execution.AgentRunRecord>)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(Microsoft.Extensions.DependencyInjection.IServiceCollection, String, System.Text.Json.Serialization.Metadata.JsonTypeInfo(Of MyAgents.Core.Execution.AgentRunRecord))
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(IServiceCollection, string, JsonTypeInfo<AgentRunRecord>)
+  nameWithType.vb: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend(IServiceCollection, String, JsonTypeInfo(Of AgentRunRecord))
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend*
+  name: AddMyAgentsPostgresRunBackend
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresRunBackend_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresRunBackend
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection,Npgsql.NpgsqlDataSource)
+  name: AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, NpgsqlDataSource)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresSessionApprovalMemory_Microsoft_Extensions_DependencyInjection_IServiceCollection_Npgsql_NpgsqlDataSource_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection,Npgsql.NpgsqlDataSource)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection, Npgsql.NpgsqlDataSource)
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, NpgsqlDataSource)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)
+  name: AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, string)
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresSessionApprovalMemory_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_
+  commentId: M:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)
+  name.vb: AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, String)
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection, string)
+  fullName.vb: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(Microsoft.Extensions.DependencyInjection.IServiceCollection, String)
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, string)
+  nameWithType.vb: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory(IServiceCollection, String)
+- uid: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory*
+  name: AddMyAgentsPostgresSessionApprovalMemory
+  href: api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html#MyAgents_Runtime_Workers_Postgres_PostgresWorkerServiceCollectionExtensions_AddMyAgentsPostgresSessionApprovalMemory_
+  commentId: Overload:MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory
+  nameWithType: PostgresWorkerServiceCollectionExtensions.AddMyAgentsPostgresSessionApprovalMemory
 - uid: MyAgents.Runtime.Workers.Sqlite
   name: MyAgents.Runtime.Workers.Sqlite
   href: api/MyAgents.Runtime.Workers.Sqlite.html
@@ -24924,6 +25903,19 @@ references:
   isSpec: "True"
   fullName: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.CompleteAsync
   nameWithType: SqliteAgentRunBackend.CompleteAsync
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)
+  name: ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.html#MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_ExpireWaitingRunsAsync_System_Nullable_System_DateTimeOffset__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync(System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync(System.DateTimeOffset?, System.Threading.CancellationToken)
+  nameWithType: SqliteAgentRunBackend.ExpireWaitingRunsAsync(DateTimeOffset?, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync*
+  name: ExpireWaitingRunsAsync
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.html#MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_ExpireWaitingRunsAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.ExpireWaitingRunsAsync
+  nameWithType: SqliteAgentRunBackend.ExpireWaitingRunsAsync
 - uid: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.FailAsync(MyAgents.Core.Execution.AgentRunLease,MyAgents.Core.Execution.AgentRunFailure,System.Threading.CancellationToken)
   name: FailAsync(AgentRunLease, AgentRunFailure, CancellationToken)
   href: api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.html#MyAgents_Runtime_Workers_Sqlite_SqliteAgentRunBackend_FailAsync_MyAgents_Core_Execution_AgentRunLease_MyAgents_Core_Execution_AgentRunFailure_System_Threading_CancellationToken_
@@ -25056,6 +26048,86 @@ references:
   isSpec: "True"
   fullName: MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.WaitForInputAsync
   nameWithType: SqliteAgentRunBackend.WaitForInputAsync
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory
+  name: SqliteSessionApprovalMemory
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html
+  commentId: T:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory
+  nameWithType: SqliteSessionApprovalMemory
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.#ctor(System.String)
+  name: SqliteSessionApprovalMemory(string)
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory__ctor_System_String_
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.#ctor(System.String)
+  name.vb: New(String)
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.SqliteSessionApprovalMemory(string)
+  fullName.vb: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.New(String)
+  nameWithType: SqliteSessionApprovalMemory.SqliteSessionApprovalMemory(string)
+  nameWithType.vb: SqliteSessionApprovalMemory.New(String)
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.#ctor*
+  name: SqliteSessionApprovalMemory
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory__ctor_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.SqliteSessionApprovalMemory
+  fullName.vb: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.New
+  nameWithType: SqliteSessionApprovalMemory.SqliteSessionApprovalMemory
+  nameWithType.vb: SqliteSessionApprovalMemory.New
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync(System.String,System.Threading.CancellationToken)
+  name: ClearSessionAsync(string, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_ClearSessionAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync(System.String,System.Threading.CancellationToken)
+  name.vb: ClearSessionAsync(String, CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync(String, System.Threading.CancellationToken)
+  nameWithType: SqliteSessionApprovalMemory.ClearSessionAsync(string, CancellationToken)
+  nameWithType.vb: SqliteSessionApprovalMemory.ClearSessionAsync(String, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync*
+  name: ClearSessionAsync
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_ClearSessionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.ClearSessionAsync
+  nameWithType: SqliteSessionApprovalMemory.ClearSessionAsync
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose
+  name: Dispose()
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_Dispose
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose()
+  nameWithType: SqliteSessionApprovalMemory.Dispose()
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose*
+  name: Dispose
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_Dispose_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.Dispose
+  nameWithType: SqliteSessionApprovalMemory.Dispose
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest,MyAgents.Core.ToolApprovalDecision,System.Threading.CancellationToken)
+  name: RecordDecisionAsync(ToolApprovalRequest, ToolApprovalDecision, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_RecordDecisionAsync_MyAgents_Core_ToolApprovalRequest_MyAgents_Core_ToolApprovalDecision_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest,MyAgents.Core.ToolApprovalDecision,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync(MyAgents.Core.ToolApprovalRequest, MyAgents.Core.ToolApprovalDecision, System.Threading.CancellationToken)
+  nameWithType: SqliteSessionApprovalMemory.RecordDecisionAsync(ToolApprovalRequest, ToolApprovalDecision, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync*
+  name: RecordDecisionAsync
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_RecordDecisionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.RecordDecisionAsync
+  nameWithType: SqliteSessionApprovalMemory.RecordDecisionAsync
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest,System.Threading.CancellationToken)
+  name: TryGetGrantedDecisionAsync(ToolApprovalRequest, CancellationToken)
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_TryGetGrantedDecisionAsync_MyAgents_Core_ToolApprovalRequest_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest,System.Threading.CancellationToken)
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync(MyAgents.Core.ToolApprovalRequest, System.Threading.CancellationToken)
+  nameWithType: SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync(ToolApprovalRequest, CancellationToken)
+- uid: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync*
+  name: TryGetGrantedDecisionAsync
+  href: api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html#MyAgents_Runtime_Workers_Sqlite_SqliteSessionApprovalMemory_TryGetGrantedDecisionAsync_
+  commentId: Overload:MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync
+  nameWithType: SqliteSessionApprovalMemory.TryGetGrantedDecisionAsync
 - uid: MyAgents.Runtime.Workers.WorkflowAgentRunHandler`1
   name: WorkflowAgentRunHandler<TState>
   href: api/MyAgents.Runtime.Workers.WorkflowAgentRunHandler-1.html

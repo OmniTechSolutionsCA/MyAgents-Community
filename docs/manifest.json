@@ -1,6 +1,6 @@
 {
   "docfx_version": "2.81.0+ba844df625370a6bd7c1ecab0d0ec4d1d9128ac4",
-  "source_base_path": "D:/Github/MyAgents-Community/docs-src",
+  "source_base_path": "/Users/brucebeckley/Projects/MyAgents-Community/docs-src",
   "xrefmap": "xrefmap.yml",
   "files": [
     {
@@ -1774,6 +1774,34 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.IAgentRunHandler",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentRunHandler.yml\" sourcestartlinenumber=\"1\">Executes one provider-neutral agent run payload.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IModelRateLimiter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IModelRateLimiter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IModelRateLimiter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IModelRateLimiter.yml\" sourcestartlinenumber=\"1\">Controls concurrent and rate-limited access to an AI model across parallel agents.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.TokenBucketModelRateLimiter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.yml\" sourcestartlinenumber=\"1\">In-process concurrency + requests-per-minute (RPM) limiter for <xref href=\"MyAgents.Core.Execution.IModelRateLimiter\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5319,6 +5347,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Memory.Postgres.PostgresVectorMemoryStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Memory.Postgres.PostgresVectorMemoryStore.yml\" sourcestartlinenumber=\"1\">PostgreSQL (<code>pgvector</code> + <code>tsvector</code>) backed <xref href=\"MyAgents.Memory.IVectorMemoryStore\" data-throw-if-not-resolved=\"false\"></xref>\nfor shared multi-node semantic and lexical RAG memory.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Memory.Postgres.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Memory.Postgres.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Memory.Postgres",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Memory.RecallEpisodicMemoriesTool.yml",
       "output": {
         ".html": {
@@ -5585,6 +5641,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.AgentBatchCoordinator.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.AgentBatchCoordinator.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.AgentBatchCoordinator",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.AgentBatchCoordinator.yml\" sourcestartlinenumber=\"1\">Coordinates multi-agent fan-out and fan-in over any <xref href=\"MyAgents.Core.Execution.IAgentRunBackend\" data-throw-if-not-resolved=\"false\"></xref>\nusing <xref href=\"MyAgents.Core.Execution.AgentRunRequest.BatchId\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Runtime.Workers.AgentRunBatchCase.yml",
       "output": {
         ".html": {
@@ -5697,6 +5767,104 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ChatAgentRunCheckpoint",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.yml\" sourcestartlinenumber=\"1\">Checkpoint state persisted when a conversational <xref href=\"MyAgents.Core.IAgentSession\" data-throw-if-not-resolved=\"false\"></xref> run\npauses for asynchronous human-in-the-loop tool approval.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ChatAgentRunHandler.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ChatAgentRunHandler.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ChatAgentRunHandler",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunHandler.yml\" sourcestartlinenumber=\"1\">Adapts a conversational <xref href=\"MyAgents.Core.AgentDefinition\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"MyAgents.Core.IAgentSessionFactory\" data-throw-if-not-resolved=\"false\"></xref>\nto the durable <xref href=\"MyAgents.Core.Execution.IAgentRunHandler\" data-throw-if-not-resolved=\"false\"></xref> contract, supporting asynchronous\nsuspend/resume on <xref href=\"MyAgents.Core.ToolApprovalRequiredException\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed durable <xref href=\"MyAgents.Core.Execution.IAgentRunBackend\" data-throw-if-not-resolved=\"false\"></xref> supporting multi-node horizontal\nscaling via <code>FOR UPDATE SKIP LOCKED</code> work claiming and atomic fencing tokens.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed distributed <xref href=\"MyAgents.Core.Execution.IModelRateLimiter\" data-throw-if-not-resolved=\"false\"></xref> that enforces a shared\nrequests-per-minute (RPM) cap across horizontally scaled worker nodes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresSessionApprovalMemory.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed <xref href=\"MyAgents.Core.ISessionApprovalMemory\" data-throw-if-not-resolved=\"false\"></xref> that persists session-level\ntool approval grants across horizontally scaled worker nodes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresWorkerServiceCollectionExtensions.yml\" sourcestartlinenumber=\"1\">Dependency injection helpers for registering PostgreSQL-backed worker persistence.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.yml",
       "output": {
         ".html": {
@@ -5708,6 +5876,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend",
       "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.yml\" sourcestartlinenumber=\"1\">SQLite-backed run lifecycle store for durable single-machine deployments and development.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory.yml\" sourcestartlinenumber=\"1\">SQLite-backed <xref href=\"MyAgents.Core.ISessionApprovalMemory\" data-throw-if-not-resolved=\"false\"></xref> that persists session-level\ntool approval grants across worker restarts and suspend/resume boundaries.</p>\n"
     },
     {
       "type": "ManagedReference",

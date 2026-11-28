@@ -158,8 +158,8 @@ Class McpFeatureOptions  <a class="header-action link-secondary" title="View sou
 
   <a id="MyAgents_Mcp_McpFeatureOptions__ctor_" data-uid="MyAgents.Mcp.McpFeatureOptions.#ctor*"></a>
 
-  <h3 id="MyAgents_Mcp_McpFeatureOptions__ctor_System_Boolean_System_Boolean_" data-uid="MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean)">
-  McpFeatureOptions(bool, bool)
+  <h3 id="MyAgents_Mcp_McpFeatureOptions__ctor_System_Boolean_System_Boolean_System_Collections_Generic_IReadOnlySet_System_String__" data-uid="MyAgents.Mcp.McpFeatureOptions.#ctor(System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlySet{System.String})">
+  McpFeatureOptions(bool, bool, IReadOnlySet&lt;string&gt;?)
   <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Mcp/McpFeature.cs/#L10"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -168,7 +168,7 @@ Class McpFeatureOptions  <a class="header-action link-secondary" title="View sou
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public McpFeatureOptions(bool ImportPrompts = false, bool ExposeResourceTools = false)</code></pre>
+    <pre><code class="lang-csharp hljs">public McpFeatureOptions(bool ImportPrompts = false, bool ExposeResourceTools = false, IReadOnlySet&lt;string&gt;? AllowedToolNames = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -176,6 +176,8 @@ Class McpFeatureOptions  <a class="header-action link-secondary" title="View sou
     <dt><code>ImportPrompts</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
     <dt><code>ExposeResourceTools</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>AllowedToolNames</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlyset-1">IReadOnlySet</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -192,6 +194,37 @@ Class McpFeatureOptions  <a class="header-action link-secondary" title="View sou
 
   <h2 class="section" id="properties">Properties
 </h2>
+
+
+  <a id="MyAgents_Mcp_McpFeatureOptions_AllowedToolNames_" data-uid="MyAgents.Mcp.McpFeatureOptions.AllowedToolNames*"></a>
+
+  <h3 id="MyAgents_Mcp_McpFeatureOptions_AllowedToolNames" data-uid="MyAgents.Mcp.McpFeatureOptions.AllowedToolNames">
+  AllowedToolNames
+  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Mcp/McpFeature.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlySet&lt;string&gt;? AllowedToolNames { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlyset-1">IReadOnlySet</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
 
 
   <a id="MyAgents_Mcp_McpFeatureOptions_ExposeResourceTools_" data-uid="MyAgents.Mcp.McpFeatureOptions.ExposeResourceTools*"></a>
