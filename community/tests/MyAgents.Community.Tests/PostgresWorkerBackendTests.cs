@@ -52,6 +52,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_integration_with_Testcontainers()
     {
         PostgreSqlContainer container;
@@ -83,6 +84,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_WaitForNotificationAsync_wakes_up_on_SubmitAsync()
     {
         PostgreSqlContainer container;
@@ -113,6 +115,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_ClaimAsync_prevents_double_claims_under_concurrent_workers()
     {
         PostgreSqlContainer container;
@@ -149,6 +152,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_rejects_stale_fencing_token_after_reclaim()
     {
         PostgreSqlContainer container;
@@ -187,6 +191,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresSessionApprovalMemory_persists_and_clears_grants_against_live_Postgres()
     {
         PostgreSqlContainer container;
@@ -225,6 +230,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_SubmitAsync_deduplicates_by_IdempotencyKey()
     {
         PostgreSqlContainer container;
@@ -253,6 +259,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresAgentRunBackend_ExpireWaitingRunsAsync_transitions_expired_runs_in_Postgres()
     {
         PostgreSqlContainer container;
@@ -293,6 +300,7 @@ public sealed class PostgresWorkerBackendTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresModelRateLimiter_enforces_shared_RPM_across_multiple_instances()
     {
         PostgreSqlContainer container;

@@ -101,11 +101,20 @@ public sealed class MultiAgentScaleTests
     [Test]
     public async Task AgentBatchCoordinator_TryFanInAsync_returns_false_for_empty_child_list()
     {
-        var backend = new SqliteAgentRunBackend(":memory:");
-        var recordsTypeInfo = (JsonTypeInfo<IReadOnlyList<AgentRunRecord>>)JsonOptions.GetTypeInfo(typeof(IReadOnlyList<AgentRunRecord>));
+        var dbPath = Path.Combine(Path.GetTempPath(), $"myagents-empty-{Guid.NewGuid():N}.db");
+        try
+        {
+            var backend = new SqliteAgentRunBackend(dbPath);
+            var recordsTypeInfo = (JsonTypeInfo<IReadOnlyList<AgentRunRecord>>)JsonOptions.GetTypeInfo(typeof(IReadOnlyList<AgentRunRecord>));
 
-        var result = await AgentBatchCoordinator.TryFanInAsync(backend, "parent-1", [], recordsTypeInfo);
-        Assert.That(result, Is.False);
+            var result = await AgentBatchCoordinator.TryFanInAsync(backend, "parent-1", [], recordsTypeInfo);
+            Assert.That(result, Is.False);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
     }
 
     [Test]

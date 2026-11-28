@@ -29,52 +29,41 @@ public sealed class PostgresMemoryStoreTests
     }
 
     [Test]
+    [Category("Docker")]
     public async Task PostgresVectorMemoryStore_supports_vector_and_lexical_search_with_namespace_isolation()
     {
-        PostgreSqlContainer container;
-        try
+        await using var container = new PostgreSqlBuilder("pgvector/pgvector:pg16").Build();
+        await container.StartAsync();
+
+        var metaInfo = (JsonTypeInfo<Dictionary<string, string>>)JsonOptions.GetTypeInfo(typeof(Dictionary<string, string>));
+        await using var store = new PostgresVectorMemoryStore(
+            container.GetConnectionString(),
+            new StubEmbeddingGenerator(),
+            dimensions: 4,
+            metaInfo);
+
+        await store.EnsureSchemaAsync();
+
+        var now = DateTimeOffset.UtcNow;
+        await store.SetBatchAsync([
+            new MemoryEntry("rx-1", "patient-1", "Amoxicillin 500mg twice daily", new Dictionary<string, string> { ["type"] = "prescription" }, now),
+            new MemoryEntry("rx-2", "patient-2", "Amoxicillin 250mg once daily", new Dictionary<string, string> { ["type"] = "prescription" }, now)
+        ]);
+
+        var fetched = await store.GetAsync("patient-1", "rx-1");
+        Assert.That(fetched, Is.Not.Null);
+
+        var lexicalHits = await store.SearchAsync("patient-1", "Amoxicillin", maxResults: 5);
+        Assert.That(lexicalHits, Has.Count.EqualTo(1));
+
+        var vectorHits = await store.VectorSearchAsync("patient-1", "Amoxicillin", maxResults: 5);
+
+        Assert.Multiple(() =>
         {
-            container = new PostgreSqlBuilder("pgvector/pgvector:pg16").Build();
-            await container.StartAsync();
-        }
-        catch (Exception ex)
-        {
-            Assert.Ignore($"Docker is not available for Testcontainers: {ex.Message}");
-            return;
-        }
-
-        await using (container)
-        {
-            var metaInfo = (JsonTypeInfo<Dictionary<string, string>>)JsonOptions.GetTypeInfo(typeof(Dictionary<string, string>));
-            await using var store = new PostgresVectorMemoryStore(
-                container.GetConnectionString(),
-                new StubEmbeddingGenerator(),
-                dimensions: 4,
-                metaInfo);
-
-            await store.EnsureSchemaAsync();
-
-            var now = DateTimeOffset.UtcNow;
-            await store.SetBatchAsync([
-                new MemoryEntry("rx-1", "patient-1", "Amoxicillin 500mg twice daily", new Dictionary<string, string> { ["type"] = "prescription" }, now),
-                new MemoryEntry("rx-2", "patient-2", "Amoxicillin 250mg once daily", new Dictionary<string, string> { ["type"] = "prescription" }, now)
-            ]);
-
-            var fetched = await store.GetAsync("patient-1", "rx-1");
-            Assert.That(fetched, Is.Not.Null);
-
-            var lexicalHits = await store.SearchAsync("patient-1", "Amoxicillin", maxResults: 5);
-            Assert.That(lexicalHits, Has.Count.EqualTo(1));
-
-            var vectorHits = await store.VectorSearchAsync("patient-1", "Amoxicillin", maxResults: 5);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(vectorHits, Has.Count.EqualTo(1));
-                Assert.That(vectorHits[0].Entry.Key, Is.EqualTo("rx-1"));
-                Assert.That(lexicalHits[0].Key, Is.EqualTo("rx-1"));
-            });
-        }
+            Assert.That(vectorHits, Has.Count.EqualTo(1));
+            Assert.That(vectorHits[0].Entry.Key, Is.EqualTo("rx-1"));
+            Assert.That(lexicalHits[0].Key, Is.EqualTo("rx-1"));
+        });
     }
 
     private sealed class StubEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
