@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
     <IsTestProject>true</IsTestProject>
     <AnalysisMode>Default</AnalysisMode>
   </PropertyGroup>
@@ -18,6 +19,8 @@
     <ProjectReference Include="../../../MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj" />
     <ProjectReference Include="../../../MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj" />
     <ProjectReference Include="../../../MyAgents.Testing/MyAgents.Testing.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers.Postgres\MyAgents.Runtime.Workers.Postgres.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Memory.Postgres\MyAgents.Memory.Postgres.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -26,6 +29,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Baselines/*.approved.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Multi-Node PostgreSQL Worker Backend (`MyAgents.Runtime.Workers.Postgres`):** Added `PostgresAgentRunBackend` (`FOR UPDATE SKIP LOCKED`, `LISTEN / NOTIFY` wakeups, atomic `fencing_token` guards, `IdempotencyKey` deduplication, `ExpireWaitingRunsAsync`), `PostgresSessionApprovalMemory`, and `PostgresModelRateLimiter` (distributed advisory-locked RPM limiting).
+- **Multi-Agent Fan-Out / Fan-In (`MyAgents.Runtime.Workers`):** Added `AgentBatchCoordinator` (`FanOutAsync` / `TryFanInAsync`) for parent/child run orchestration across parallel workers.
+- **Model Rate Limiting (`MyAgents.Core`):** Added `IModelRateLimiter` and `TokenBucketModelRateLimiter` for per-model concurrency and sliding-window RPM throttling.
+- **Shared Multi-Node RAG Memory (`MyAgents.Memory.Postgres`):** Added `PostgresVectorMemoryStore` backed by `pgvector` HNSW cosine similarity and `tsvector` GIN full-text search.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added
