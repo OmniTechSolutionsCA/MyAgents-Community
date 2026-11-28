@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
 ### Added
 - **Edit-on-Approve (`MyAgents.Core`, `MyAgents.Runtime.Chat`):** Added `ModifiedArgumentsJson` and `ToolApprovalDecision.ApproveWithEdits(...)` with fast `JsonDocument.Parse` validation, wired into `ChatClientRuntime` and `FunctionCallingMiddleware`.
 - **Conversational Suspend/Resume (`MyAgents.Runtime.Workers`):** Added `ChatAgentRunHandler` and `ChatAgentRunCheckpoint` so `IAgentSession` runs can pause on `ToolApprovalRequiredException` and resume durably.
