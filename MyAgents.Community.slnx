@@ -4,7 +4,9 @@
   <Project Path="MyAgents.Agents/MyAgents.Agents.csproj" />
   <Project Path="MyAgents.Runtime.Chat/MyAgents.Runtime.Chat.csproj" />
   <Project Path="MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj" />
+  <Project Path="MyAgents.Runtime.Workers.Postgres/MyAgents.Runtime.Workers.Postgres.csproj" />
   <Project Path="MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj" />
+  <Project Path="MyAgents.Memory.Postgres/MyAgents.Memory.Postgres.csproj" />
   <Project Path="MyAgents.Memory/MyAgents.Memory.csproj" />
   <Project Path="MyAgents.Mcp/MyAgents.Mcp.csproj" />
   <Project Path="MyAgents.Testing/MyAgents.Testing.csproj" />

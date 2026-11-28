@@ -438,6 +438,12 @@ TYPE interface MyAgents.Core.Execution.IAgentRunBatchController
 TYPE interface MyAgents.Core.Execution.IAgentRunHandler
   PROP string HandlerId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunHandlerResult> ExecuteAsync(MyAgents.Core.Execution.AgentRunContext context, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Execution.IModelRateLimiter
+  METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Core.Execution.TokenBucketModelRateLimiter
+  CTOR TokenBucketModelRateLimiter(int maxConcurrentPerModel, int requestsPerMinute)
+  METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
+  METHOD void Dispose()
 TYPE class MyAgents.Core.FallbackMiddleware
   CTOR FallbackMiddleware(MyAgents.Core.IFallbackPolicy policy, Microsoft.Extensions.Logging.ILogger<MyAgents.Core.FallbackMiddleware> logger)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)

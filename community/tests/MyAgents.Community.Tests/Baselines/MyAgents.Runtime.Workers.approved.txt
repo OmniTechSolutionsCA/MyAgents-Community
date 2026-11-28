@@ -1,3 +1,6 @@
+TYPE class MyAgents.Runtime.Workers.AgentBatchCoordinator
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string>> FanOutAsync(MyAgents.Core.Execution.IAgentRunBackend backend, string batchId, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRequest> requests, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryFanInAsync(MyAgents.Core.Execution.IAgentRunBackend backend, string parentRunId, System.Collections.Generic.IReadOnlyList<string> childRunIds, System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> recordsTypeInfo, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Runtime.Workers.AgentRunBatchCase
   CTOR AgentRunBatchCase(string CaseId, MyAgents.Core.Execution.AgentRunRequest Request)
   PROP string CaseId { get; set; }
