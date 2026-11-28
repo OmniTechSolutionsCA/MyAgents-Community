@@ -1,3 +1,54 @@
+TYPE class MyAgents.Testing.AgentEvalCase
+  CTOR AgentEvalCase(string CaseId, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> Messages, System.Nullable<bool> ExpectedEscalation, System.Collections.Generic.IReadOnlyList<string> ExpectedOutputContains, System.Func<MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask<bool>> CustomEvaluator, string Description)
+  PROP string CaseId { get; set; }
+  PROP System.Func<MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask<bool>> CustomEvaluator { get; set; }
+  PROP string Description { get; set; }
+  PROP System.Nullable<bool> ExpectedEscalation { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<string> ExpectedOutputContains { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> Messages { get; set; }
+  METHOD MyAgents.Testing.AgentEvalCase <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.AgentEvalCase other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& CaseId, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>& Messages, System.Nullable<bool>& ExpectedEscalation, System.Collections.Generic.IReadOnlyList<string>& ExpectedOutputContains, System.Func<MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask<bool>>& CustomEvaluator, string& Description)
+TYPE class MyAgents.Testing.AgentEvalJudges
+  METHOD System.Func<MyAgents.Testing.AgentEvalOutcome, System.Threading.Tasks.ValueTask<bool>> CreateLlmJudge(Microsoft.Extensions.AI.IChatClient judgeClient, string rubric)
+TYPE class MyAgents.Testing.AgentEvalOutcome
+  CTOR AgentEvalOutcome(string CaseId, bool Passed, bool Escalated, string OutputText, System.TimeSpan Duration, string FailureReason, MyAgents.Core.PendingToolApproval PendingApproval)
+  PROP string CaseId { get; set; }
+  PROP System.TimeSpan Duration { get; set; }
+  PROP bool Escalated { get; set; }
+  PROP string FailureReason { get; set; }
+  PROP string OutputText { get; set; }
+  PROP bool Passed { get; set; }
+  PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
+  METHOD MyAgents.Testing.AgentEvalOutcome <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.AgentEvalOutcome other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& CaseId, bool& Passed, bool& Escalated, string& OutputText, System.TimeSpan& Duration, string& FailureReason, MyAgents.Core.PendingToolApproval& PendingApproval)
+TYPE class MyAgents.Testing.AgentEvalRunner
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Testing.AgentEvalScorecard> RunAsync(MyAgents.Core.IAgentSessionFactory sessionFactory, MyAgents.Core.AgentDefinition definition, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalCase> cases, int maxConcurrency, System.Nullable<System.TimeSpan> caseTimeout, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Testing.AgentEvalScorecard
+  CTOR AgentEvalScorecard(int TotalCases, int PassedCases, double PassRate, double EscalationRecall, double EscalationPrecision, System.TimeSpan AverageLatency, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalOutcome> Outcomes)
+  PROP System.TimeSpan AverageLatency { get; set; }
+  PROP double EscalationPrecision { get; set; }
+  PROP double EscalationRecall { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalOutcome> Outcomes { get; set; }
+  PROP double PassRate { get; set; }
+  PROP int PassedCases { get; set; }
+  PROP int TotalCases { get; set; }
+  METHOD MyAgents.Testing.AgentEvalScorecard <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.AgentEvalScorecard other)
+  METHOD bool Equals(object obj)
+  METHOD bool MeetsThreshold(double minPassRate, double minEscalationRecall)
+  METHOD int GetHashCode()
+  METHOD string ToJson(System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Testing.AgentEvalScorecard> typeInfo)
+  METHOD string ToMarkdown()
+  METHOD string ToString()
+  METHOD void Deconstruct(int& TotalCases, int& PassedCases, double& PassRate, double& EscalationRecall, double& EscalationPrecision, System.TimeSpan& AverageLatency, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalOutcome>& Outcomes)
 TYPE class MyAgents.Testing.FakeAgentSession
   PROP MyAgents.Testing.InMemoryAgent Agent { get; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.IAgentCapability> Capabilities { get; }
