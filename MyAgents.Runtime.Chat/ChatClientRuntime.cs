@@ -290,14 +290,14 @@ public sealed class ChatClientRuntime : IAgentRuntime
             {
                 for (var i = 0; i < functionCalls.Length; i++)
                 {
-                    var (callId, result) = await ExecuteSingleToolAsync(context, functionCalls[i], cancellationToken)
+                    var (callId, contents) = await ExecuteSingleToolAsync(context, functionCalls[i], cancellationToken)
                         .ConfigureAwait(false);
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, result)]));
+                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
                 }
                 return functionCalls.Length;
             }
 
-            var tasks = new Task<(string CallId, string? Result)>[functionCalls.Length];
+            var tasks = new Task<(string CallId, object? Result)>[functionCalls.Length];
             if (options.MaxParallelToolCalls > 1)
             {
                 using var throttle = new SemaphoreSlim(options.MaxParallelToolCalls, options.MaxParallelToolCalls);
@@ -306,9 +306,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     tasks[i] = ExecuteThrottledToolAsync(context, functionCalls[i], throttle, cancellationToken);
                 }
                 var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-                foreach (var (callId, result) in results)
+                foreach (var (callId, contents) in results)
                 {
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, result)]));
+                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
                 }
             }
             else
@@ -319,16 +319,16 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     tasks[i] = ExecuteSingleToolAsync(context, call, cancellationToken).AsTask();
                 }
                 var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-                foreach (var (callId, result) in results)
+                foreach (var (callId, contents) in results)
                 {
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, result)]));
+                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
                 }
             }
 
             return functionCalls.Length;
         }
 
-        private async Task<(string CallId, string? Result)> ExecuteThrottledToolAsync(
+        private async Task<(string CallId, object? Result)> ExecuteThrottledToolAsync(
             AgentTurnContext context,
             FunctionCallContent call,
             SemaphoreSlim throttle,
@@ -345,7 +345,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
         }
 
-        private async ValueTask<(string CallId, string? Result)> ExecuteSingleToolAsync(
+        private async ValueTask<(string CallId, object? Result)> ExecuteSingleToolAsync(
             AgentTurnContext context,
             FunctionCallContent call,
             CancellationToken cancellationToken)
@@ -364,7 +364,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             return (call.CallId, result);
         }
 
-        private async ValueTask<string?> InvokeToolAsync(
+        private async ValueTask<object?> InvokeToolAsync(
             AgentTurnContext context,
             ITool tool,
             FunctionCallContent call,
@@ -444,6 +444,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var stopwatch = Stopwatch.StartNew();
             string? result = null;
+            object? payload = null;
             Exception? failure = null;
 
             using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
@@ -454,9 +455,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             try
             {
-                result = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                if (tool is IContentTool contentTool)
+                {
+                    var parts = await contentTool.InvokeContentAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                    payload = MapContents(parts);
+                    result = SummarizeContents(parts);
+                }
+                else
+                {
+                    result = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                    payload = result;
+                }
+
                 activity?.SetTag("agent.tool.success", true);
-                return result;
+                return payload;
             }
             catch (OperationCanceledException exception)
             {
@@ -512,6 +524,34 @@ public sealed class ChatClientRuntime : IAgentRuntime
             MyAgentsTelemetry.ToolErrors.Add(1,
                 new KeyValuePair<string, object?>("agent.session_id", sessionId),
                 new KeyValuePair<string, object?>("agent.tool.name", toolName));
+        }
+
+        private static List<AIContent> MapContents(IReadOnlyList<AgentContent> parts)
+        {
+            var contents = new List<AIContent>(parts.Count);
+            for (var i = 0; i < parts.Count; i++)
+            {
+                contents.Add(MapPartToAIContent(parts[i]));
+            }
+            return contents;
+        }
+
+        private static string SummarizeContents(IReadOnlyList<AgentContent> parts)
+        {
+            var text = string.Join("\n", parts.OfType<TextAgentContent>().Select(static part => part.Text));
+            if (text.Length > 0)
+                return text;
+
+            return string.Join(", ", parts.Select(static part => part switch
+            {
+                ImageAgentContent image => $"image:{image.MediaType}",
+                AudioAgentContent audio => $"audio:{audio.MediaType}",
+                VideoAgentContent video => $"video:{video.MediaType}",
+                DocumentAgentContent document => $"document:{document.MediaType}",
+                DataAgentContent data => $"data:{data.MediaType}",
+                UriImageAgentContent uriImage => $"image-uri:{uriImage.Uri}",
+                _ => "content",
+            }));
         }
 
         private static ChatMessage ToChatMessage(AgentMessage message)

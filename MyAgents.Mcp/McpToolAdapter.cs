@@ -1,16 +1,18 @@
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using MyAgents.Core;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Mcp;
 
 /// <summary>
-/// Adapts a single <see cref="McpClientTool"/> as an <see cref="ITool"/>.
+/// Adapts a single <see cref="McpClientTool"/> as an <see cref="IContentTool"/>.
 /// Preserves the MCP tool name and description so the LLM runtime gets
-/// accurate metadata for function-calling decisions.
+/// accurate metadata for function-calling decisions, and preserves non-text
+/// MCP content blocks (images, audio, embedded resources) instead of flattening them.
 /// </summary>
-internal sealed class McpToolAdapter : ITool
+internal sealed class McpToolAdapter : IContentTool
 {
     private readonly McpClient _client;
     private readonly McpClientTool _mcpTool;
@@ -31,6 +33,15 @@ internal sealed class McpToolAdapter : ITool
         string jsonArguments,
         CancellationToken cancellationToken = default)
     {
+        var parts = await InvokeContentAsync(jsonArguments, cancellationToken).ConfigureAwait(false);
+        var text = string.Join("\n", parts.OfType<TextAgentContent>().Select(static part => part.Text));
+        return text.Length > 0 ? text : JsonSerializer.Serialize(parts);
+    }
+
+    public async ValueTask<IReadOnlyList<AgentContent>> InvokeContentAsync(
+        string jsonArguments,
+        CancellationToken cancellationToken = default)
+    {
         IReadOnlyDictionary<string, object?>? args = null;
         if (!string.IsNullOrWhiteSpace(jsonArguments))
         {
@@ -46,17 +57,29 @@ internal sealed class McpToolAdapter : ITool
 
         if (result.IsError == true)
         {
-            return JsonSerializer.Serialize(new { error = true, content = result.Content });
+            return [new TextAgentContent(JsonSerializer.Serialize(new { error = true, content = result.Content }))];
         }
 
-        // Extract text from TextContentBlock instances; fall back to full serialization.
-        List<string> textParts = result.Content
-            .OfType<TextContentBlock>()
-            .Select(b => b.Text)
-            .ToList();
+        var parts = new List<AgentContent>(result.Content.Count);
+        foreach (var block in result.Content)
+        {
+            parts.Add(MapBlock(block));
+        }
 
-        return textParts.Count > 0
-            ? string.Join("\n", textParts)
-            : JsonSerializer.Serialize(result.Content);
+        return parts;
     }
+
+    private static AgentContent MapBlock(ContentBlock block) => block switch
+    {
+        TextContentBlock text => new TextAgentContent(text.Text),
+        ImageContentBlock image => new ImageAgentContent(image.DecodedData, image.MimeType ?? DefaultMediaType),
+        AudioContentBlock audio => new AudioAgentContent(audio.DecodedData, audio.MimeType ?? DefaultMediaType),
+        EmbeddedResourceBlock { Resource: TextResourceContents textResource } => new TextAgentContent(textResource.Text),
+        EmbeddedResourceBlock { Resource: BlobResourceContents blob } =>
+            new DataAgentContent(blob.DecodedData, blob.MimeType ?? DefaultMediaType),
+        ResourceLinkBlock link => new TextAgentContent($"[resource] {link.Name} <{link.Uri}>"),
+        _ => new TextAgentContent(JsonSerializer.Serialize(block)),
+    };
+
+    private const string DefaultMediaType = "application/octet-stream";
 }

@@ -1033,6 +1033,8 @@ TYPE class MyAgents.Core.Tools.HandoffTool
   PROP string Name { get; }
   PROP string ParametersSchemaJson { get; }
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Tools.IContentTool
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>> InvokeContentAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Tools.IProcessRunner
   METHOD System.Threading.Tasks.Task<MyAgents.Core.Tools.ProcessResult> RunAsync(string fileName, System.Collections.Generic.IEnumerable<string> args, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Tools.ITool
