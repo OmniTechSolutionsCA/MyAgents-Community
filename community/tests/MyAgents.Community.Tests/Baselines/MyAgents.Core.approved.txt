@@ -128,6 +128,61 @@ TYPE class MyAgents.Core.AgentStructuredTurnResult<T>
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(T& Value, MyAgents.Core.AgentTurnResult& TurnResult)
+TYPE class MyAgents.Core.AgentToolChoice
+  PROP MyAgents.Core.AgentToolChoice Auto { get; }
+  PROP MyAgents.Core.AgentToolChoice None { get; }
+  PROP MyAgents.Core.AgentToolChoice Required { get; }
+  METHOD MyAgents.Core.AgentToolChoice <Clone>$()
+  METHOD MyAgents.Core.AgentToolChoice ForTool(string toolName)
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+TYPE class MyAgents.Core.AgentToolChoice+AutoChoice
+  CTOR AutoChoice()
+  METHOD MyAgents.Core.AgentToolChoice+AutoChoice <Clone>$()
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice other)
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice+AutoChoice other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+TYPE class MyAgents.Core.AgentToolChoice+NoneChoice
+  CTOR NoneChoice()
+  METHOD MyAgents.Core.AgentToolChoice+NoneChoice <Clone>$()
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice other)
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice+NoneChoice other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+TYPE class MyAgents.Core.AgentToolChoice+RequiredChoice
+  CTOR RequiredChoice()
+  METHOD MyAgents.Core.AgentToolChoice+RequiredChoice <Clone>$()
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice other)
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice+RequiredChoice other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+TYPE class MyAgents.Core.AgentToolChoice+SpecificToolChoice
+  CTOR SpecificToolChoice(string ToolName)
+  PROP string ToolName { get; set; }
+  METHOD MyAgents.Core.AgentToolChoice+SpecificToolChoice <Clone>$()
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice other)
+  METHOD bool Equals(MyAgents.Core.AgentToolChoice+SpecificToolChoice other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& ToolName)
+TYPE class MyAgents.Core.AgentToolChoiceCapability
+  CTOR AgentToolChoiceCapability(MyAgents.Core.AgentToolChoice Choice)
+  PROP MyAgents.Core.AgentToolChoice Choice { get; set; }
+  PROP string Description { get; }
+  PROP string Id { get; }
+  METHOD MyAgents.Core.AgentToolChoiceCapability <Clone>$()
+  METHOD bool Equals(MyAgents.Core.AgentToolChoiceCapability other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Core.AgentToolChoice& Choice)
 TYPE class MyAgents.Core.AgentTurnContext
   CTOR AgentTurnContext(string SessionId, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> Messages, MyAgents.Core.AgentTurnServices Services)
   PROP MyAgents.Core.TurnCapabilities Capabilities { get; }

@@ -4,6 +4,7 @@ TYPE class MyAgents.Runtime.Chat.ChatClientRuntime
 TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeOptions
   CTOR ChatClientRuntimeOptions()
   PROP string DefaultModelId { get; set; }
+  PROP MyAgents.Core.AgentToolChoice DefaultToolChoice { get; set; }
   PROP bool IncludeToolErrorDetails { get; set; }
   PROP System.Nullable<int> MaxOutputTokens { get; set; }
   PROP int MaxParallelToolCalls { get; set; }

@@ -45,13 +45,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
             ?? definition.Capabilities?.OfType<AgentModelCapability>().LastOrDefault()?.ModelId
             ?? _options.DefaultModelId;
 
+        var toolChoice = assembly.Capabilities
+            .OfType<AgentToolChoiceCapability>()
+            .LastOrDefault()?.Choice
+            ?? definition.Capabilities?.OfType<AgentToolChoiceCapability>().LastOrDefault()?.Choice
+            ?? _options.DefaultToolChoice;
+
         return new ChatClientAgent(
             _chatClient,
             modelId,
             assembly.Prompts.Build(),
             assembly.Tools.Build(),
             assembly.ToolObservers.AsReadOnly(),
-            _options);
+            _options,
+            toolChoice);
     }
 
     private sealed class ChatClientAgent(
@@ -60,7 +67,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
         string? systemPrompt,
         IReadOnlyList<ITool> tools,
         IReadOnlyList<IToolCallObserver> observers,
-        ChatClientRuntimeOptions options) : IAgent
+        ChatClientRuntimeOptions options,
+        AgentToolChoice? defaultToolChoice) : IAgent
     {
         private readonly AITool[] _modelTools = tools
             .Select(static tool => (AITool)new ToolDeclaration(tool))
@@ -248,7 +256,27 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 Temperature = options.Temperature,
                 MaxOutputTokens = options.MaxOutputTokens,
                 Tools = _modelTools.Length == 0 ? null : _modelTools,
+                ToolMode = ResolveToolMode(context),
                 ResponseFormat = responseFormat,
+            };
+        }
+
+        private ChatToolMode? ResolveToolMode(AgentTurnContext context)
+        {
+            if (_modelTools.Length == 0)
+                return null;
+
+            var choice = context.Capabilities.TryGet<AgentToolChoice>(out var perTurn)
+                ? perTurn
+                : defaultToolChoice;
+
+            return choice switch
+            {
+                null => null,
+                AgentToolChoice.NoneChoice => ChatToolMode.None,
+                AgentToolChoice.RequiredChoice => ChatToolMode.RequireAny,
+                AgentToolChoice.SpecificToolChoice specific => ChatToolMode.RequireSpecific(specific.ToolName),
+                _ => ChatToolMode.Auto,
             };
         }
 

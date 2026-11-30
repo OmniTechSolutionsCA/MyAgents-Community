@@ -81,6 +81,14 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         var currentContext = context;
         var accumulatedToolCalls = 0;
 
+        // A per-turn "no tools" choice short-circuits the loop: the model must not call tools,
+        // so any envelope it emits is treated as ordinary assistant text.
+        if (context.Capabilities.TryGet<AgentToolChoice>(out var toolChoice) &&
+            toolChoice is AgentToolChoice.NoneChoice)
+        {
+            return await next(context, cancellationToken).ConfigureAwait(false);
+        }
+
         for (var roundTrip = 0; roundTrip <= _maxToolRoundTrips; roundTrip++)
         {
             var result = await next(currentContext, cancellationToken).ConfigureAwait(false);

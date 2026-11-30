@@ -1,3 +1,4 @@
+using MyAgents.Core;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Runtime.Chat;
@@ -34,4 +35,10 @@ public sealed class ChatClientRuntimeOptions
     /// full exception (including stack trace) in the error payload. Defaults to <see langword="false"/>.
     /// </summary>
     public bool IncludeToolErrorDetails { get; set; }
+
+    /// <summary>
+    /// Runtime-wide default <see cref="AgentToolChoice"/> applied when neither the turn nor the
+    /// agent declares one. <see langword="null"/> leaves the provider default (auto) in place.
+    /// </summary>
+    public AgentToolChoice? DefaultToolChoice { get; set; }
 }
