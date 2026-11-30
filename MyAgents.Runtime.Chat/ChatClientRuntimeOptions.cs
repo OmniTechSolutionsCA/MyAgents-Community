@@ -1,3 +1,5 @@
+using MyAgents.Core.Tools;
+
 namespace MyAgents.Runtime.Chat;
 
 /// <summary>Options for the provider-neutral chat client runtime.</summary>
@@ -20,4 +22,16 @@ public sealed class ChatClientRuntimeOptions
     /// Set to 1 for sequential execution. Defaults to -1 (unbounded parallel execution).
     /// </summary>
     public int MaxParallelToolCalls { get; set; } = -1;
+
+    /// <summary>
+    /// Controls whether a tool invocation failure aborts the turn or is returned to the model
+    /// as an error payload. Defaults to <see cref="ToolErrorMode.Throw"/>.
+    /// </summary>
+    public ToolErrorMode ToolErrorMode { get; set; } = ToolErrorMode.Throw;
+
+    /// <summary>
+    /// When <see cref="ToolErrorMode"/> is <see cref="ToolErrorMode.ReturnToModel"/>, includes the
+    /// full exception (including stack trace) in the error payload. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool IncludeToolErrorDetails { get; set; }
 }

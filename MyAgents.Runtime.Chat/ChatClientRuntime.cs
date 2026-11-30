@@ -379,6 +379,16 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 result = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
                 return result;
             }
+            catch (OperationCanceledException exception)
+            {
+                failure = exception;
+                throw;
+            }
+            catch (Exception exception) when (options.ToolErrorMode == ToolErrorMode.ReturnToModel)
+            {
+                failure = exception;
+                return ToolErrorPayload.Create(tool.Name, exception, options.IncludeToolErrorDetails);
+            }
             catch (Exception exception)
             {
                 failure = exception;

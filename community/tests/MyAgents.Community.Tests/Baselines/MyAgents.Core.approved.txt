@@ -448,7 +448,7 @@ TYPE class MyAgents.Core.FallbackMiddleware
   CTOR FallbackMiddleware(MyAgents.Core.IFallbackPolicy policy, Microsoft.Extensions.Logging.ILogger<MyAgents.Core.FallbackMiddleware> logger)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.FunctionCallingMiddleware
-  CTOR FunctionCallingMiddleware(int maxToolRoundTrips)
+  CTOR FunctionCallingMiddleware(int maxToolRoundTrips, MyAgents.Core.Tools.ToolErrorMode toolErrorMode, bool includeToolErrorDetails)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.GuardrailViolation
   CTOR GuardrailViolation(string PolicyName, string Reason, string ReplacementMessage)
@@ -1009,6 +1009,11 @@ TYPE class MyAgents.Core.Tools.ToolCallObservation
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& ToolName, string& Arguments, string& CallId, string& SessionId, System.DateTimeOffset& OccurredAt)
+TYPE enum MyAgents.Core.Tools.ToolErrorMode
+  FIELD MyAgents.Core.Tools.ToolErrorMode ReturnToModel
+  FIELD MyAgents.Core.Tools.ToolErrorMode Throw
+TYPE class MyAgents.Core.Tools.ToolErrorPayload
+  METHOD string Create(string toolName, System.Exception exception, bool includeDetails)
 TYPE class MyAgents.Core.Tools.ToolResultObservation
   CTOR ToolResultObservation(MyAgents.Core.Tools.ToolCallObservation Call, string Result, System.Exception Exception, System.TimeSpan Duration)
   PROP MyAgents.Core.Tools.ToolCallObservation Call { get; set; }

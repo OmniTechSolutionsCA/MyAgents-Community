@@ -1,4 +1,5 @@
 using MyAgents.Core;
+using MyAgents.Core.Tools;
 
 namespace MyAgents.Agents;
 
@@ -10,9 +11,12 @@ public sealed class FunctionCallingFeature : IAgentFeature
 {
     private readonly FunctionCallingMiddleware _middleware;
 
-    public FunctionCallingFeature(int maxToolRoundTrips = 8)
+    public FunctionCallingFeature(
+        int maxToolRoundTrips = 8,
+        ToolErrorMode toolErrorMode = ToolErrorMode.Throw,
+        bool includeToolErrorDetails = false)
     {
-        _middleware = new FunctionCallingMiddleware(maxToolRoundTrips);
+        _middleware = new FunctionCallingMiddleware(maxToolRoundTrips, toolErrorMode, includeToolErrorDetails);
     }
 
     public void Contribute(AgentAssembly assembly)

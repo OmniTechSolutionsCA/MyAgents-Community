@@ -44,13 +44,20 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
             "Duration of framework-level tool invocations.");
 
     private readonly int _maxToolRoundTrips;
+    private readonly ToolErrorMode _toolErrorMode;
+    private readonly bool _includeToolErrorDetails;
 
-    public FunctionCallingMiddleware(int maxToolRoundTrips = 8)
+    public FunctionCallingMiddleware(
+        int maxToolRoundTrips = 8,
+        ToolErrorMode toolErrorMode = ToolErrorMode.Throw,
+        bool includeToolErrorDetails = false)
     {
         if (maxToolRoundTrips < 1)
             throw new ArgumentOutOfRangeException(nameof(maxToolRoundTrips), "At least one tool round-trip must be allowed.");
 
         _maxToolRoundTrips = maxToolRoundTrips;
+        _toolErrorMode = toolErrorMode;
+        _includeToolErrorDetails = includeToolErrorDetails;
     }
 
     public async ValueTask<AgentTurnResult> InvokeAsync(
@@ -198,6 +205,26 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                 var effectiveArguments = policyDecision.ModifiedArgumentsJson ?? functionCall.ArgumentsJson;
                 toolResult = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
                 activity?.SetTag("agent.tool.success", true);
+            }
+            catch (OperationCanceledException ex)
+            {
+                toolException = ex;
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetTag("agent.tool.success", false);
+                s_toolErrors.Add(1,
+                    new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
+                    new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
+                throw;
+            }
+            catch (Exception ex) when (_toolErrorMode == ToolErrorMode.ReturnToModel)
+            {
+                toolException = ex;
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetTag("agent.tool.success", false);
+                s_toolErrors.Add(1,
+                    new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
+                    new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
+                toolResult = ToolErrorPayload.Create(functionCall.Name, ex, _includeToolErrorDetails);
             }
             catch (Exception ex)
             {
