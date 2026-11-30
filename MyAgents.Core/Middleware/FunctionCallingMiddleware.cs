@@ -25,32 +25,37 @@ namespace MyAgents.Core;
 /// </remarks>
 public sealed class FunctionCallingMiddleware : IAgentMiddleware
 {
-    private static readonly Counter<long> s_toolCalls =
-        MyAgentsTelemetry.Meter.CreateCounter<long>(
-            "agent.tool.calls",
-            "{calls}",
-            "Number of framework-level tool invocations.");
-
-    private static readonly Counter<long> s_toolErrors =
-        MyAgentsTelemetry.Meter.CreateCounter<long>(
-            "agent.tool.errors",
-            "{errors}",
-            "Number of framework-level tool invocation failures.");
-
-    private static readonly Histogram<double> s_toolLatency =
-        MyAgentsTelemetry.Meter.CreateHistogram<double>(
-            "agent.tool.duration_ms",
-            "ms",
-            "Duration of framework-level tool invocations.");
-
     private readonly int _maxToolRoundTrips;
+    private readonly ToolErrorMode _toolErrorMode;
+    private readonly bool _includeToolErrorDetails;
+    private readonly bool _terminateOnUnknownTool;
+    private readonly int _maxConsecutiveToolErrors;
+    private readonly ToolRetryPolicy? _defaultToolRetryPolicy;
+    private readonly ToolLoopPolicy? _toolLoopPolicy;
 
-    public FunctionCallingMiddleware(int maxToolRoundTrips = 8)
+    public FunctionCallingMiddleware(
+        int maxToolRoundTrips = 8,
+        ToolErrorMode toolErrorMode = ToolErrorMode.Throw,
+        bool includeToolErrorDetails = false,
+        bool terminateOnUnknownTool = false,
+        int maxConsecutiveToolErrors = 3,
+        ToolRetryPolicy? defaultToolRetryPolicy = null,
+        ToolLoopPolicy? toolLoopPolicy = null)
     {
         if (maxToolRoundTrips < 1)
             throw new ArgumentOutOfRangeException(nameof(maxToolRoundTrips), "At least one tool round-trip must be allowed.");
+        if (maxConsecutiveToolErrors < 0)
+            throw new ArgumentOutOfRangeException(nameof(maxConsecutiveToolErrors), "The consecutive tool error budget must not be negative.");
+        defaultToolRetryPolicy?.Validate();
+        toolLoopPolicy?.Validate();
 
         _maxToolRoundTrips = maxToolRoundTrips;
+        _toolErrorMode = toolErrorMode;
+        _includeToolErrorDetails = includeToolErrorDetails;
+        _terminateOnUnknownTool = terminateOnUnknownTool;
+        _maxConsecutiveToolErrors = maxConsecutiveToolErrors;
+        _defaultToolRetryPolicy = defaultToolRetryPolicy;
+        _toolLoopPolicy = toolLoopPolicy;
     }
 
     public async ValueTask<AgentTurnResult> InvokeAsync(
@@ -70,9 +75,20 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         var approvalPolicy = context.Services.GetService<IToolApprovalPolicy>();
         var approvalStore = context.Services.GetService<IToolApprovalStore>();
         var traceSink = context.Services.GetService<IRunTraceSink>();
+        var policyRegistry = context.Services.GetService<ToolPolicyRegistry>();
 
         var currentContext = context;
         var accumulatedToolCalls = 0;
+        var failureCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var loopGuard = _toolLoopPolicy is null ? null : new ToolLoopGuard(_toolLoopPolicy);
+
+        // A per-turn "no tools" choice short-circuits the loop: the model must not call tools,
+        // so any envelope it emits is treated as ordinary assistant text.
+        if (context.Capabilities.TryGet<AgentToolChoice>(out var toolChoice) &&
+            toolChoice is AgentToolChoice.NoneChoice)
+        {
+            return await next(context, cancellationToken).ConfigureAwait(false);
+        }
 
         for (var roundTrip = 0; roundTrip <= _maxToolRoundTrips; roundTrip++)
         {
@@ -100,18 +116,51 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                     $"Function-calling exceeded the configured limit of {_maxToolRoundTrips} tool round-trip(s).");
             }
 
-            if (!toolCatalog.TryGet(functionCall.Name, out var tool))
+            var loopReason = loopGuard?.Record(functionCall.Name, functionCall.ArgumentsJson);
+            if (loopReason is not null && _toolLoopPolicy is not null)
             {
-                throw new InvalidOperationException(
-                    $"The agent requested tool '{functionCall.Name}', but no matching tool was registered.");
+                if (_toolLoopPolicy.ExitBehavior == ToolLoopExitBehavior.Error)
+                    throw new ToolLoopLimitExceededException(functionCall.Name, loopReason);
+
+                if (_toolLoopPolicy.ExitBehavior == ToolLoopExitBehavior.End)
+                {
+                    currentContext = currentContext with
+                    {
+                        Messages = currentContext.Messages
+                            .Concat(result.Output)
+                            .Append(new AgentMessage(
+                                "tool",
+                                ToolErrorPayload.CreateLoopLimit(functionCall.Name, loopReason),
+                                SenderId: functionCall.Name))
+                            .ToArray(),
+                    };
+                    continue;
+                }
             }
 
-            var observation = new ToolCallObservation(
-                functionCall.Name,
-                functionCall.ArgumentsJson,
-                functionCall.CallId,
-                currentContext.SessionId,
-                DateTimeOffset.UtcNow);
+            if (!toolCatalog.TryGet(functionCall.Name, out var tool))
+            {
+                if (_terminateOnUnknownTool)
+                {
+                    throw new InvalidOperationException(
+                        $"The agent requested tool '{functionCall.Name}', but no matching tool was registered.");
+                }
+
+                accumulatedToolCalls++;
+                currentContext = currentContext with
+                {
+                    Messages = currentContext.Messages
+                        .Concat(result.Output)
+                        .Append(new AgentMessage(
+                            "tool",
+                            ToolErrorPayload.CreateNotFound(
+                                functionCall.Name,
+                                toolCatalog.Tools.Select(static t => t.Name)),
+                            SenderId: functionCall.Name))
+                        .ToArray(),
+                };
+                continue;
+            }
 
             var approvalId = ToolApprovalEvaluator.CreateApprovalId(
                 currentContext.SessionId,
@@ -180,12 +229,22 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                     $"Tool '{functionCall.Name}' was rejected by the approval policy. {policyDecision.Reason}".Trim());
             }
 
+            var effectiveArguments = policyDecision.ModifiedArgumentsJson ?? functionCall.ArgumentsJson;
+            var observation = new ToolCallObservation(
+                functionCall.Name,
+                effectiveArguments,
+                functionCall.CallId,
+                currentContext.SessionId,
+                approvalRequest.RequestedAt);
+
             foreach (var observer in observers)
                 await observer.OnToolCallingAsync(observation, cancellationToken).ConfigureAwait(false);
 
             var stopwatch = Stopwatch.StartNew();
             string? toolResult = null;
             Exception? toolException = null;
+            var errorPolicy = ResolveErrorPolicy(functionCall.Name, policyRegistry);
+            var retryPolicy = ResolveRetryPolicy(functionCall.Name, policyRegistry);
 
             using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
             activity?.SetTag("agent.session_id", currentContext.SessionId);
@@ -195,28 +254,46 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
 
             try
             {
-                var effectiveArguments = policyDecision.ModifiedArgumentsJson ?? functionCall.ArgumentsJson;
-                toolResult = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                toolResult = await ToolRetryExecutor.ExecuteAsync(
+                    functionCall.Name,
+                    retryPolicy,
+                    ct => tool.InvokeAsync(effectiveArguments, ct),
+                    cancellationToken).ConfigureAwait(false);
+                failureCounts.Remove(functionCall.Name);
                 activity?.SetTag("agent.tool.success", true);
+            }
+            catch (OperationCanceledException ex)
+            {
+                toolException = ex;
+                RecordToolFailure(activity, currentContext.SessionId, functionCall.Name, ex);
+                throw;
+            }
+            catch (Exception ex) when (errorPolicy.Mode == ToolErrorMode.ReturnToModel)
+            {
+                toolException = ex;
+                RecordToolFailure(activity, currentContext.SessionId, functionCall.Name, ex);
+
+                var consecutive = failureCounts.TryGetValue(functionCall.Name, out var current) ? current + 1 : 1;
+                failureCounts[functionCall.Name] = consecutive;
+                if (errorPolicy.MaxConsecutiveErrors > 0 && consecutive >= errorPolicy.MaxConsecutiveErrors)
+                    throw new ToolErrorBudgetExceededException(functionCall.Name, errorPolicy.MaxConsecutiveErrors, ex);
+
+                toolResult = ToolErrorPayload.Create(functionCall.Name, ex, errorPolicy.IncludeDetails);
             }
             catch (Exception ex)
             {
                 toolException = ex;
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-                activity?.SetTag("agent.tool.success", false);
-                s_toolErrors.Add(1,
-                    new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
-                    new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
+                RecordToolFailure(activity, currentContext.SessionId, functionCall.Name, ex);
                 throw;
             }
             finally
             {
                 stopwatch.Stop();
                 activity?.SetTag("agent.tool.duration_ms", stopwatch.Elapsed.TotalMilliseconds);
-                s_toolCalls.Add(1,
+                MyAgentsTelemetry.ToolCalls.Add(1,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
-                s_toolLatency.Record(stopwatch.Elapsed.TotalMilliseconds,
+                MyAgentsTelemetry.ToolDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
                 var resultObservation = new ToolResultObservation(observation, toolResult, toolException, stopwatch.Elapsed);
@@ -251,4 +328,30 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         throw new UnreachableException("Function-calling loop terminated unexpectedly.");
     }
 
+    private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)
+    {
+        activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+        activity?.SetTag("agent.tool.success", false);
+        MyAgentsTelemetry.ToolErrors.Add(1,
+            new KeyValuePair<string, object?>("agent.session_id", sessionId),
+            new KeyValuePair<string, object?>("agent.tool.name", toolName));
+    }
+
+    private ToolErrorPolicy ResolveErrorPolicy(string toolName, ToolPolicyRegistry? registry)
+    {
+        if (registry is not null && registry.TryGet(toolName, out var policy) && policy.Error is not null)
+            return policy.Error;
+
+        return new ToolErrorPolicy(_toolErrorMode, _includeToolErrorDetails, _maxConsecutiveToolErrors);
+    }
+
+    private ToolRetryPolicy ResolveRetryPolicy(string toolName, ToolPolicyRegistry? registry)
+    {
+        if (registry is not null && registry.TryGet(toolName, out var policy) && policy.Retry is not null)
+            return policy.Retry;
+
+        return _defaultToolRetryPolicy ?? NoRetryPolicy;
+    }
+
+    private static readonly ToolRetryPolicy NoRetryPolicy = new();
 }

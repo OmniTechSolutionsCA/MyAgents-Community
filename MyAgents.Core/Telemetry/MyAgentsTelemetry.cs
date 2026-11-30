@@ -34,4 +34,28 @@ public static class MyAgentsTelemetry
     /// Shared meter for framework counters and histograms.
     /// </summary>
     public static readonly Meter Meter = new(MeterName, Version);
+
+    /// <summary>
+    /// Number of tool invocations performed by the framework.
+    /// </summary>
+    public static readonly Counter<long> ToolCalls = Meter.CreateCounter<long>(
+        "agent.tool.calls",
+        "{calls}",
+        "Number of tool invocations.");
+
+    /// <summary>
+    /// Number of tool invocation failures observed by the framework.
+    /// </summary>
+    public static readonly Counter<long> ToolErrors = Meter.CreateCounter<long>(
+        "agent.tool.errors",
+        "{errors}",
+        "Number of tool invocation failures.");
+
+    /// <summary>
+    /// Duration of tool invocations in milliseconds.
+    /// </summary>
+    public static readonly Histogram<double> ToolDuration = Meter.CreateHistogram<double>(
+        "agent.tool.duration_ms",
+        "ms",
+        "Duration of tool invocations.");
 }

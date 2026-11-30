@@ -74,6 +74,7 @@ foreach (var message in turn.Output)
   readers (HTML-to-Markdown, Markdown front-matter, JSON, Text), and persistent SQLite, VectorData, or PostgreSQL (`pgvector` + `tsvector`) stores.
 - **Safe tool governance, rate limiting & telemetry.** Pluggable `IToolApprovalPolicy` (including `ApproveWithEdits` and persistent session grants), `IModelRateLimiter` (`TokenBucketModelRateLimiter` & `PostgresModelRateLimiter`), streaming guardrails,
   circuit breakers, and end-to-end OpenTelemetry distributed tracing across all turns and tool calls.
+- **Production-grade tool loop.** `ToolErrorMode.ReturnToModel` feeds tool failures back to the model instead of aborting the turn, unknown tool names return a corrective payload listing the available tools, `MaxConsecutiveToolErrors` bounds the retry loop, `ToolRetryPolicy` adds framework-level timeouts and exponential backoff for every tool, `ToolLoopPolicy` bounds repeated calls to a single tool (`Continue` / `Error` / `End`), `AgentToolChoice` controls auto/none/required/specific tool selection, `IContentTool` preserves multi-modal tool results, and `ResilientTool` adds opt-in per-tool timeouts and retries.
 - **Deterministic testing (`MyAgents.Testing`).** Exercise turn loops, approvals, and workflows
   without connecting to a live model or remote service.
 
@@ -110,7 +111,7 @@ session to your provider and applies the configured tool policy.
 | [MyAgents.Runtime.Workers.Postgres](MyAgents.Runtime.Workers.Postgres/README.md) | Multi-node PostgreSQL persistence (`SKIP LOCKED`, `LISTEN/NOTIFY`), session approvals, and distributed RPM rate limiting. |
 | [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and SQLite / VectorData persistence. |
 | [MyAgents.Memory.Postgres](MyAgents.Memory.Postgres/README.md) | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical memory store. |
-| [MyAgents.Mcp](MyAgents.Mcp/README.md) | Adapters for applications using the .NET Model Context Protocol library. |
+| [MyAgents.Mcp](MyAgents.Mcp/README.md) | Model Context Protocol client adapters (tools, prompts, resources, hot reload) and server exposure for an agent's own tools. |
 | [MyAgents.Testing](MyAgents.Testing/README.md) | Deterministic test doubles for agents and runtimes. |
 | [MyAgents.Generators](MyAgents.Generators/README.md) | Source generator for `[AgentTool]`: compile-time `ITool` wrappers with JSON schemas and NativeAOT-safe binding. Installed automatically with any package reference. |
 

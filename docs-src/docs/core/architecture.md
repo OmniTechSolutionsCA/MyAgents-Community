@@ -115,7 +115,7 @@ sequenceDiagram
             alt Approved
                 Eval-->>Runtime: ToolApprovalDecision (Approved)
                 Runtime->>Tool: InvokeAsync(argumentsJson)
-                Tool-->>Runtime: string result
+                Tool-->>Runtime: string or AgentContent parts
                 Runtime->>Runtime: Notify IToolCallObserver & append FunctionResultContent
             else Rejected or Pending without Gate Approval
                 Eval-->>Runtime: Rejected / Throw ToolApprovalRequiredException
