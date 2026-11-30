@@ -286,7 +286,49 @@ A timeout surfaces as `TimeoutException`; caller-initiated cancellation is alway
 
 ---
 
-## 7. Built-in Web Search (`WebSearchFeature`)
+## 7. Loop Control (`ToolLoopPolicy`)
+
+`MaxToolRoundTrips` bounds the total number of model round-trips in a turn, but it does not stop a model that keeps re-calling the *same* tool. `ToolLoopPolicy` adds per-tool bounds:
+
+```csharp
+var options = new ChatClientRuntimeOptions
+{
+    DefaultToolLoopPolicy = new ToolLoopPolicy
+    {
+        MaxCallsPerTool = 5,
+        MaxIdenticalToolCalls = 2,
+        ExitBehavior = ToolLoopExitBehavior.End,
+    },
+};
+```
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `MaxCallsPerTool` | `0` | Maximum calls to a single tool within one turn. `0` disables the check. |
+| `MaxIdenticalToolCalls` | `0` | Maximum calls to a single tool with byte-identical arguments within one turn. `0` disables the check. |
+| `ExitBehavior` | `Error` | What happens when a limit is reached. |
+
+`ExitBehavior` controls the reaction:
+
+| Value | Behavior |
+| --- | --- |
+| `Continue` | The limit is advisory. The call proceeds, so you can observe runaway loops without changing behavior. |
+| `Error` | The turn aborts with `ToolLoopLimitExceededException` (`ToolName` plus the reason). |
+| `End` | The tool is **not** invoked. The model receives a `ToolLoopLimit` payload telling it to answer without further tools, and the runtime disables tools for the rest of the turn. |
+
+`End` is the graceful option: the turn still produces an answer instead of failing. `Error` is the default because silently degrading a turn is usually worse than surfacing the loop.
+
+`FunctionCallingFeature` accepts the same policy for the text-envelope path:
+
+```csharp
+new FunctionCallingFeature(toolLoopPolicy: new ToolLoopPolicy { MaxCallsPerTool = 3 })
+```
+
+`ToolLoopGuard` is the underlying counter and is public, so you can reuse it in a custom middleware. Create one instance per turn and call `Record(toolName, argumentsJson)` before dispatching; it returns `null` while within the limits and a human-readable reason once a limit is exceeded.
+
+---
+
+## 8. Built-in Web Search (`WebSearchFeature`)
 
 `MyAgents.Agents.WebSearch` provides `IWebSearchProvider`, `BraveSearchProvider`, and `WebSearchFeature` to equip an agent with a `web_search` tool:
 
@@ -327,7 +369,7 @@ public sealed class InternalWikiSearchProvider : IWebSearchProvider
 
 ---
 
-## 8. Subprocess & Crawler Tools (`IProcessRunner` & `ScrapaiFeature`)
+## 9. Subprocess & Crawler Tools (`IProcessRunner` & `ScrapaiFeature`)
 
 `MyAgents.Core.Tools` includes `IProcessRunner` and `DefaultProcessRunner` for safe, testable CLI subprocess execution, which powers `ScrapaiFeature` (`scrapai_crawl`, `scrapai_list_spiders`, `scrapai_run`):
 

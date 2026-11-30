@@ -25,6 +25,7 @@ services.AddMyAgentsChatRuntime(options =>
     options.TerminateOnUnknownTool = false;              // Let the model correct a bad tool name
     options.DefaultToolChoice = AgentToolChoice.Auto;
     options.DefaultToolRetryPolicy = new ToolRetryPolicy { MaxAttempts = 2, Timeout = TimeSpan.FromSeconds(10) };
+    options.DefaultToolLoopPolicy = new ToolLoopPolicy { MaxCallsPerTool = 5, ExitBehavior = ToolLoopExitBehavior.End };
 });
 
 await using var provider = services.BuildServiceProvider();

@@ -5,8 +5,8 @@ packages. This library defines agent messages and definitions, session and
 runtime abstractions, structured output response formats (`AgentResponseFormat`),
 tool and approval contracts (including `DelegateTool` for method/lambda tool binding,
 `IContentTool` for multi-modal results, `ResilientTool` for timeouts and retries, and
-`ToolErrorPolicy` / `ToolRetryPolicy` / `ToolPolicyRegistry` for per-tool error and retry
-overrides),
+`ToolErrorPolicy` / `ToolRetryPolicy` / `ToolLoopPolicy` / `ToolPolicyRegistry` for per-tool error,
+retry, and loop-limit overrides),
 turn results, and related core services.
 
 Use `MyAgents.Runtime.Chat` when you need an in-process chat and tool runtime

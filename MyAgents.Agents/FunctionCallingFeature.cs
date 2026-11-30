@@ -17,7 +17,8 @@ public sealed class FunctionCallingFeature : IAgentFeature
         bool includeToolErrorDetails = false,
         bool terminateOnUnknownTool = false,
         int maxConsecutiveToolErrors = 3,
-        ToolRetryPolicy? defaultToolRetryPolicy = null)
+        ToolRetryPolicy? defaultToolRetryPolicy = null,
+        ToolLoopPolicy? toolLoopPolicy = null)
     {
         _middleware = new FunctionCallingMiddleware(
             maxToolRoundTrips,
@@ -25,7 +26,8 @@ public sealed class FunctionCallingFeature : IAgentFeature
             includeToolErrorDetails,
             terminateOnUnknownTool,
             maxConsecutiveToolErrors,
-            defaultToolRetryPolicy);
+            defaultToolRetryPolicy,
+            toolLoopPolicy);
     }
 
     public void Contribute(AgentAssembly assembly)

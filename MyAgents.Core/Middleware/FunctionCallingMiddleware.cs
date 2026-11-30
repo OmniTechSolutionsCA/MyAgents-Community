@@ -31,6 +31,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
     private readonly bool _terminateOnUnknownTool;
     private readonly int _maxConsecutiveToolErrors;
     private readonly ToolRetryPolicy? _defaultToolRetryPolicy;
+    private readonly ToolLoopPolicy? _toolLoopPolicy;
 
     public FunctionCallingMiddleware(
         int maxToolRoundTrips = 8,
@@ -38,13 +39,15 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         bool includeToolErrorDetails = false,
         bool terminateOnUnknownTool = false,
         int maxConsecutiveToolErrors = 3,
-        ToolRetryPolicy? defaultToolRetryPolicy = null)
+        ToolRetryPolicy? defaultToolRetryPolicy = null,
+        ToolLoopPolicy? toolLoopPolicy = null)
     {
         if (maxToolRoundTrips < 1)
             throw new ArgumentOutOfRangeException(nameof(maxToolRoundTrips), "At least one tool round-trip must be allowed.");
         if (maxConsecutiveToolErrors < 0)
             throw new ArgumentOutOfRangeException(nameof(maxConsecutiveToolErrors), "The consecutive tool error budget must not be negative.");
         defaultToolRetryPolicy?.Validate();
+        toolLoopPolicy?.Validate();
 
         _maxToolRoundTrips = maxToolRoundTrips;
         _toolErrorMode = toolErrorMode;
@@ -52,6 +55,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         _terminateOnUnknownTool = terminateOnUnknownTool;
         _maxConsecutiveToolErrors = maxConsecutiveToolErrors;
         _defaultToolRetryPolicy = defaultToolRetryPolicy;
+        _toolLoopPolicy = toolLoopPolicy;
     }
 
     public async ValueTask<AgentTurnResult> InvokeAsync(
@@ -76,6 +80,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         var currentContext = context;
         var accumulatedToolCalls = 0;
         var failureCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var loopGuard = _toolLoopPolicy is null ? null : new ToolLoopGuard(_toolLoopPolicy);
 
         // A per-turn "no tools" choice short-circuits the loop: the model must not call tools,
         // so any envelope it emits is treated as ordinary assistant text.
@@ -109,6 +114,28 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
             {
                 throw new InvalidOperationException(
                     $"Function-calling exceeded the configured limit of {_maxToolRoundTrips} tool round-trip(s).");
+            }
+
+            var loopReason = loopGuard?.Record(functionCall.Name, functionCall.ArgumentsJson);
+            if (loopReason is not null && _toolLoopPolicy is not null)
+            {
+                if (_toolLoopPolicy.ExitBehavior == ToolLoopExitBehavior.Error)
+                    throw new ToolLoopLimitExceededException(functionCall.Name, loopReason);
+
+                if (_toolLoopPolicy.ExitBehavior == ToolLoopExitBehavior.End)
+                {
+                    currentContext = currentContext with
+                    {
+                        Messages = currentContext.Messages
+                            .Concat(result.Output)
+                            .Append(new AgentMessage(
+                                "tool",
+                                ToolErrorPayload.CreateLoopLimit(functionCall.Name, loopReason),
+                                SenderId: functionCall.Name))
+                            .ToArray(),
+                    };
+                    continue;
+                }
             }
 
             if (!toolCatalog.TryGet(functionCall.Name, out var tool))

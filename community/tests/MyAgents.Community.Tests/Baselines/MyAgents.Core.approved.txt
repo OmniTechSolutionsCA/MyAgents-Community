@@ -503,7 +503,7 @@ TYPE class MyAgents.Core.FallbackMiddleware
   CTOR FallbackMiddleware(MyAgents.Core.IFallbackPolicy policy, Microsoft.Extensions.Logging.ILogger<MyAgents.Core.FallbackMiddleware> logger)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.FunctionCallingMiddleware
-  CTOR FunctionCallingMiddleware(int maxToolRoundTrips, MyAgents.Core.Tools.ToolErrorMode toolErrorMode, bool includeToolErrorDetails, bool terminateOnUnknownTool, int maxConsecutiveToolErrors, MyAgents.Core.Tools.ToolRetryPolicy defaultToolRetryPolicy)
+  CTOR FunctionCallingMiddleware(int maxToolRoundTrips, MyAgents.Core.Tools.ToolErrorMode toolErrorMode, bool includeToolErrorDetails, bool terminateOnUnknownTool, int maxConsecutiveToolErrors, MyAgents.Core.Tools.ToolRetryPolicy defaultToolRetryPolicy, MyAgents.Core.Tools.ToolLoopPolicy toolLoopPolicy)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.GuardrailViolation
   CTOR GuardrailViolation(string PolicyName, string Reason, string ReplacementMessage)
@@ -1087,6 +1087,7 @@ TYPE enum MyAgents.Core.Tools.ToolErrorMode
   FIELD MyAgents.Core.Tools.ToolErrorMode Throw
 TYPE class MyAgents.Core.Tools.ToolErrorPayload
   METHOD string Create(string toolName, System.Exception exception, bool includeDetails)
+  METHOD string CreateLoopLimit(string toolName, string reason)
   METHOD string CreateNotFound(string toolName, System.Collections.Generic.IEnumerable<string> availableTools)
 TYPE class MyAgents.Core.Tools.ToolErrorPolicy
   CTOR ToolErrorPolicy(MyAgents.Core.Tools.ToolErrorMode Mode, bool IncludeDetails, int MaxConsecutiveErrors)
@@ -1102,6 +1103,27 @@ TYPE class MyAgents.Core.Tools.ToolErrorPolicy
 TYPE class MyAgents.Core.Tools.ToolFailureException
   CTOR ToolFailureException(string message, bool retryable, System.Exception innerException)
   PROP bool Retryable { get; }
+TYPE enum MyAgents.Core.Tools.ToolLoopExitBehavior
+  FIELD MyAgents.Core.Tools.ToolLoopExitBehavior Continue
+  FIELD MyAgents.Core.Tools.ToolLoopExitBehavior End
+  FIELD MyAgents.Core.Tools.ToolLoopExitBehavior Error
+TYPE class MyAgents.Core.Tools.ToolLoopGuard
+  CTOR ToolLoopGuard(MyAgents.Core.Tools.ToolLoopPolicy policy)
+  METHOD string Record(string toolName, string argumentsJson)
+TYPE class MyAgents.Core.Tools.ToolLoopLimitExceededException
+  CTOR ToolLoopLimitExceededException(string toolName, string reason)
+  PROP string ToolName { get; }
+TYPE class MyAgents.Core.Tools.ToolLoopPolicy
+  CTOR ToolLoopPolicy()
+  PROP MyAgents.Core.Tools.ToolLoopExitBehavior ExitBehavior { get; set; }
+  PROP int MaxCallsPerTool { get; set; }
+  PROP int MaxIdenticalToolCalls { get; set; }
+  METHOD MyAgents.Core.Tools.ToolLoopPolicy <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Tools.ToolLoopPolicy other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Validate()
 TYPE class MyAgents.Core.Tools.ToolPolicy
   CTOR ToolPolicy(MyAgents.Core.Tools.ToolErrorPolicy Error, MyAgents.Core.Tools.ToolRetryPolicy Retry)
   PROP MyAgents.Core.Tools.ToolErrorPolicy Error { get; set; }

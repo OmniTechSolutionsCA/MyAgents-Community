@@ -91,6 +91,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
             var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var loopPolicy = options.DefaultToolLoopPolicy;
+            var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
             long? promptTokens = null;
             long? completionTokens = null;
 
@@ -123,6 +125,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     throw new InvalidOperationException(
                         $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
 
+                if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
+                    continue;
+
                 var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
                     .ConfigureAwait(false);
                 toolCallCount += executed;
@@ -142,6 +147,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
             var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var loopPolicy = options.DefaultToolLoopPolicy;
+            var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
             long? promptTokens = null;
             long? completionTokens = null;
 
@@ -193,6 +200,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     throw new InvalidOperationException(
                         $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
 
+                if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
+                    continue;
+
                 var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
                     .ConfigureAwait(false);
                 toolCallCount += executed;
@@ -203,6 +213,48 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
         public void Dispose()
         {
+        }
+
+        private static bool TryApplyLoopPolicy(
+            ToolLoopGuard? loopGuard,
+            ToolLoopPolicy? loopPolicy,
+            FunctionCallContent[] functionCalls,
+            List<ChatMessage> history,
+            ChatOptions requestOptions)
+        {
+            if (loopGuard is null || loopPolicy is null)
+                return true;
+
+            string? reason = null;
+            string? blockedTool = null;
+            foreach (var call in functionCalls)
+            {
+                var arguments = (call.Arguments is null || call.Arguments.Count == 0)
+                    ? "{}"
+                    : JsonSerializer.Serialize(call.Arguments);
+                var callReason = loopGuard.Record(call.Name, arguments);
+                if (callReason is not null && reason is null)
+                {
+                    reason = callReason;
+                    blockedTool = call.Name;
+                }
+            }
+
+            if (reason is null || loopPolicy.ExitBehavior == ToolLoopExitBehavior.Continue)
+                return true;
+
+            if (loopPolicy.ExitBehavior == ToolLoopExitBehavior.Error)
+                throw new ToolLoopLimitExceededException(blockedTool!, reason);
+
+            requestOptions.ToolMode = ChatToolMode.None;
+            foreach (var call in functionCalls)
+            {
+                history.Add(new ChatMessage(
+                    ChatRole.Tool,
+                    [new FunctionResultContent(call.CallId, ToolErrorPayload.CreateLoopLimit(call.Name, reason))]));
+            }
+
+            return false;
         }
 
         private static FunctionCallContent[] ExtractFunctionCalls(ChatMessage? message)

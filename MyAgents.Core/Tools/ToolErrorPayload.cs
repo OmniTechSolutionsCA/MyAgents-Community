@@ -63,4 +63,27 @@ public static class ToolErrorPayload
 
         return JsonSerializer.Serialize(payload);
     }
+
+    /// <summary>
+    /// Creates a JSON payload telling the model that a tool loop limit was reached and that it
+    /// must answer without further tool calls.
+    /// </summary>
+    /// <param name="toolName">The tool that exceeded the limit.</param>
+    /// <param name="reason">A description of the limit that was exceeded.</param>
+    public static string CreateLoopLimit(string toolName, string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(toolName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["error"] = true,
+            ["tool"] = toolName,
+            ["type"] = "ToolLoopLimit",
+            ["message"] = $"{reason} Answer without calling any more tools.",
+            ["retryable"] = false,
+        };
+
+        return JsonSerializer.Serialize(payload);
+    }
 }

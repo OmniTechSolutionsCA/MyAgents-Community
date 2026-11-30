@@ -59,6 +59,13 @@ public sealed class ChatClientRuntimeOptions
     public ToolRetryPolicy? DefaultToolRetryPolicy { get; set; }
 
     /// <summary>
+    /// Runtime-wide default <see cref="ToolLoopPolicy"/> bounding how often a single tool may be
+    /// called within one turn. <see langword="null"/> disables the per-tool loop checks; the
+    /// overall <see cref="MaxToolRoundTrips"/> limit still applies.
+    /// </summary>
+    public ToolLoopPolicy? DefaultToolLoopPolicy { get; set; }
+
+    /// <summary>
     /// Runtime-wide default <see cref="AgentToolChoice"/> applied when neither the turn nor the
     /// agent declares one. <see langword="null"/> leaves the provider default (auto) in place.
     /// </summary>
