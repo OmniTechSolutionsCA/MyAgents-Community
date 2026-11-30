@@ -34,8 +34,7 @@ internal sealed class McpToolAdapter : IContentTool
         CancellationToken cancellationToken = default)
     {
         var parts = await InvokeContentAsync(jsonArguments, cancellationToken).ConfigureAwait(false);
-        var text = string.Join("\n", parts.OfType<TextAgentContent>().Select(static part => part.Text));
-        return text.Length > 0 ? text : JsonSerializer.Serialize(parts);
+        return ToolContentText.Summarize(parts);
     }
 
     public async ValueTask<IReadOnlyList<AgentContent>> InvokeContentAsync(

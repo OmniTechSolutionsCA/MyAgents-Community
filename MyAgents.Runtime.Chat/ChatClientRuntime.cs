@@ -459,7 +459,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 {
                     var parts = await contentTool.InvokeContentAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
                     payload = MapContents(parts);
-                    result = SummarizeContents(parts);
+                    result = ToolContentText.Summarize(parts);
                 }
                 else
                 {
@@ -534,24 +534,6 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 contents.Add(MapPartToAIContent(parts[i]));
             }
             return contents;
-        }
-
-        private static string SummarizeContents(IReadOnlyList<AgentContent> parts)
-        {
-            var text = string.Join("\n", parts.OfType<TextAgentContent>().Select(static part => part.Text));
-            if (text.Length > 0)
-                return text;
-
-            return string.Join(", ", parts.Select(static part => part switch
-            {
-                ImageAgentContent image => $"image:{image.MediaType}",
-                AudioAgentContent audio => $"audio:{audio.MediaType}",
-                VideoAgentContent video => $"video:{video.MediaType}",
-                DocumentAgentContent document => $"document:{document.MediaType}",
-                DataAgentContent data => $"data:{data.MediaType}",
-                UriImageAgentContent uriImage => $"image-uri:{uriImage.Uri}",
-                _ => "content",
-            }));
         }
 
         private static ChatMessage ToChatMessage(AgentMessage message)

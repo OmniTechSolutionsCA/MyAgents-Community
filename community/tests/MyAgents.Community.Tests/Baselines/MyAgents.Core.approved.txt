@@ -1056,6 +1056,13 @@ TYPE class MyAgents.Core.Tools.ProcessResult
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(int& ExitCode, string& Stdout, string& Stderr)
+TYPE class MyAgents.Core.Tools.ResilientTool
+  CTOR ResilientTool(MyAgents.Core.Tools.ITool inner, System.Nullable<System.TimeSpan> timeout, int maxAttempts, System.Nullable<System.TimeSpan> retryDelay)
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>> InvokeContentAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Tools.ToolCallObservation
   CTOR ToolCallObservation(string ToolName, string Arguments, string CallId, string SessionId, System.DateTimeOffset OccurredAt)
   PROP string Arguments { get; set; }
@@ -1069,6 +1076,8 @@ TYPE class MyAgents.Core.Tools.ToolCallObservation
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& ToolName, string& Arguments, string& CallId, string& SessionId, System.DateTimeOffset& OccurredAt)
+TYPE class MyAgents.Core.Tools.ToolContentText
+  METHOD string Summarize(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> parts)
 TYPE enum MyAgents.Core.Tools.ToolErrorMode
   FIELD MyAgents.Core.Tools.ToolErrorMode ReturnToModel
   FIELD MyAgents.Core.Tools.ToolErrorMode Throw

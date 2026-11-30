@@ -93,9 +93,14 @@ public sealed class DynamicToolCatalog
         var toolDict = new Dictionary<string, ITool>(StringComparer.OrdinalIgnoreCase);
         foreach (var t in tools)
         {
-            if (t is not null)
+            if (t is null)
+                continue;
+
+            if (!toolDict.TryAdd(t.Name, t))
             {
-                toolDict[t.Name] = t;
+                throw new ArgumentException(
+                    $"Source '{sourcePrefix}' declares more than one tool named '{t.Name}'.",
+                    nameof(tools));
             }
         }
 

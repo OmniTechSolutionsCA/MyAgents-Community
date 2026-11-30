@@ -144,21 +144,21 @@ public sealed class DelegateTool : ITool
             return await _directInvoker.Value(default, false, cancellationToken, _jsonOptions).ConfigureAwait(false);
         }
 
-        JsonDocument? doc = null;
+        JsonDocument doc;
         try
         {
             doc = JsonDocument.Parse(jsonArguments);
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
-            // Fallback to empty document if argument string is not valid JSON
+            throw new JsonException(
+                $"Tool '{Name}' received arguments that are not valid JSON: {exception.Message}",
+                exception);
         }
 
         using (doc)
         {
-            var root = doc is not null ? doc.RootElement : default;
-            var hasRoot = doc is not null;
-            return await _directInvoker.Value(root, hasRoot, cancellationToken, _jsonOptions).ConfigureAwait(false);
+            return await _directInvoker.Value(doc.RootElement, true, cancellationToken, _jsonOptions).ConfigureAwait(false);
         }
     }
 
