@@ -74,6 +74,7 @@ foreach (var message in turn.Output)
   readers (HTML-to-Markdown, Markdown front-matter, JSON, Text), and persistent SQLite, VectorData, or PostgreSQL (`pgvector` + `tsvector`) stores.
 - **Safe tool governance, rate limiting & telemetry.** Pluggable `IToolApprovalPolicy` (including `ApproveWithEdits` and persistent session grants), `IModelRateLimiter` (`TokenBucketModelRateLimiter` & `PostgresModelRateLimiter`), streaming guardrails,
   circuit breakers, and end-to-end OpenTelemetry distributed tracing across all turns and tool calls.
+- **Production-grade tool loop.** `ToolErrorMode.ReturnToModel` feeds tool failures back to the model instead of aborting the turn, `AgentToolChoice` controls auto/none/required/specific tool selection, `IContentTool` preserves multi-modal tool results, and `ResilientTool` adds opt-in timeouts and retries.
 - **Deterministic testing (`MyAgents.Testing`).** Exercise turn loops, approvals, and workflows
   without connecting to a live model or remote service.
 

@@ -20,6 +20,8 @@ services.AddMyAgentsChatRuntime(options =>
     options.DefaultModelId = "your-model-id";
     options.MaxToolRoundTrips = 8;
     options.MaxParallelToolCalls = -1; // Execute multiple tool calls in parallel
+    options.ToolErrorMode = ToolErrorMode.ReturnToModel; // Feed tool failures back to the model
+    options.DefaultToolChoice = AgentToolChoice.Auto;
 });
 
 await using var provider = services.BuildServiceProvider();

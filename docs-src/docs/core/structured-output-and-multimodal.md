@@ -118,3 +118,7 @@ var multiModalMessage = AgentMessage.FromParts(
 
 var result = await session.InvokeAsync([multiModalMessage], cancellationToken);
 ```
+
+### Multi-Modal Tool Results
+
+The same `AgentContent` union flows back out of tools. Implement `IContentTool` instead of `ITool` when a tool produces images, audio, documents, or resource links, and `ChatClientRuntime` forwards every part to the model as `FunctionResultContent` contents. See [Delegate Tools § Multi-Modal Tool Results](../tools/delegate-tools.md#5-multi-modal-tool-results-icontenttool).

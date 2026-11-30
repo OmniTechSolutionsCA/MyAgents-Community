@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Tool Error Feedback (`MyAgents.Core`, `MyAgents.Runtime.Chat`, `MyAgents.Agents`):** Added `ToolErrorMode` (`Throw` / `ReturnToModel`) and `ToolErrorPayload.Create(...)` so tool failures can be returned to the model as structured JSON instead of aborting the turn. Wired into `ChatClientRuntimeOptions` (`ToolErrorMode`, `IncludeToolErrorDetails`) and `FunctionCallingFeature`. `OperationCanceledException` is always rethrown, and a returned error no longer discards completed sibling results in a parallel batch.
+- **Tool Choice Control (`MyAgents.Core`, `MyAgents.Runtime.Chat`):** Added `AgentToolChoice` (`Auto` / `None` / `Required` / `ForTool`), `AgentToolChoiceCapability`, and `ChatClientRuntimeOptions.DefaultToolChoice`, resolved per turn → assembly/definition capability → runtime default.
+- **Multi-Modal Tool Results (`MyAgents.Core`, `MyAgents.Runtime.Chat`, `MyAgents.Mcp`):** Added `IContentTool` and `ToolContentText.Summarize(...)` so tools can return `AgentContent` parts. `McpToolAdapter` now implements `IContentTool`, preserving MCP image, audio, and embedded-resource blocks instead of flattening them.
+- **Tool Resilience (`MyAgents.Core`):** Added `ResilientTool`, an `IContentTool` decorator providing an opt-in per-invocation timeout (`TimeoutException` on expiry) and retry policy while preserving the inner tool's metadata and rich results.
+- **Shared Tool Telemetry (`MyAgents.Core`):** Promoted `ToolCalls`, `ToolErrors`, and `ToolDuration` to public `MyAgentsTelemetry` instruments so both tool loops report identically.
+
+### Changed
+- **Unified Tool Execution Semantics (`MyAgents.Core`, `MyAgents.Runtime.Chat`):** `FunctionCallingMiddleware` and `ChatClientRuntime` now share telemetry instruments, emit the same `agent.tool` activity, and both observe the post-approval effective arguments. `ChatClientRuntime` additionally records `ToolRequested` / `ApprovalRequested` / `ApprovalDecided` / `ToolCompleted` events to the registered `IRunTraceSink`.
+- **Fail-Fast Tool Input (`MyAgents.Core`, `MyAgents.Mcp`):** `DelegateTool` now throws a `JsonException` naming the tool when non-empty arguments are not valid JSON (previously it silently invoked with an empty object), and `DynamicToolCatalog.SetDynamicTools` rejects duplicate tool names within a single source instead of silently dropping all but the last.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added

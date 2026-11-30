@@ -48,6 +48,8 @@ var queryTool = DelegateTool.Create(
     description: "Searches customer records asynchronously.");
 ```
 
+Blank or whitespace arguments are treated as "no arguments" and the delegate's default values apply. Non-empty arguments that are not valid JSON throw a `JsonException` naming the tool, so a malformed model response fails loudly instead of silently invoking the tool with an empty object.
+
 ---
 
 ## 2. Implementing `ITool` Directly
@@ -98,7 +100,104 @@ public sealed class SqlQueryTool : ITool
 
 ---
 
-## 3. Built-in Web Search (`WebSearchFeature`)
+## 3. Tool Error Handling (`ToolErrorMode`)
+
+By default a tool exception aborts the turn. Set `ToolErrorMode.ReturnToModel` to hand the failure back to the model as a JSON payload so it can retry, pick another tool, or explain the failure:
+
+```csharp
+var options = new ChatClientRuntimeOptions
+{
+    ToolErrorMode = ToolErrorMode.ReturnToModel,
+    IncludeToolErrorDetails = false, // true adds the exception stack trace
+};
+```
+
+The payload is produced by `ToolErrorPayload.Create`:
+
+```json
+{ "error": true, "tool": "execute_readonly_sql", "type": "SqlException", "message": "..." }
+```
+
+`OperationCanceledException` is always rethrown, and `ToolErrorMode.Throw` (the default) preserves the original exception instance for observers. In a parallel batch, a returned error no longer discards the results of sibling calls that already completed.
+
+`FunctionCallingFeature` accepts the same settings for the text-envelope middleware path:
+
+```csharp
+new FunctionCallingFeature(maxToolRoundTrips: 8, toolErrorMode: ToolErrorMode.ReturnToModel)
+```
+
+---
+
+## 4. Tool Choice (`AgentToolChoice`)
+
+Control whether the model may, must, or must not call tools:
+
+```csharp
+// Runtime-wide default
+var options = new ChatClientRuntimeOptions { DefaultToolChoice = AgentToolChoice.Required };
+
+// Session-wide default
+var definition = new AgentDefinition(
+    "assistant",
+    [tools],
+    capabilities: [new AgentToolChoiceCapability(AgentToolChoice.None)]);
+
+// Per turn
+await session.InvokeAsync(
+    messages,
+    ctx => ctx.Capabilities.Set(new AgentToolChoiceCapability(AgentToolChoice.ForTool("search_knowledge_base"))));
+```
+
+`AgentToolChoice.Auto` (the default), `None`, `Required`, and `ForTool(name)` map to the corresponding `ChatToolMode`. Precedence is per-turn capability, then assembly/definition capability, then `ChatClientRuntimeOptions.DefaultToolChoice`.
+
+---
+
+## 5. Multi-Modal Tool Results (`IContentTool`)
+
+`ITool` returns a string. When a tool produces images, audio, documents, or resource links, implement `IContentTool` instead so the runtime forwards every part to the model:
+
+```csharp
+public sealed class ScreenshotTool : IContentTool
+{
+    public string Name => "capture_screenshot";
+    public string? Description => "Captures the current screen.";
+
+    public ValueTask<string> InvokeAsync(string jsonArguments, CancellationToken cancellationToken = default)
+        => ValueTask.FromResult("captured 1920x1080 screenshot");
+
+    public async ValueTask<IReadOnlyList<AgentContent>> InvokeContentAsync(
+        string jsonArguments,
+        CancellationToken cancellationToken = default)
+    {
+        var png = await CaptureAsync(cancellationToken);
+        return [new TextAgentContent("captured 1920x1080 screenshot"), new ImageAgentContent(png, "image/png")];
+    }
+}
+```
+
+`ChatClientRuntime` sends the parts as `FunctionResultContent` contents. Runtimes that can only carry text — such as `FunctionCallingMiddleware` — fall back to `InvokeAsync`, so keep both members consistent. `ToolContentText.Summarize` produces the same text projection the framework uses for observers and trace sinks.
+
+`McpToolAdapter` implements `IContentTool`, so MCP image, audio, and embedded-resource blocks survive the round trip instead of being flattened into text.
+
+---
+
+## 6. Timeouts & Retries (`ResilientTool`)
+
+`ResilientTool` decorates any `ITool` with an opt-in per-invocation timeout and retry policy without changing its name, description, or schema:
+
+```csharp
+var tool = new ResilientTool(
+    inner: new HttpLookupTool(httpClient),
+    timeout: TimeSpan.FromSeconds(10),
+    maxAttempts: 3,
+    retryDelay: TimeSpan.FromMilliseconds(200));
+```
+
+A timeout surfaces as `TimeoutException`; caller-initiated cancellation is always propagated as `OperationCanceledException` and is never retried. Retries are opt-in (`maxAttempts` defaults to `1`) because the decorator cannot know whether a tool is idempotent. `ResilientTool` also implements `IContentTool`, so rich results pass through unchanged.
+
+---
+
+## 7. Built-in Web Search (`WebSearchFeature`)
 
 `MyAgents.Agents.WebSearch` provides `IWebSearchProvider`, `BraveSearchProvider`, and `WebSearchFeature` to equip an agent with a `web_search` tool:
 
@@ -139,7 +238,7 @@ public sealed class InternalWikiSearchProvider : IWebSearchProvider
 
 ---
 
-## 4. Subprocess & Crawler Tools (`IProcessRunner` & `ScrapaiFeature`)
+## 8. Subprocess & Crawler Tools (`IProcessRunner` & `ScrapaiFeature`)
 
 `MyAgents.Core.Tools` includes `IProcessRunner` and `DefaultProcessRunner` for safe, testable CLI subprocess execution, which powers `ScrapaiFeature` (`scrapai_crawl`, `scrapai_list_spiders`, `scrapai_run`):
 

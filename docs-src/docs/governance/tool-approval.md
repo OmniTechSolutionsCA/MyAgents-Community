@@ -119,3 +119,30 @@ foreach (var record in auditRecords)
     Console.WriteLine($"{record.Timestamp:O} | {record.ToolName} | {record.Decision.Status} by {record.Decision.DecidedBy} ({record.GateType})");
 }
 ```
+
+---
+
+## 4. Run Trace Records (`IRunTraceSink`)
+
+`ChatClientRuntime` also writes the tool lifecycle to the registered `IRunTraceSink`, which is useful for replaying a run or rendering a timeline in a UI:
+
+| `RunEventKind` | When it is written | `RelatedId` |
+| --- | --- | --- |
+| `ToolRequested` | Before the approval policy runs | Model call ID |
+| `ApprovalRequested` | The policy returned `Pending` | Approval ID |
+| `ApprovalDecided` | The policy returned `Rejected` | Approval ID |
+| `ToolCompleted` | After the tool ran (or failed) | Model call ID |
+
+```csharp
+var traceSink = new InMemoryRunTraceSink();
+services.AddSingleton<IRunTraceSink>(traceSink);
+
+// ... run a turn ...
+
+foreach (var record in await traceSink.ListAsync(sessionId))
+{
+    Console.WriteLine($"{record.RecordedAt:O} | {record.EventKind} | {record.ToolName} | {record.PayloadJson}");
+}
+```
+
+Both tool loops observe the **effective** arguments — the JSON after any `ApproveWithEdits` rewrite — so `IToolCallObserver` and the trace sink always agree with what the tool actually received. `MyAgentsTelemetry` exposes the shared `agent.tool.calls`, `agent.tool.errors`, and `agent.tool.duration_ms` instruments, and each invocation emits an `agent.tool` activity tagged with `agent.tool.name`, `agent.tool.success`, and `agent.tool.duration_ms`.
