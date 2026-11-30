@@ -37,6 +37,28 @@ public sealed class ChatClientRuntimeOptions
     public bool IncludeToolErrorDetails { get; set; }
 
     /// <summary>
+    /// When <see langword="false"/> (the default), a model request for a tool that is not
+    /// registered is answered with a "tool not found" payload listing the available tools, so the
+    /// model can correct itself. When <see langword="true"/>, the turn fails instead.
+    /// </summary>
+    public bool TerminateOnUnknownTool { get; set; }
+
+    /// <summary>
+    /// The number of consecutive tool rounds in which every call failed before the turn aborts
+    /// with <see cref="MyAgents.Core.Tools.ToolErrorBudgetExceededException"/>. Only applies when
+    /// <see cref="ToolErrorMode"/> is <see cref="ToolErrorMode.ReturnToModel"/>. Zero disables the
+    /// budget. Defaults to 3.
+    /// </summary>
+    public int MaxConsecutiveToolErrors { get; set; } = 3;
+
+    /// <summary>
+    /// Runtime-wide default retry and timeout policy applied to every tool that has no override in
+    /// a <see cref="MyAgents.Core.Tools.ToolPolicyRegistry"/>. <see langword="null"/> means a
+    /// single attempt with no timeout.
+    /// </summary>
+    public ToolRetryPolicy? DefaultToolRetryPolicy { get; set; }
+
+    /// <summary>
     /// Runtime-wide default <see cref="AgentToolChoice"/> applied when neither the turn nor the
     /// agent declares one. <see langword="null"/> leaves the provider default (auto) in place.
     /// </summary>

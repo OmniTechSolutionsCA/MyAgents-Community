@@ -29,12 +29,37 @@ public static class ToolErrorPayload
             ["tool"] = toolName,
             ["type"] = exception.GetType().Name,
             ["message"] = exception.Message,
+            ["retryable"] = exception is ToolFailureException { Retryable: true },
         };
 
         if (includeDetails)
         {
             payload["details"] = exception.ToString();
         }
+
+        return JsonSerializer.Serialize(payload);
+    }
+
+    /// <summary>
+    /// Creates a JSON payload telling the model that it requested a tool that does not exist,
+    /// listing the tools that are available so it can correct the call.
+    /// </summary>
+    /// <param name="toolName">The unknown tool name the model requested.</param>
+    /// <param name="availableTools">The tool names that are registered for the turn.</param>
+    public static string CreateNotFound(string toolName, IEnumerable<string> availableTools)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(toolName);
+        ArgumentNullException.ThrowIfNull(availableTools);
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["error"] = true,
+            ["tool"] = toolName,
+            ["type"] = "UnknownTool",
+            ["message"] = $"No tool named '{toolName}' is registered. Use one of the available tools.",
+            ["retryable"] = true,
+            ["availableTools"] = availableTools.ToArray(),
+        };
 
         return JsonSerializer.Serialize(payload);
     }

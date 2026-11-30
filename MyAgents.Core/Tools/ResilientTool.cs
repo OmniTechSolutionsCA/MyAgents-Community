@@ -8,14 +8,13 @@ namespace MyAgents.Core.Tools;
 /// Retries are opt-in (<c>maxAttempts</c> defaults to 1) because the decorator cannot know
 /// whether a tool is idempotent. When a timeout elapses the decorator throws
 /// <see cref="TimeoutException"/>; a caller-initiated cancellation is always propagated as
-/// <see cref="OperationCanceledException"/> and is never retried.
+/// <see cref="OperationCanceledException"/> and is never retried. A
+/// <see cref="ToolFailureException"/> is retried only when it is marked retryable.
 /// </remarks>
 public sealed class ResilientTool : IContentTool
 {
     private readonly ITool _inner;
-    private readonly TimeSpan? _timeout;
-    private readonly int _maxAttempts;
-    private readonly TimeSpan _retryDelay;
+    private readonly ToolRetryPolicy _policy;
 
     /// <summary>
     /// Creates a resilient wrapper around <paramref name="inner"/>.
@@ -34,9 +33,12 @@ public sealed class ResilientTool : IContentTool
             throw new ArgumentOutOfRangeException(nameof(retryDelay), delayValue, "The retry delay must not be negative.");
 
         _inner = inner;
-        _timeout = timeout;
-        _maxAttempts = maxAttempts;
-        _retryDelay = retryDelay ?? TimeSpan.Zero;
+        _policy = new ToolRetryPolicy
+        {
+            MaxAttempts = maxAttempts,
+            Timeout = timeout,
+            InitialDelay = retryDelay ?? TimeSpan.Zero,
+        };
     }
 
     /// <inheritdoc />
@@ -73,40 +75,8 @@ public sealed class ResilientTool : IContentTool
         return [new TextAgentContent(result)];
     }
 
-    private async ValueTask<T> ExecuteAsync<T>(
+    private ValueTask<T> ExecuteAsync<T>(
         Func<CancellationToken, ValueTask<T>> action,
         CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                return await InvokeOnceAsync(action, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception) when (attempt < _maxAttempts && !cancellationToken.IsCancellationRequested)
-            {
-                if (_retryDelay > TimeSpan.Zero)
-                    await Task.Delay(_retryDelay, cancellationToken).ConfigureAwait(false);
-            }
-        }
-    }
-
-    private async ValueTask<T> InvokeOnceAsync<T>(
-        Func<CancellationToken, ValueTask<T>> action,
-        CancellationToken cancellationToken)
-    {
-        if (_timeout is not { } timeout)
-            return await action(cancellationToken).ConfigureAwait(false);
-
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(timeout);
-        try
-        {
-            return await action(timeoutSource.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new TimeoutException($"Tool '{Name}' did not complete within {timeout}.", exception);
-        }
-    }
+        => ToolRetryExecutor.ExecuteAsync(Name, _policy, action, cancellationToken);
 }

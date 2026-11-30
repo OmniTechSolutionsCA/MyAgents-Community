@@ -115,7 +115,7 @@ var options = new ChatClientRuntimeOptions
 The payload is produced by `ToolErrorPayload.Create`:
 
 ```json
-{ "error": true, "tool": "execute_readonly_sql", "type": "SqlException", "message": "..." }
+{ "error": true, "tool": "execute_readonly_sql", "type": "SqlException", "message": "...", "retryable": false }
 ```
 
 `OperationCanceledException` is always rethrown, and `ToolErrorMode.Throw` (the default) preserves the original exception instance for observers. In a parallel batch, a returned error no longer discards the results of sibling calls that already completed.
@@ -125,6 +125,58 @@ The payload is produced by `ToolErrorPayload.Create`:
 ```csharp
 new FunctionCallingFeature(maxToolRoundTrips: 8, toolErrorMode: ToolErrorMode.ReturnToModel)
 ```
+
+### Unknown tool calls
+
+When the model hallucinates a tool name, the default behavior is to return a corrective payload listing the tools that actually exist, so the model can fix the call in the next round:
+
+```json
+{
+  "error": true,
+  "tool": "serch_web",
+  "type": "UnknownTool",
+  "message": "No tool named 'serch_web' is registered. Use one of the available tools.",
+  "retryable": true,
+  "availableTools": ["web_search", "execute_readonly_sql"]
+}
+```
+
+Set `TerminateOnUnknownTool = true` (or `terminateOnUnknownTool: true` on `FunctionCallingFeature`) to fail the turn instead.
+
+### Consecutive error budget
+
+Returning errors to the model is only safe if the loop is bounded. `MaxConsecutiveToolErrors` (default `3`) aborts the turn with `ToolErrorBudgetExceededException` once a single tool has failed that many times in a row. A successful call resets the counter for that tool. Set it to `0` to disable the budget.
+
+```csharp
+var options = new ChatClientRuntimeOptions
+{
+    ToolErrorMode = ToolErrorMode.ReturnToModel,
+    MaxConsecutiveToolErrors = 3,
+};
+```
+
+### Retryable vs. terminal failures
+
+Throw `ToolFailureException` to classify a failure explicitly. The classification is surfaced as `retryable` in the payload and drives the retry policy described in section 6:
+
+```csharp
+throw new ToolFailureException("upstream returned 503", retryable: true);
+throw new ToolFailureException("the account was deleted", retryable: false);
+```
+
+Any other exception is treated as terminal for retry purposes unless a `ToolRetryPolicy.ShouldRetry` predicate says otherwise.
+
+### Per-tool overrides (`ToolPolicyRegistry`)
+
+Register a `ToolPolicyRegistry` as a session service to override the runtime-wide settings for individual tools:
+
+```csharp
+services.AddSingleton(new ToolPolicyRegistry()
+    .SetError("execute_readonly_sql", new ToolErrorPolicy(ToolErrorMode.Throw))
+    .SetRetry("web_search", new ToolRetryPolicy { MaxAttempts = 3, Timeout = TimeSpan.FromSeconds(5) }));
+```
+
+Resolution order is: per-tool policy in the registry, then the runtime options, then the built-in defaults. Both tool loops honor the registry.
 
 ---
 
@@ -181,9 +233,46 @@ public sealed class ScreenshotTool : IContentTool
 
 ---
 
-## 6. Timeouts & Retries (`ResilientTool`)
+## 6. Timeouts & Retries (`ToolRetryPolicy`)
 
-`ResilientTool` decorates any `ITool` with an opt-in per-invocation timeout and retry policy without changing its name, description, or schema:
+Retry and timeout behavior is configured with `ToolRetryPolicy` and applied by the framework to **every** tool — including MCP tools, delegate tools, and handoff tools that you cannot wrap yourself:
+
+```csharp
+var options = new ChatClientRuntimeOptions
+{
+    DefaultToolRetryPolicy = new ToolRetryPolicy
+    {
+        MaxAttempts = 3,
+        Timeout = TimeSpan.FromSeconds(10),
+        InitialDelay = TimeSpan.FromMilliseconds(200),
+        BackoffMultiplier = 2.0,
+        MaxDelay = TimeSpan.FromSeconds(5),
+        JitterFactor = 0.2,
+    },
+};
+```
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `MaxAttempts` | `1` | Total attempts including the first. Retries are opt-in because the framework cannot know whether a tool is idempotent. |
+| `Timeout` | `null` | Per-attempt timeout. Expiry surfaces as `TimeoutException`, which is retryable. |
+| `InitialDelay` | `0` | Delay before the second attempt. |
+| `BackoffMultiplier` | `1.0` | Exponential growth applied to `InitialDelay` after each failure. |
+| `MaxDelay` | `30s` | Upper bound on any computed delay. |
+| `JitterFactor` | `0` | Randomizes each delay by ±factor. |
+| `ShouldRetry` | `null` | Predicate overriding `ToolRetryExecutor.DefaultShouldRetry`. |
+
+`ToolRetryExecutor.DefaultShouldRetry` never retries caller cancellation, retries a `ToolFailureException` only when it is marked retryable, and treats any other exception as transient. Precedence is per-tool `ToolPolicyRegistry` entry, then `ChatClientRuntimeOptions.DefaultToolRetryPolicy`, then a single attempt.
+
+`FunctionCallingFeature` accepts the same policy for the text-envelope path:
+
+```csharp
+new FunctionCallingFeature(defaultToolRetryPolicy: new ToolRetryPolicy { MaxAttempts = 2 })
+```
+
+### Decorating a single tool (`ResilientTool`)
+
+When you only want to harden one tool — or you are not using a framework-managed loop — wrap it in `ResilientTool`. It delegates to the same `ToolRetryExecutor`, so semantics are identical:
 
 ```csharp
 var tool = new ResilientTool(
@@ -193,7 +282,7 @@ var tool = new ResilientTool(
     retryDelay: TimeSpan.FromMilliseconds(200));
 ```
 
-A timeout surfaces as `TimeoutException`; caller-initiated cancellation is always propagated as `OperationCanceledException` and is never retried. Retries are opt-in (`maxAttempts` defaults to `1`) because the decorator cannot know whether a tool is idempotent. `ResilientTool` also implements `IContentTool`, so rich results pass through unchanged.
+A timeout surfaces as `TimeoutException`; caller-initiated cancellation is always propagated as `OperationCanceledException` and is never retried. `ResilientTool` also implements `IContentTool`, so rich results pass through unchanged.
 
 ---
 

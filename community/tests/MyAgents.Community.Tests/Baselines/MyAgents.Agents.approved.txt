@@ -66,7 +66,7 @@ TYPE class MyAgents.Agents.ForkSubagentTool
   PROP string ParametersSchemaJson { get; }
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Agents.FunctionCallingFeature
-  CTOR FunctionCallingFeature(int maxToolRoundTrips, MyAgents.Core.Tools.ToolErrorMode toolErrorMode, bool includeToolErrorDetails)
+  CTOR FunctionCallingFeature(int maxToolRoundTrips, MyAgents.Core.Tools.ToolErrorMode toolErrorMode, bool includeToolErrorDetails, bool terminateOnUnknownTool, int maxConsecutiveToolErrors, MyAgents.Core.Tools.ToolRetryPolicy defaultToolRetryPolicy)
   METHOD void Contribute(MyAgents.Core.AgentAssembly assembly)
 TYPE class MyAgents.Agents.GetSubagentTaskStatusTool
   CTOR GetSubagentTaskStatusTool(MyAgents.Agents.ISubagentDispatcher dispatcher)

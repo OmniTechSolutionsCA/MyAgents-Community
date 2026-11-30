@@ -122,21 +122,50 @@ public sealed class ChatClientRuntimeTests
     }
 
     [Test]
-    public async Task ChatRuntime_rejects_unknown_tool_without_invoking_registered_tools()
+    public async Task ChatRuntime_returns_unknown_tool_feedback_to_the_model_by_default()
+    {
+        var tool = new EchoTool();
+        var client = new QueuedChatClient();
+        client.EnqueueResponse(ToolCallResponse("call-unknown", "missing", new Dictionary<string, object?>()));
+        client.EnqueueResponse(TextResponse("recovered", inputTokens: 1, outputTokens: 1));
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(client, Options.Create(new ChatClientRuntimeOptions()));
+        await using var session = await new DefaultAgentSessionFactory(runtime, provider)
+            .CreateSessionAsync("unknown-session", new AgentDefinition("agent", [new EchoFeature(tool, null)]));
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "call a tool")]);
+
+        var payload = (string)client.Requests[1].Last().Contents.OfType<FunctionResultContent>().Single().Result!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Output.Last().Content, Is.EqualTo("recovered"));
+            Assert.That(payload, Does.Contain("UnknownTool"));
+            Assert.That(payload, Does.Contain("echo"));
+            Assert.That(tool.CallCount, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task ChatRuntime_terminates_on_unknown_tool_when_configured()
     {
         var tool = new EchoTool();
         var client = new QueuedChatClient();
         client.EnqueueResponse(ToolCallResponse("call-unknown", "missing", new Dictionary<string, object?>()));
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var runtime = new ChatClientRuntime(client, Options.Create(new ChatClientRuntimeOptions()));
+        var runtime = new ChatClientRuntime(
+            client,
+            Options.Create(new ChatClientRuntimeOptions { TerminateOnUnknownTool = true }));
         await using var session = await new DefaultAgentSessionFactory(runtime, provider)
             .CreateSessionAsync("unknown-session", new AgentDefinition("agent", [new EchoFeature(tool, null)]));
 
         var error = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await session.InvokeAsync([AgentMessage.FromText("user", "call a tool")]));
 
-        Assert.That(error!.Message, Does.Contain("unknown tool"));
-        Assert.That(tool.CallCount, Is.Zero);
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Message, Does.Contain("unknown tool"));
+            Assert.That(tool.CallCount, Is.Zero);
+        });
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Text.Json;
@@ -77,6 +78,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
         private readonly FrozenDictionary<string, ITool> _toolsByName = tools
             .ToFrozenDictionary(static t => t.Name, StringComparer.OrdinalIgnoreCase);
 
+        private static readonly ToolRetryPolicy NoRetryPolicy = new();
+
         public async ValueTask<AgentTurnResult> InvokeAsync(
             AgentTurnContext context,
             CancellationToken cancellationToken = default)
@@ -87,6 +90,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
+            var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             long? promptTokens = null;
             long? completionTokens = null;
 
@@ -119,7 +123,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     throw new InvalidOperationException(
                         $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
 
-                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, cancellationToken)
+                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
                     .ConfigureAwait(false);
                 toolCallCount += executed;
             }
@@ -137,6 +141,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
+            var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             long? promptTokens = null;
             long? completionTokens = null;
 
@@ -188,7 +193,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     throw new InvalidOperationException(
                         $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
 
-                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, cancellationToken)
+                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
                     .ConfigureAwait(false);
                 toolCallCount += executed;
             }
@@ -284,13 +289,14 @@ public sealed class ChatClientRuntime : IAgentRuntime
             AgentTurnContext context,
             FunctionCallContent[] functionCalls,
             List<ChatMessage> history,
+            ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
             if (options.MaxParallelToolCalls == 1 || functionCalls.Length == 1)
             {
                 for (var i = 0; i < functionCalls.Length; i++)
                 {
-                    var (callId, contents) = await ExecuteSingleToolAsync(context, functionCalls[i], cancellationToken)
+                    var (callId, contents) = await ExecuteSingleToolAsync(context, functionCalls[i], failureCounts, cancellationToken)
                         .ConfigureAwait(false);
                     history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
                 }
@@ -303,41 +309,36 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 using var throttle = new SemaphoreSlim(options.MaxParallelToolCalls, options.MaxParallelToolCalls);
                 for (var i = 0; i < functionCalls.Length; i++)
                 {
-                    tasks[i] = ExecuteThrottledToolAsync(context, functionCalls[i], throttle, cancellationToken);
-                }
-                var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-                foreach (var (callId, contents) in results)
-                {
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
+                    tasks[i] = ExecuteThrottledToolAsync(context, functionCalls[i], throttle, failureCounts, cancellationToken);
                 }
             }
             else
             {
                 for (var i = 0; i < functionCalls.Length; i++)
                 {
-                    var call = functionCalls[i];
-                    tasks[i] = ExecuteSingleToolAsync(context, call, cancellationToken).AsTask();
-                }
-                var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-                foreach (var (callId, contents) in results)
-                {
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
+                    tasks[i] = ExecuteSingleToolAsync(context, functionCalls[i], failureCounts, cancellationToken).AsTask();
                 }
             }
 
-            return functionCalls.Length;
+            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+            foreach (var (callId, contents) in results)
+            {
+                history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
+            }
+            return results.Length;
         }
 
         private async Task<(string CallId, object? Result)> ExecuteThrottledToolAsync(
             AgentTurnContext context,
             FunctionCallContent call,
             SemaphoreSlim throttle,
+            ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
             await throttle.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                return await ExecuteSingleToolAsync(context, call, cancellationToken).ConfigureAwait(false);
+                return await ExecuteSingleToolAsync(context, call, failureCounts, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -348,20 +349,27 @@ public sealed class ChatClientRuntime : IAgentRuntime
         private async ValueTask<(string CallId, object? Result)> ExecuteSingleToolAsync(
             AgentTurnContext context,
             FunctionCallContent call,
+            ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
             if (call.Exception is not null)
                 throw new InvalidOperationException($"The model returned an invalid call for tool '{call.Name}'.", call.Exception);
 
-            if (!_toolsByName.TryGetValue(call.Name, out var tool))
-                throw new InvalidOperationException($"The model requested unknown tool '{call.Name}'.");
             if (string.IsNullOrWhiteSpace(call.CallId))
                 throw new InvalidOperationException($"The model returned tool '{call.Name}' without a call ID.");
 
+            if (!_toolsByName.TryGetValue(call.Name, out var tool))
+            {
+                if (options.TerminateOnUnknownTool)
+                    throw new InvalidOperationException($"The model requested unknown tool '{call.Name}'.");
+
+                return (call.CallId, ToolErrorPayload.CreateNotFound(call.Name, _toolsByName.Keys));
+            }
+
             var arguments = (call.Arguments is null || call.Arguments.Count == 0) ? "{}" : JsonSerializer.Serialize(call.Arguments);
-            var result = await InvokeToolAsync(context, tool, call, arguments, cancellationToken)
+            var payload = await InvokeToolAsync(context, tool, call, arguments, failureCounts, cancellationToken)
                 .ConfigureAwait(false);
-            return (call.CallId, result);
+            return (call.CallId, payload);
         }
 
         private async ValueTask<object?> InvokeToolAsync(
@@ -369,6 +377,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             ITool tool,
             FunctionCallContent call,
             string arguments,
+            ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
             var traceSink = context.Services.GetService<IRunTraceSink>();
@@ -442,6 +451,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
             foreach (var observer in observers)
                 await observer.OnToolCallingAsync(observation, cancellationToken).ConfigureAwait(false);
 
+            var policyRegistry = context.Services.GetService<ToolPolicyRegistry>();
+            var errorPolicy = ResolveErrorPolicy(tool.Name, policyRegistry);
+            var retryPolicy = ResolveRetryPolicy(tool.Name, policyRegistry);
+
             var stopwatch = Stopwatch.StartNew();
             string? result = null;
             object? payload = null;
@@ -457,16 +470,25 @@ public sealed class ChatClientRuntime : IAgentRuntime
             {
                 if (tool is IContentTool contentTool)
                 {
-                    var parts = await contentTool.InvokeContentAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                    var parts = await ToolRetryExecutor.ExecuteAsync(
+                        tool.Name,
+                        retryPolicy,
+                        ct => contentTool.InvokeContentAsync(effectiveArguments, ct),
+                        cancellationToken).ConfigureAwait(false);
                     payload = MapContents(parts);
                     result = ToolContentText.Summarize(parts);
                 }
                 else
                 {
-                    result = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                    result = await ToolRetryExecutor.ExecuteAsync(
+                        tool.Name,
+                        retryPolicy,
+                        ct => tool.InvokeAsync(effectiveArguments, ct),
+                        cancellationToken).ConfigureAwait(false);
                     payload = result;
                 }
 
+                failureCounts.TryRemove(tool.Name, out _);
                 activity?.SetTag("agent.tool.success", true);
                 return payload;
             }
@@ -476,11 +498,15 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 RecordToolFailure(activity, context.SessionId, tool.Name, exception);
                 throw;
             }
-            catch (Exception exception) when (options.ToolErrorMode == ToolErrorMode.ReturnToModel)
+            catch (Exception exception) when (errorPolicy.Mode == ToolErrorMode.ReturnToModel)
             {
                 failure = exception;
                 RecordToolFailure(activity, context.SessionId, tool.Name, exception);
-                return ToolErrorPayload.Create(tool.Name, exception, options.IncludeToolErrorDetails);
+                var consecutive = failureCounts.AddOrUpdate(tool.Name, 1, static (_, current) => current + 1);
+                if (errorPolicy.MaxConsecutiveErrors > 0 && consecutive >= errorPolicy.MaxConsecutiveErrors)
+                    throw new ToolErrorBudgetExceededException(tool.Name, errorPolicy.MaxConsecutiveErrors, exception);
+
+                return ToolErrorPayload.Create(tool.Name, exception, errorPolicy.IncludeDetails);
             }
             catch (Exception exception)
             {
@@ -524,6 +550,25 @@ public sealed class ChatClientRuntime : IAgentRuntime
             MyAgentsTelemetry.ToolErrors.Add(1,
                 new KeyValuePair<string, object?>("agent.session_id", sessionId),
                 new KeyValuePair<string, object?>("agent.tool.name", toolName));
+        }
+
+        private ToolErrorPolicy ResolveErrorPolicy(string toolName, ToolPolicyRegistry? registry)
+        {
+            if (registry is not null && registry.TryGet(toolName, out var policy) && policy.Error is not null)
+                return policy.Error;
+
+            return new ToolErrorPolicy(
+                options.ToolErrorMode,
+                options.IncludeToolErrorDetails,
+                options.MaxConsecutiveToolErrors);
+        }
+
+        private ToolRetryPolicy ResolveRetryPolicy(string toolName, ToolPolicyRegistry? registry)
+        {
+            if (registry is not null && registry.TryGet(toolName, out var policy) && policy.Retry is not null)
+                return policy.Retry;
+
+            return options.DefaultToolRetryPolicy ?? NoRetryPolicy;
         }
 
         private static List<AIContent> MapContents(IReadOnlyList<AgentContent> parts)

@@ -14,9 +14,18 @@ public sealed class FunctionCallingFeature : IAgentFeature
     public FunctionCallingFeature(
         int maxToolRoundTrips = 8,
         ToolErrorMode toolErrorMode = ToolErrorMode.Throw,
-        bool includeToolErrorDetails = false)
+        bool includeToolErrorDetails = false,
+        bool terminateOnUnknownTool = false,
+        int maxConsecutiveToolErrors = 3,
+        ToolRetryPolicy? defaultToolRetryPolicy = null)
     {
-        _middleware = new FunctionCallingMiddleware(maxToolRoundTrips, toolErrorMode, includeToolErrorDetails);
+        _middleware = new FunctionCallingMiddleware(
+            maxToolRoundTrips,
+            toolErrorMode,
+            includeToolErrorDetails,
+            terminateOnUnknownTool,
+            maxConsecutiveToolErrors,
+            defaultToolRetryPolicy);
     }
 
     public void Contribute(AgentAssembly assembly)
