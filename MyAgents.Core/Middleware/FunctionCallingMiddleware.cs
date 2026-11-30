@@ -25,24 +25,6 @@ namespace MyAgents.Core;
 /// </remarks>
 public sealed class FunctionCallingMiddleware : IAgentMiddleware
 {
-    private static readonly Counter<long> s_toolCalls =
-        MyAgentsTelemetry.Meter.CreateCounter<long>(
-            "agent.tool.calls",
-            "{calls}",
-            "Number of framework-level tool invocations.");
-
-    private static readonly Counter<long> s_toolErrors =
-        MyAgentsTelemetry.Meter.CreateCounter<long>(
-            "agent.tool.errors",
-            "{errors}",
-            "Number of framework-level tool invocation failures.");
-
-    private static readonly Histogram<double> s_toolLatency =
-        MyAgentsTelemetry.Meter.CreateHistogram<double>(
-            "agent.tool.duration_ms",
-            "ms",
-            "Duration of framework-level tool invocations.");
-
     private readonly int _maxToolRoundTrips;
     private readonly ToolErrorMode _toolErrorMode;
     private readonly bool _includeToolErrorDetails;
@@ -121,13 +103,6 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                     $"The agent requested tool '{functionCall.Name}', but no matching tool was registered.");
             }
 
-            var observation = new ToolCallObservation(
-                functionCall.Name,
-                functionCall.ArgumentsJson,
-                functionCall.CallId,
-                currentContext.SessionId,
-                DateTimeOffset.UtcNow);
-
             var approvalId = ToolApprovalEvaluator.CreateApprovalId(
                 currentContext.SessionId,
                 functionCall.Name,
@@ -195,6 +170,14 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                     $"Tool '{functionCall.Name}' was rejected by the approval policy. {policyDecision.Reason}".Trim());
             }
 
+            var effectiveArguments = policyDecision.ModifiedArgumentsJson ?? functionCall.ArgumentsJson;
+            var observation = new ToolCallObservation(
+                functionCall.Name,
+                effectiveArguments,
+                functionCall.CallId,
+                currentContext.SessionId,
+                approvalRequest.RequestedAt);
+
             foreach (var observer in observers)
                 await observer.OnToolCallingAsync(observation, cancellationToken).ConfigureAwait(false);
 
@@ -210,7 +193,6 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
 
             try
             {
-                var effectiveArguments = policyDecision.ModifiedArgumentsJson ?? functionCall.ArgumentsJson;
                 toolResult = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
                 activity?.SetTag("agent.tool.success", true);
             }
@@ -219,7 +201,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                 toolException = ex;
                 activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 activity?.SetTag("agent.tool.success", false);
-                s_toolErrors.Add(1,
+                MyAgentsTelemetry.ToolErrors.Add(1,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
                 throw;
@@ -229,7 +211,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                 toolException = ex;
                 activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 activity?.SetTag("agent.tool.success", false);
-                s_toolErrors.Add(1,
+                MyAgentsTelemetry.ToolErrors.Add(1,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
                 toolResult = ToolErrorPayload.Create(functionCall.Name, ex, _includeToolErrorDetails);
@@ -239,7 +221,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
                 toolException = ex;
                 activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 activity?.SetTag("agent.tool.success", false);
-                s_toolErrors.Add(1,
+                MyAgentsTelemetry.ToolErrors.Add(1,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
                 throw;
@@ -248,10 +230,10 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
             {
                 stopwatch.Stop();
                 activity?.SetTag("agent.tool.duration_ms", stopwatch.Elapsed.TotalMilliseconds);
-                s_toolCalls.Add(1,
+                MyAgentsTelemetry.ToolCalls.Add(1,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
-                s_toolLatency.Record(stopwatch.Elapsed.TotalMilliseconds,
+                MyAgentsTelemetry.ToolDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
                     new KeyValuePair<string, object?>("agent.session_id", currentContext.SessionId),
                     new KeyValuePair<string, object?>("agent.tool.name", functionCall.Name));
                 var resultObservation = new ToolResultObservation(observation, toolResult, toolException, stopwatch.Elapsed);

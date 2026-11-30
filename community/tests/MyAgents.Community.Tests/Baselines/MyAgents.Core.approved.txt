@@ -697,6 +697,9 @@ TYPE class MyAgents.Core.MyAgentsTelemetry
   FIELD string ActivitySourceName
   FIELD System.Diagnostics.Metrics.Meter Meter
   FIELD string MeterName
+  FIELD System.Diagnostics.Metrics.Counter<long> ToolCalls
+  FIELD System.Diagnostics.Metrics.Histogram<double> ToolDuration
+  FIELD System.Diagnostics.Metrics.Counter<long> ToolErrors
   FIELD string Version
 TYPE class MyAgents.Core.PendingToolApproval
   CTOR PendingToolApproval(string ApprovalId, MyAgents.Core.ToolApprovalRequest Request, MyAgents.Core.ToolApprovalDecision Decision)

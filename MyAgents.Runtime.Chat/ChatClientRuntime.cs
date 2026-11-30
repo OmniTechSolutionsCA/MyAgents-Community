@@ -371,6 +371,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             string arguments,
             CancellationToken cancellationToken)
         {
+            var traceSink = context.Services.GetService<IRunTraceSink>();
             var requestedAt = DateTimeOffset.UtcNow;
             var approvalId = ToolApprovalEvaluator.CreateApprovalId(
                 context.SessionId,
@@ -384,15 +385,57 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 arguments,
                 requestedAt,
                 call.CallId);
+
+            if (traceSink is not null)
+            {
+                await traceSink.RecordAsync(new RunTraceRecord(
+                    RunId: context.SessionId,
+                    SessionId: context.SessionId,
+                    EventKind: RunEventKind.ToolRequested,
+                    RecordedAt: requestedAt,
+                    ToolName: tool.Name,
+                    RelatedId: call.CallId,
+                    PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
+            }
+
             var decision = await ToolApprovalEvaluator.EvaluateAsync(
                 approvalRequest,
                 context.Services,
                 cancellationToken).ConfigureAwait(false);
 
             if (decision.Status == ToolApprovalStatus.Pending)
+            {
+                if (traceSink is not null)
+                {
+                    await traceSink.RecordAsync(new RunTraceRecord(
+                        RunId: context.SessionId,
+                        SessionId: context.SessionId,
+                        EventKind: RunEventKind.ApprovalRequested,
+                        RecordedAt: DateTimeOffset.UtcNow,
+                        ToolName: tool.Name,
+                        RelatedId: approvalId,
+                        PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
+                }
+
                 throw new ToolApprovalRequiredException(new PendingToolApproval(approvalId, approvalRequest, decision));
+            }
+
             if (decision.Status == ToolApprovalStatus.Rejected)
+            {
+                if (traceSink is not null)
+                {
+                    await traceSink.RecordAsync(new RunTraceRecord(
+                        RunId: context.SessionId,
+                        SessionId: context.SessionId,
+                        EventKind: RunEventKind.ApprovalDecided,
+                        RecordedAt: DateTimeOffset.UtcNow,
+                        ToolName: tool.Name,
+                        RelatedId: approvalId,
+                        PayloadJson: decision.Reason), cancellationToken).ConfigureAwait(false);
+                }
+
                 throw new InvalidOperationException($"Tool '{tool.Name}' was rejected by the approval policy. {decision.Reason}".Trim());
+            }
 
             var effectiveArguments = decision.ModifiedArgumentsJson ?? arguments;
             var observation = new ToolCallObservation(tool.Name, effectiveArguments, call.CallId, context.SessionId, requestedAt);
@@ -402,33 +445,73 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var stopwatch = Stopwatch.StartNew();
             string? result = null;
             Exception? failure = null;
+
+            using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
+            activity?.SetTag("agent.session_id", context.SessionId);
+            activity?.SetTag("agent.tool.name", tool.Name);
+            if (!string.IsNullOrWhiteSpace(call.CallId))
+                activity?.SetTag("agent.tool.call_id", call.CallId);
+
             try
             {
                 result = await tool.InvokeAsync(effectiveArguments, cancellationToken).ConfigureAwait(false);
+                activity?.SetTag("agent.tool.success", true);
                 return result;
             }
             catch (OperationCanceledException exception)
             {
                 failure = exception;
+                RecordToolFailure(activity, context.SessionId, tool.Name, exception);
                 throw;
             }
             catch (Exception exception) when (options.ToolErrorMode == ToolErrorMode.ReturnToModel)
             {
                 failure = exception;
+                RecordToolFailure(activity, context.SessionId, tool.Name, exception);
                 return ToolErrorPayload.Create(tool.Name, exception, options.IncludeToolErrorDetails);
             }
             catch (Exception exception)
             {
                 failure = exception;
+                RecordToolFailure(activity, context.SessionId, tool.Name, exception);
                 throw;
             }
             finally
             {
                 stopwatch.Stop();
+                activity?.SetTag("agent.tool.duration_ms", stopwatch.Elapsed.TotalMilliseconds);
+                MyAgentsTelemetry.ToolCalls.Add(1,
+                    new KeyValuePair<string, object?>("agent.session_id", context.SessionId),
+                    new KeyValuePair<string, object?>("agent.tool.name", tool.Name));
+                MyAgentsTelemetry.ToolDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
+                    new KeyValuePair<string, object?>("agent.session_id", context.SessionId),
+                    new KeyValuePair<string, object?>("agent.tool.name", tool.Name));
+
+                if (traceSink is not null)
+                {
+                    await traceSink.RecordAsync(new RunTraceRecord(
+                        RunId: context.SessionId,
+                        SessionId: context.SessionId,
+                        EventKind: RunEventKind.ToolCompleted,
+                        RecordedAt: DateTimeOffset.UtcNow,
+                        ToolName: tool.Name,
+                        RelatedId: call.CallId,
+                        PayloadJson: failure is null ? result : failure.Message), cancellationToken).ConfigureAwait(false);
+                }
+
                 var completed = new ToolResultObservation(observation, result, failure, stopwatch.Elapsed);
                 foreach (var observer in observers)
                     await observer.OnToolCalledAsync(completed, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            activity?.SetTag("agent.tool.success", false);
+            MyAgentsTelemetry.ToolErrors.Add(1,
+                new KeyValuePair<string, object?>("agent.session_id", sessionId),
+                new KeyValuePair<string, object?>("agent.tool.name", toolName));
         }
 
         private static ChatMessage ToChatMessage(AgentMessage message)
