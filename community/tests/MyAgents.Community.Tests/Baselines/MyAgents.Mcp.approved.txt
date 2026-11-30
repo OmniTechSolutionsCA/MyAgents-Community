@@ -189,6 +189,16 @@ TYPE class MyAgents.Mcp.ReloadMcpServerTool
   PROP string Name { get; }
   PROP string ParametersSchemaJson { get; }
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Mcp.Server.AgentMcpServer
+  METHOD ModelContextProtocol.Server.McpServer CreateServer(ModelContextProtocol.Protocol.ITransport transport, System.Collections.Generic.IEnumerable<MyAgents.Core.Tools.ITool> tools, string name, string version, string instructions, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory, System.IServiceProvider serviceProvider)
+  METHOD ModelContextProtocol.Server.McpServerOptions CreateOptions(System.Collections.Generic.IEnumerable<MyAgents.Core.Tools.ITool> tools, string name, string version, string instructions)
+  METHOD System.Collections.Generic.IReadOnlyList<ModelContextProtocol.Server.McpServerTool> CreateTools(System.Collections.Generic.IEnumerable<MyAgents.Core.Tools.ITool> tools)
+  METHOD System.Threading.Tasks.Task RunStdioAsync(System.Collections.Generic.IEnumerable<MyAgents.Core.Tools.ITool> tools, string name, string version, string instructions, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory, System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Mcp.Server.McpServerToolAdapter
+  CTOR McpServerToolAdapter(MyAgents.Core.Tools.ITool tool)
+  PROP System.Collections.Generic.IReadOnlyList<object> Metadata { get; }
+  PROP ModelContextProtocol.Protocol.Tool ProtocolTool { get; }
+  METHOD System.Threading.Tasks.ValueTask<ModelContextProtocol.Protocol.CallToolResult> InvokeAsync(ModelContextProtocol.Server.RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> request, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Mcp.ToolListChangedEventArgs
   CTOR ToolListChangedEventArgs(string serverName, System.Collections.Generic.IList<ModelContextProtocol.Client.McpClientTool> tools)
   PROP string ServerName { get; }

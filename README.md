@@ -111,7 +111,7 @@ session to your provider and applies the configured tool policy.
 | [MyAgents.Runtime.Workers.Postgres](MyAgents.Runtime.Workers.Postgres/README.md) | Multi-node PostgreSQL persistence (`SKIP LOCKED`, `LISTEN/NOTIFY`), session approvals, and distributed RPM rate limiting. |
 | [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and SQLite / VectorData persistence. |
 | [MyAgents.Memory.Postgres](MyAgents.Memory.Postgres/README.md) | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical memory store. |
-| [MyAgents.Mcp](MyAgents.Mcp/README.md) | Adapters for applications using the .NET Model Context Protocol library. |
+| [MyAgents.Mcp](MyAgents.Mcp/README.md) | Model Context Protocol client adapters (tools, prompts, resources, hot reload) and server exposure for an agent's own tools. |
 | [MyAgents.Testing](MyAgents.Testing/README.md) | Deterministic test doubles for agents and runtimes. |
 | [MyAgents.Generators](MyAgents.Generators/README.md) | Source generator for `[AgentTool]`: compile-time `ITool` wrappers with JSON schemas and NativeAOT-safe binding. Installed automatically with any package reference. |
 
