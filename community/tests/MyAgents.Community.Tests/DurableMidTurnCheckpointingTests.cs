@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Agents;
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Tools;
 using MyAgents.Runtime.Chat;
 using MyAgents.Runtime.Workers;
 using NUnit.Framework;
@@ -545,6 +546,82 @@ public sealed class DurableMidTurnCheckpointingTests
             Assert.That(gatedCalls, Is.EqualTo(1));
             Assert.That(string.Concat(chunks), Is.EqualTo("Stream resumed and finished."));
         });
+    }
+
+    [Test]
+    public async Task ChatAgentRunHandler_preserves_multimodal_IContentTool_parts_across_checkpoint_resume()
+    {
+        var pngBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
+        IReadOnlyList<AIContent>? resumedParts = null;
+
+        var chatClient = new ScriptedChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("mm-1", "capture_screenshot", new Dictionary<string, object?>())])),
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("mm-2", "gated_publish", new Dictionary<string, object?>())])),
+            messages =>
+            {
+                var mmResult = messages
+                    .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
+                    .FirstOrDefault(fr => fr.CallId == "mm-1");
+                resumedParts = mmResult?.Result as IReadOnlyList<AIContent>;
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Published screenshot."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolPolicy("gated_publish"));
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .Add(new MultimodalStubTool("capture_screenshot",
+            [
+                new TextAgentContent("Screenshot captured"),
+                new ImageAgentContent(pngBytes, "image/png")
+            ]))
+            .AddFunction(() => "published", name: "gated_publish", description: "Publish");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("mm-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Capture and publish")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+        var approveJson = JsonSerializer.Serialize(
+            new ToolApprovalDecision(ToolApprovalStatus.Approved, DateTimeOffset.UtcNow, DecidedBy: "reviewer"),
+            GetTypeInfo<ToolApprovalDecision>());
+
+        var checkpoints = new List<string>();
+        var suspended = await handler.ExecuteAsync(CreateRunContext("run-mm-1", inputJson, null, null, checkpoints));
+        Assert.That(suspended.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+
+        var completed = await handler.ExecuteAsync(CreateRunContext("run-mm-1", inputJson, suspended.CheckpointJson, approveJson, checkpoints));
+        Assert.Multiple(() =>
+        {
+            Assert.That(completed.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(resumedParts, Is.Not.Null);
+            Assert.That(resumedParts!, Has.Count.EqualTo(2));
+            Assert.That(resumedParts![0], Is.InstanceOf<TextContent>());
+            Assert.That(((TextContent)resumedParts![0]).Text, Is.EqualTo("Screenshot captured"));
+            Assert.That(resumedParts![1], Is.InstanceOf<DataContent>());
+            var data = (DataContent)resumedParts![1];
+            Assert.That(data.MediaType, Is.EqualTo("image/png"));
+            Assert.That(data.Data.ToArray(), Is.EqualTo(pngBytes));
+        });
+    }
+
+    private sealed class MultimodalStubTool(string name, IReadOnlyList<AgentContent> parts) : IContentTool
+    {
+        public string Name => name;
+        public string Description => "Multimodal test tool";
+        public string InputSchemaJson => "{}";
+
+        public ValueTask<string> InvokeAsync(string argumentsJson, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(ToolContentText.Summarize(parts));
+
+        public ValueTask<IReadOnlyList<AgentContent>> InvokeContentAsync(string argumentsJson, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(parts);
     }
 
     private sealed class CapturingCheckpointSink : ITurnCheckpointSink

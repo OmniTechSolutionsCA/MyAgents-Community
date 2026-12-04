@@ -892,7 +892,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 {
                     foreach (var tr in entry.ToolResults)
                     {
-                        contents.Add(new FunctionResultContent(tr.CallId, tr.ResultText));
+                        object? resultPayload = tr.ContentParts is { Count: > 0 } parts
+                            ? parts.Select(MapPartToAIContent).ToList()
+                            : tr.ResultText;
+                        contents.Add(new FunctionResultContent(tr.CallId, resultPayload));
                     }
                 }
 
@@ -931,7 +934,18 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             break;
                         case FunctionResultContent fr:
                             toolResults ??= [];
-                            toolResults.Add(new AgentTurnCheckpointToolResult(fr.CallId, fr.Result?.ToString()));
+                            if (fr.Result is IReadOnlyList<AIContent> aiContents && aiContents.Count > 0)
+                            {
+                                var agentParts = aiContents.Select(MapAIContentToAgentPart).ToList();
+                                toolResults.Add(new AgentTurnCheckpointToolResult(
+                                    fr.CallId,
+                                    ToolContentText.Summarize(agentParts),
+                                    agentParts));
+                            }
+                            else
+                            {
+                                toolResults.Add(new AgentTurnCheckpointToolResult(fr.CallId, fr.Result?.ToString()));
+                            }
                             break;
                     }
                 }
@@ -1002,6 +1016,15 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
             return new ChatMessage(role, contents);
         }
+
+        private static AgentContent MapAIContentToAgentPart(AIContent content) => content switch
+        {
+            TextContent text => new TextAgentContent(text.Text ?? string.Empty),
+            DataContent data when data.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                => new ImageAgentContent(data.Data.ToArray(), data.MediaType),
+            DataContent data => new DataAgentContent(data.Data.ToArray(), data.MediaType),
+            _ => new TextAgentContent(content.ToString() ?? string.Empty),
+        };
 
         private static AIContent MapPartToAIContent(AgentContent part) => part switch
         {

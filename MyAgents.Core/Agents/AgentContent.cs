@@ -1,9 +1,19 @@
+using System.Text.Json.Serialization;
+
 namespace MyAgents.Core;
 
 /// <summary>
 /// Base type for all content parts that can appear in a multi-modal <see cref="AgentMessage"/>.
 /// Core defines the discriminated union; adapter layers map each case to their native content type.
 /// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(TextAgentContent), "text")]
+[JsonDerivedType(typeof(ImageAgentContent), "image")]
+[JsonDerivedType(typeof(DataAgentContent), "data")]
+[JsonDerivedType(typeof(AudioAgentContent), "audio")]
+[JsonDerivedType(typeof(VideoAgentContent), "video")]
+[JsonDerivedType(typeof(DocumentAgentContent), "document")]
+[JsonDerivedType(typeof(UriImageAgentContent), "uri_image")]
 public abstract record AgentContent;
 
 /// <summary>Plain text content part.</summary>

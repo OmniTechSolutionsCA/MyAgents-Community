@@ -511,15 +511,16 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolCall
   METHOD string ToString()
   METHOD void Deconstruct(string& CallId, string& Name, string& ArgumentsJson)
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolResult
-  CTOR AgentTurnCheckpointToolResult(string CallId, string ResultText)
+  CTOR AgentTurnCheckpointToolResult(string CallId, string ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts)
   PROP string CallId { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts { get; set; }
   PROP string ResultText { get; set; }
   METHOD MyAgents.Core.Execution.AgentTurnCheckpointToolResult <Clone>$()
   METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpointToolResult other)
   METHOD bool Equals(object obj)
   METHOD int GetHashCode()
   METHOD string ToString()
-  METHOD void Deconstruct(string& CallId, string& ResultText)
+  METHOD void Deconstruct(string& CallId, string& ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>& ContentParts)
 TYPE interface MyAgents.Core.Execution.IAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)

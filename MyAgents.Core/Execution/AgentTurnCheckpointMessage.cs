@@ -31,6 +31,12 @@ public sealed record AgentTurnCheckpointToolCall(
 /// </summary>
 /// <param name="CallId">Model-assigned call identifier matching the originating tool call.</param>
 /// <param name="ResultText">Serialized text or JSON payload returned by the tool.</param>
+/// <param name="ContentParts">
+/// Optional structured multimodal content parts returned by an <see cref="IContentTool"/>.
+/// When present, <paramref name="ResultText"/> holds a text summary and <paramref name="ContentParts"/>
+/// preserves the full multimodal payload across durable checkpoints.
+/// </param>
 public sealed record AgentTurnCheckpointToolResult(
     string CallId,
-    string? ResultText);
+    string? ResultText,
+    IReadOnlyList<AgentContent>? ContentParts = null);
