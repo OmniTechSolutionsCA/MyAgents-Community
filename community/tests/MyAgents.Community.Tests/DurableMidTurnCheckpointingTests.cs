@@ -260,6 +260,89 @@ public sealed class DurableMidTurnCheckpointingTests
         Assert.That(turnResult?.Output[0].Content, Is.EqualTo("Recovered cleanly."));
     }
 
+    [Test]
+    public async Task ChatAgentRunHandler_multi_call_batch_preserves_prior_results_and_executes_trailing_calls_on_resume()
+    {
+        var safe1Calls = 0;
+        var gated2Calls = 0;
+        var safe3Calls = 0;
+
+        var chatClient = new ScriptedChatClient(
+            // Single assistant message emitting 3 tool calls: safe_1, gated_2, safe_3
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("batch-1", "safe_1", new Dictionary<string, object?>()),
+                new FunctionCallContent("batch-2", "gated_2", new Dictionary<string, object?>()),
+                new FunctionCallContent("batch-3", "safe_3", new Dictionary<string, object?>())
+            ])),
+            // Next model call after resume must see all 3 FunctionResultContent items
+            messages =>
+            {
+                var resultIds = messages
+                    .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
+                    .Select(fr => fr.CallId)
+                    .ToHashSet(StringComparer.Ordinal);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(resultIds, Does.Contain("batch-1"));
+                    Assert.That(resultIds, Does.Contain("batch-2"));
+                    Assert.That(resultIds, Does.Contain("batch-3"));
+                });
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "All three batch calls answered."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolPolicy("gated_2"));
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() => { safe1Calls++; return "r1"; }, name: "safe_1", description: "First call")
+            .AddFunction(() => { gated2Calls++; return "r2"; }, name: "gated_2", description: "Gated middle call")
+            .AddFunction(() => { safe3Calls++; return "r3"; }, name: "safe_3", description: "Trailing call");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("batch-hitl-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run all three calls")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        var checkpoints = new List<string>();
+        var suspendResult = await handler.ExecuteAsync(CreateRunContext("run-batch-1", inputJson, null, null, checkpoints));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(suspendResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+            Assert.That(safe1Calls, Is.EqualTo(1), "safe_1 should have run before gated_2 suspended.");
+            Assert.That(gated2Calls, Is.EqualTo(0));
+            Assert.That(safe3Calls, Is.EqualTo(0));
+        });
+
+        var approval = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DecidedAt: DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumeResult = await handler.ExecuteAsync(CreateRunContext(
+            "run-batch-1",
+            inputJson,
+            suspendResult.CheckpointJson,
+            JsonSerializer.Serialize(approval, GetTypeInfo<ToolApprovalDecision>()),
+            checkpoints));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resumeResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(safe1Calls, Is.EqualTo(1), "safe_1 must not re-run on resume.");
+            Assert.That(gated2Calls, Is.EqualTo(1), "gated_2 must execute on resume.");
+            Assert.That(safe3Calls, Is.EqualTo(1), "safe_3 must execute after gated_2 on resume.");
+        });
+
+        var turnResult = JsonSerializer.Deserialize(resumeResult.OutputJson!, GetTypeInfo<AgentTurnResult>());
+        Assert.That(turnResult?.Output[0].Content, Is.EqualTo("All three batch calls answered."));
+    }
+
     private static ChatAgentRunHandler CreateHandler(IAgentSessionFactory factory, AgentDefinition definition)
         => new(
             "chat-durable-test",

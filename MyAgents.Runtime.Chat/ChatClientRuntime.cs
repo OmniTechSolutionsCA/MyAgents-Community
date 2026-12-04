@@ -385,7 +385,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
-            if (options.MaxParallelToolCalls == 1 || functionCalls.Length == 1)
+            if (options.MaxParallelToolCalls == 1 || functionCalls.Length == 1 || context.Capabilities.TryGet<ITurnCheckpointSink>(out _))
             {
                 for (var i = 0; i < functionCalls.Length; i++)
                 {
@@ -673,6 +673,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 ?? pending.Request.CallId
                 ?? pending.ApprovalId;
 
+            var executedCount = 0;
+
             if (decision.Status == ToolApprovalStatus.Approved)
             {
                 if (!_toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
@@ -691,20 +693,39 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     cancellationToken).ConfigureAwait(false);
 
                 history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, payload)]));
-
-                if (checkpointSink is not null)
-                {
-                    var postResumeCheckpoint = CreateCheckpoint(history, resumeState.Checkpoint.CompletedRounds + 1);
-                    await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
-                }
-
-                return 1;
+                executedCount = 1;
+            }
+            else
+            {
+                var reason = JsonEncodedText.Encode(decision.Reason ?? "Not approved.");
+                var toolName = JsonEncodedText.Encode(pending.Request.ToolName);
+                var rejectionPayload = $"{{\"error\":\"approval_rejected\",\"tool\":\"{toolName}\",\"reason\":\"{reason}\"}}";
+                history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, rejectionPayload)]));
             }
 
-            var reason = JsonEncodedText.Encode(decision.Reason ?? "Not approved.");
-            var toolName = JsonEncodedText.Encode(pending.Request.ToolName);
-            var rejectionPayload = $"{{\"error\":\"approval_rejected\",\"tool\":\"{toolName}\",\"reason\":\"{reason}\"}}";
-            history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, rejectionPayload)]));
+            var remainingCalls = ExtractUnansweredFunctionCalls(history);
+            if (remainingCalls.Length > 0)
+            {
+                try
+                {
+                    executedCount += await ExecuteToolCallsAsync(
+                        context,
+                        remainingCalls,
+                        history,
+                        failureCounts,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
+                {
+                    var chainedSuspend = CreateCheckpoint(
+                        history,
+                        resumeState.Checkpoint.CompletedRounds,
+                        exception.Approval,
+                        exception.Approval.Request.CallId);
+                    await checkpointSink.SaveAsync(chainedSuspend, cancellationToken).ConfigureAwait(false);
+                    throw;
+                }
+            }
 
             if (checkpointSink is not null)
             {
@@ -712,7 +733,43 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
             }
 
-            return 0;
+            return executedCount;
+        }
+
+        private static FunctionCallContent[] ExtractUnansweredFunctionCalls(List<ChatMessage> history)
+        {
+            var lastAssistantIndex = -1;
+            for (var i = history.Count - 1; i >= 0; i--)
+            {
+                if (history[i].Role == ChatRole.Assistant)
+                {
+                    lastAssistantIndex = i;
+                    break;
+                }
+            }
+
+            if (lastAssistantIndex < 0)
+                return [];
+
+            var assistantCalls = ExtractFunctionCalls(history[lastAssistantIndex]);
+            if (assistantCalls.Length == 0)
+                return [];
+
+            var answeredCallIds = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = lastAssistantIndex + 1; i < history.Count; i++)
+            {
+                foreach (var content in history[i].Contents)
+                {
+                    if (content is FunctionResultContent fr && !string.IsNullOrEmpty(fr.CallId))
+                    {
+                        answeredCallIds.Add(fr.CallId);
+                    }
+                }
+            }
+
+            return assistantCalls
+                .Where(c => !answeredCallIds.Contains(c.CallId))
+                .ToArray();
         }
 
         private static List<ChatMessage> BuildHistoryFromCheckpoint(AgentTurnCheckpoint checkpoint)
