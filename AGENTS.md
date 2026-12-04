@@ -37,3 +37,16 @@ dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifa
 - **Warnings are errors.** `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild` are enabled across the solution in `Directory.Build.props`.
 - **Preserve layer boundaries.** `MyAgents.Core` must remain provider-neutral and lightweight; concrete runtime, protocol, or feature implementations belong in their respective packages.
 - **Test deterministically.** Add or update NUnit tests in `community/tests/MyAgents.Community.Tests` using `MyAgents.Testing` doubles rather than live external services.
+- **Public API baselines.** Intentional public API changes require updating `community/tests/MyAgents.Community.Tests/Baselines/*.approved.txt` and passing `PublicApiApprovalTests`.
+
+## Design-first & TDD workflow
+
+For any non-trivial feature or architectural unit of work, follow this sequence **before** writing production code (trivial bug fixes and doc-only edits may skip step 1):
+
+1. **Design document (RFC).** Draft `design/NNNN-<slug>.md` capturing:
+   - Problem statement, goals, and explicit non-goals.
+   - **Verified platform constraints** checked directly against the current codebase (with file/line references, never assumptions).
+   - Proposed contracts, execution/failure semantics, risks, and a deterministic test plan.
+2. **Requirements & visibility.** Open or link a tracking GitHub Issue with acceptance criteria, and for user-facing capabilities add/update the corresponding page under `docs-src/docs/` and `docs-src/docs/toc.yml`.
+3. **TDD tests first.** Write deterministic NUnit tests in `community/tests/MyAgents.Community.Tests` encoding the RFC's acceptance criteria and edge cases before implementing production code.
+4. **Implement, baseline & verify.** Implement the unit of work to turn the tests green, update any affected public API baselines, and verify with `dotnet build MyAgents.Community.slnx -c Release` (0 warnings) and `dotnet test MyAgents.Community.slnx --no-build -c Release`.

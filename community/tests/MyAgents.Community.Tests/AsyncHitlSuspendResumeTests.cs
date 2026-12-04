@@ -97,7 +97,7 @@ public sealed class AsyncHitlSuspendResumeTests
         Assert.Multiple(() =>
         {
             Assert.That(secondCheckpoint, Is.Not.Null);
-            Assert.That(secondCheckpoint!.PendingToolApproval.ApprovalId, Is.EqualTo("approval-b"));
+            Assert.That(secondCheckpoint!.PendingToolApproval!.ApprovalId, Is.EqualTo("approval-b"));
             Assert.That(secondCheckpoint.Messages, Has.Count.EqualTo(2));
             Assert.That(secondCheckpoint.Messages[0].Content, Is.EqualTo("Update my chart and reply"));
             Assert.That(secondCheckpoint.Messages[1].Content, Does.Contain("Approval granted by dr-smith"));
@@ -169,7 +169,7 @@ public sealed class AsyncHitlSuspendResumeTests
 
         var checkpoint = JsonSerializer.Deserialize(result.CheckpointJson!, GetTypeInfo<ChatAgentRunCheckpoint>());
         Assert.That(checkpoint, Is.Not.Null);
-        Assert.That(checkpoint!.PendingToolApproval.ApprovalId, Is.EqualTo("approval-1"));
+        Assert.That(checkpoint!.PendingToolApproval!.ApprovalId, Is.EqualTo("approval-1"));
         Assert.That(checkpoint.Messages, Has.Count.EqualTo(1));
     }
 

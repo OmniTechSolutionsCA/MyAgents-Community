@@ -1,0 +1,339 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using MyAgents.Agents;
+using MyAgents.Core;
+using MyAgents.Core.Execution;
+using MyAgents.Runtime.Chat;
+using MyAgents.Runtime.Workers;
+using NUnit.Framework;
+
+namespace MyAgents.Community.Tests;
+
+[TestFixture]
+public sealed class DurableMidTurnCheckpointingTests
+{
+    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver()
+    };
+
+    private static JsonTypeInfo<T> GetTypeInfo<T>()
+        => (JsonTypeInfo<T>)SerializerOptions.GetTypeInfo(typeof(T));
+
+    [Test]
+    public async Task ChatAgentRunHandler_exact_approval_resume_does_not_reexecute_earlier_round_tools()
+    {
+        var round1Calls = 0;
+        var round2Calls = 0;
+        string? capturedRound2Args = null;
+
+        var chatClient = new ScriptedChatClient(
+            // Round 0: model calls safe_step
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("call-1", "safe_step", new Dictionary<string, object?> { ["value"] = "alpha" })])),
+            // Round 1: model sees safe_step result and calls gated_step
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("call-2", "gated_step", new Dictionary<string, object?> { ["target"] = "prod" })])),
+            // Round 2 (after exact resume): model sees gated_step result and completes
+            messages =>
+            {
+                var hasGatedResult = messages.Any(m =>
+                    m.Contents.OfType<FunctionResultContent>().Any(fr => fr.CallId == "call-2"));
+                Assert.That(hasGatedResult, Is.True, "Expected exact FunctionResultContent for call-2 on resume.");
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "All steps completed."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolPolicy("gated_step"));
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction((string value) =>
+            {
+                round1Calls++;
+                return $"safe:{value}";
+            }, name: "safe_step", description: "Safe first step")
+            .AddFunction((string target) =>
+            {
+                round2Calls++;
+                capturedRound2Args = target;
+                return $"deployed:{target}";
+            }, name: "gated_step", description: "Approval-gated step");
+
+        var definition = new AgentDefinition("durable-hitl-agent", [tools]);
+        var handler = CreateHandler(sessionFactory, definition);
+
+        var checkpoints = new List<string>();
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run both steps")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        // Attempt 1: runs round 0 (safe_step), checkpoints, hits approval gate on round 1 (gated_step)
+        var suspendContext = CreateRunContext("run-hitl-1", inputJson, checkpointJson: null, resumeInputJson: null, checkpoints);
+        var suspendResult = await handler.ExecuteAsync(suspendContext);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(suspendResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+            Assert.That(round1Calls, Is.EqualTo(1));
+            Assert.That(round2Calls, Is.EqualTo(0));
+            Assert.That(suspendResult.CheckpointJson, Is.Not.Null);
+        });
+
+        var persistedCheckpoint = JsonSerializer.Deserialize(
+            suspendResult.CheckpointJson!,
+            GetTypeInfo<ChatAgentRunCheckpoint>());
+        Assert.That(persistedCheckpoint?.TurnCheckpoint, Is.Not.Null);
+        Assert.That(persistedCheckpoint!.TurnCheckpoint!.PendingToolCallId, Is.EqualTo("call-2"));
+
+        // Attempt 2: resume with ApproveWithEdits (modified target = "staging")
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DecidedAt: DateTimeOffset.UtcNow,
+            Reason: "Use staging instead",
+            DecidedBy: "reviewer",
+            ModifiedArgumentsJson: """{"target":"staging"}""");
+        var resumeJson = JsonSerializer.Serialize(decision, GetTypeInfo<ToolApprovalDecision>());
+
+        var resumeContext = CreateRunContext(
+            "run-hitl-1",
+            inputJson,
+            checkpointJson: suspendResult.CheckpointJson,
+            resumeInputJson: resumeJson,
+            checkpoints);
+        var finalResult = await handler.ExecuteAsync(resumeContext);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(finalResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(round1Calls, Is.EqualTo(1), "Round 1 side-effecting tool must NOT be re-executed on resume.");
+            Assert.That(round2Calls, Is.EqualTo(1), "Approved tool must be executed directly once.");
+            Assert.That(capturedRound2Args, Is.EqualTo("staging"), "ModifiedArgumentsJson must be applied.");
+        });
+
+        var turnResult = JsonSerializer.Deserialize(finalResult.OutputJson!, GetTypeInfo<AgentTurnResult>());
+        Assert.That(turnResult?.Output[0].Content, Is.EqualTo("All steps completed."));
+    }
+
+    [Test]
+    public async Task ChatAgentRunHandler_exact_rejection_resume_feeds_structured_rejection_to_model()
+    {
+        var gatedCalls = 0;
+        string? observedRejectionPayload = null;
+
+        var chatClient = new ScriptedChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("call-reject-1", "delete_all", new Dictionary<string, object?>())])),
+            messages =>
+            {
+                var resultContent = messages
+                    .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
+                    .FirstOrDefault(fr => fr.CallId == "call-reject-1");
+                observedRejectionPayload = resultContent?.Result?.ToString();
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Understood, skipping deletion."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new RequireApprovalPolicy());
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() =>
+            {
+                gatedCalls++;
+                return "deleted";
+            }, name: "delete_all", description: "Destructive tool");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("reject-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Delete everything")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        var checkpoints = new List<string>();
+        var suspendResult = await handler.ExecuteAsync(CreateRunContext("run-reject-1", inputJson, null, null, checkpoints));
+        Assert.That(suspendResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+
+        var rejection = new ToolApprovalDecision(
+            ToolApprovalStatus.Rejected,
+            DecidedAt: DateTimeOffset.UtcNow,
+            Reason: "Too risky",
+            DecidedBy: "admin");
+        var resumeResult = await handler.ExecuteAsync(CreateRunContext(
+            "run-reject-1",
+            inputJson,
+            suspendResult.CheckpointJson,
+            JsonSerializer.Serialize(rejection, GetTypeInfo<ToolApprovalDecision>()),
+            checkpoints));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resumeResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(gatedCalls, Is.EqualTo(0));
+            Assert.That(observedRejectionPayload, Does.Contain("approval_rejected"));
+            Assert.That(observedRejectionPayload, Does.Contain("Too risky"));
+        });
+    }
+
+    [Test]
+    public async Task ChatAgentRunHandler_crash_recovery_resumes_from_last_committed_round()
+    {
+        var round1Calls = 0;
+        var modelCalls = 0;
+
+        var chatClient = new ScriptedChatClient(
+            // Worker 1, round 0: calls step_one
+            _ =>
+            {
+                modelCalls++;
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                    [new FunctionCallContent("call-crash-1", "step_one", new Dictionary<string, object?>())]));
+            },
+            // Worker 1, round 1: simulate worker crash / transient failure
+            _ =>
+            {
+                modelCalls++;
+                throw new InvalidOperationException("Simulated worker crash after round 1 checkpoint.");
+            },
+            // Worker 2, resumes at round 1 with step_one result already in transcript
+            messages =>
+            {
+                modelCalls++;
+                var hasStepOne = messages.Any(m =>
+                    m.Contents.OfType<FunctionResultContent>().Any(fr => fr.CallId == "call-crash-1"));
+                Assert.That(hasStepOne, Is.True, "Resumed worker must see round 0's tool result in transcript.");
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Recovered cleanly."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() =>
+            {
+                round1Calls++;
+                return "step-one-done";
+            }, name: "step_one", description: "Side-effecting step 1");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("crash-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run durable task")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        var checkpoints = new List<string>();
+
+        // Worker 1 crashes after round 0's checkpoint is saved
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await handler.ExecuteAsync(CreateRunContext("run-crash-1", inputJson, null, null, checkpoints)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(round1Calls, Is.EqualTo(1));
+            Assert.That(checkpoints, Has.Count.EqualTo(1), "Expected a committed checkpoint after round 0.");
+        });
+
+        // Worker 2 claims the run with the last committed checkpoint and no resume input
+        var recoveryResult = await handler.ExecuteAsync(
+            CreateRunContext("run-crash-1", inputJson, checkpoints[^1], resumeInputJson: null, checkpoints));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(recoveryResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(round1Calls, Is.EqualTo(1), "step_one must NOT be re-executed after crash recovery.");
+            Assert.That(modelCalls, Is.EqualTo(3));
+        });
+
+        var turnResult = JsonSerializer.Deserialize(recoveryResult.OutputJson!, GetTypeInfo<AgentTurnResult>());
+        Assert.That(turnResult?.Output[0].Content, Is.EqualTo("Recovered cleanly."));
+    }
+
+    private static ChatAgentRunHandler CreateHandler(IAgentSessionFactory factory, AgentDefinition definition)
+        => new(
+            "chat-durable-test",
+            factory,
+            definition,
+            GetTypeInfo<IReadOnlyList<AgentMessage>>(),
+            GetTypeInfo<ChatAgentRunCheckpoint>(),
+            GetTypeInfo<ToolApprovalDecision>(),
+            GetTypeInfo<AgentTurnResult>());
+
+    private static AgentRunContext CreateRunContext(
+        string runId,
+        string inputJson,
+        string? checkpointJson,
+        string? resumeInputJson,
+        List<string> savedCheckpoints)
+    {
+        var request = new AgentRunRequest("chat-durable-test", inputJson, "test-scope");
+        var lease = new AgentRunLease(
+            runId,
+            request,
+            "lease-1",
+            "worker-1",
+            FencingToken: 1,
+            Attempt: 1,
+            3,
+            LeaseExpiresAt: DateTimeOffset.UtcNow.AddMinutes(5),
+            CheckpointJson: checkpointJson,
+            ResumeInputJson: resumeInputJson);
+
+        return new AgentRunContext(lease, (json, _) =>
+        {
+            savedCheckpoints.Add(json);
+            return ValueTask.FromResult(true);
+        });
+    }
+
+    private sealed class GateNamedToolPolicy(string gatedToolName) : IToolApprovalPolicy
+    {
+        public ValueTask<ToolApprovalDecision> DecideAsync(
+            ToolApprovalRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var status = string.Equals(request.ToolName, gatedToolName, StringComparison.OrdinalIgnoreCase)
+                ? ToolApprovalStatus.Pending
+                : ToolApprovalStatus.Approved;
+            return ValueTask.FromResult(new ToolApprovalDecision(status, DateTimeOffset.UtcNow));
+        }
+    }
+
+    private sealed class ScriptedChatClient(params Func<IEnumerable<ChatMessage>, ChatResponse>[] handlers) : IChatClient
+    {
+        private int _index;
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (_index >= handlers.Length)
+                throw new InvalidOperationException($"Unexpected chat call #{_index + 1}.");
+            return Task.FromResult(handlers[_index++](messages));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+}

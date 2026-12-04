@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using MyAgents.Core;
+using MyAgents.Core.Execution;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Runtime.Chat;
@@ -86,7 +87,13 @@ public sealed class ChatClientRuntime : IAgentRuntime
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            var history = BuildMessages(context.Messages);
+            var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
+            var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+
+            var history = resumeState is null
+                ? BuildMessages(context.Messages)
+                : BuildHistoryFromCheckpoint(resumeState.Checkpoint);
+            var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
@@ -96,7 +103,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? promptTokens = null;
             long? completionTokens = null;
 
-            for (var round = 0; round <= options.MaxToolRoundTrips; round++)
+            if (resumeState?.Checkpoint.PendingApproval is not null)
+            {
+                var resumedCalls = await ResumePendingApprovalAsync(
+                    context,
+                    resumeState,
+                    history,
+                    failureCounts,
+                    checkpointSink,
+                    cancellationToken).ConfigureAwait(false);
+                toolCallCount += resumedCalls;
+                startRound++;
+            }
+
+            for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
             {
                 var response = await chatClient.GetResponseAsync(history, requestOptions, cancellationToken)
                     .ConfigureAwait(false);
@@ -128,9 +148,30 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
                     continue;
 
-                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
-                    .ConfigureAwait(false);
+                int executed;
+                try
+                {
+                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
+                {
+                    var suspendCheckpoint = CreateCheckpoint(
+                        history,
+                        round,
+                        exception.Approval,
+                        exception.Approval.Request.CallId);
+                    await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
+                    throw;
+                }
+
                 toolCallCount += executed;
+
+                if (checkpointSink is not null)
+                {
+                    var roundCheckpoint = CreateCheckpoint(history, round + 1);
+                    await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             throw new InvalidOperationException("The chat client runtime did not complete the turn.");
@@ -499,7 +540,28 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
 
             var effectiveArguments = decision.ModifiedArgumentsJson ?? arguments;
-            var observation = new ToolCallObservation(tool.Name, effectiveArguments, call.CallId, context.SessionId, requestedAt);
+            return await ExecuteApprovedToolAsync(
+                context,
+                tool,
+                call.CallId,
+                effectiveArguments,
+                requestedAt,
+                traceSink,
+                failureCounts,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        private async ValueTask<object?> ExecuteApprovedToolAsync(
+            AgentTurnContext context,
+            ITool tool,
+            string callId,
+            string effectiveArguments,
+            DateTimeOffset requestedAt,
+            IRunTraceSink? traceSink,
+            ConcurrentDictionary<string, int> failureCounts,
+            CancellationToken cancellationToken)
+        {
+            var observation = new ToolCallObservation(tool.Name, effectiveArguments, callId, context.SessionId, requestedAt);
             foreach (var observer in observers)
                 await observer.OnToolCallingAsync(observation, cancellationToken).ConfigureAwait(false);
 
@@ -515,8 +577,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
             activity?.SetTag("agent.session_id", context.SessionId);
             activity?.SetTag("agent.tool.name", tool.Name);
-            if (!string.IsNullOrWhiteSpace(call.CallId))
-                activity?.SetTag("agent.tool.call_id", call.CallId);
+            if (!string.IsNullOrWhiteSpace(callId))
+                activity?.SetTag("agent.tool.call_id", callId);
 
             try
             {
@@ -585,7 +647,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         EventKind: RunEventKind.ToolCompleted,
                         RecordedAt: DateTimeOffset.UtcNow,
                         ToolName: tool.Name,
-                        RelatedId: call.CallId,
+                        RelatedId: callId,
                         PayloadJson: failure is null ? result : failure.Message), cancellationToken).ConfigureAwait(false);
                 }
 
@@ -593,6 +655,161 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 foreach (var observer in observers)
                     await observer.OnToolCalledAsync(completed, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private async ValueTask<int> ResumePendingApprovalAsync(
+            AgentTurnContext context,
+            TurnResumeState resumeState,
+            List<ChatMessage> history,
+            ConcurrentDictionary<string, int> failureCounts,
+            ITurnCheckpointSink? checkpointSink,
+            CancellationToken cancellationToken)
+        {
+            var pending = resumeState.Checkpoint.PendingApproval
+                ?? throw new InvalidOperationException("Cannot resume approval without a pending approval record.");
+            var decision = resumeState.ApprovalDecision
+                ?? throw new InvalidOperationException("A tool-approval decision is required to resume a suspended turn.");
+            var callId = resumeState.Checkpoint.PendingToolCallId
+                ?? pending.Request.CallId
+                ?? pending.ApprovalId;
+
+            if (decision.Status == ToolApprovalStatus.Approved)
+            {
+                if (!_toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
+                    throw new InvalidOperationException($"Approved tool '{pending.Request.ToolName}' is no longer registered.");
+
+                var effectiveArgs = decision.ModifiedArgumentsJson ?? pending.Request.ArgumentsJson;
+                var traceSink = context.Services.GetService<IRunTraceSink>();
+                var payload = await ExecuteApprovedToolAsync(
+                    context,
+                    tool,
+                    callId,
+                    effectiveArgs,
+                    DateTimeOffset.UtcNow,
+                    traceSink,
+                    failureCounts,
+                    cancellationToken).ConfigureAwait(false);
+
+                history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, payload)]));
+
+                if (checkpointSink is not null)
+                {
+                    var postResumeCheckpoint = CreateCheckpoint(history, resumeState.Checkpoint.CompletedRounds + 1);
+                    await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
+                }
+
+                return 1;
+            }
+
+            var reason = JsonEncodedText.Encode(decision.Reason ?? "Not approved.");
+            var toolName = JsonEncodedText.Encode(pending.Request.ToolName);
+            var rejectionPayload = $"{{\"error\":\"approval_rejected\",\"tool\":\"{toolName}\",\"reason\":\"{reason}\"}}";
+            history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, rejectionPayload)]));
+
+            if (checkpointSink is not null)
+            {
+                var postResumeCheckpoint = CreateCheckpoint(history, resumeState.Checkpoint.CompletedRounds + 1);
+                await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
+            }
+
+            return 0;
+        }
+
+        private static List<ChatMessage> BuildHistoryFromCheckpoint(AgentTurnCheckpoint checkpoint)
+        {
+            var history = new List<ChatMessage>(checkpoint.Transcript.Count);
+            foreach (var entry in checkpoint.Transcript)
+            {
+                var role = MapRole(entry.Role);
+                var contents = new List<AIContent>();
+                if (!string.IsNullOrEmpty(entry.Text))
+                {
+                    contents.Add(new TextContent(entry.Text));
+                }
+
+                if (entry.ToolCalls is { Count: > 0 })
+                {
+                    foreach (var tc in entry.ToolCalls)
+                    {
+                        Dictionary<string, object?>? parsedArgs = null;
+                        if (!string.IsNullOrWhiteSpace(tc.ArgumentsJson))
+                        {
+                            using var doc = JsonDocument.Parse(tc.ArgumentsJson);
+                            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                            {
+                                parsedArgs = new Dictionary<string, object?>(StringComparer.Ordinal);
+                                foreach (var prop in doc.RootElement.EnumerateObject())
+                                {
+                                    parsedArgs[prop.Name] = prop.Value.Clone();
+                                }
+                            }
+                        }
+
+                        contents.Add(new FunctionCallContent(tc.CallId, tc.Name, parsedArgs));
+                    }
+                }
+
+                if (entry.ToolResults is { Count: > 0 })
+                {
+                    foreach (var tr in entry.ToolResults)
+                    {
+                        contents.Add(new FunctionResultContent(tr.CallId, tr.ResultText));
+                    }
+                }
+
+                history.Add(new ChatMessage(role, contents));
+            }
+
+            return history;
+        }
+
+        private static AgentTurnCheckpoint CreateCheckpoint(
+            List<ChatMessage> history,
+            int completedRounds,
+            PendingToolApproval? pendingApproval = null,
+            string? pendingToolCallId = null)
+        {
+            var transcript = new List<AgentTurnCheckpointMessage>(history.Count);
+            foreach (var msg in history)
+            {
+                List<AgentTurnCheckpointToolCall>? toolCalls = null;
+                List<AgentTurnCheckpointToolResult>? toolResults = null;
+                string? text = null;
+
+                foreach (var content in msg.Contents)
+                {
+                    switch (content)
+                    {
+                        case TextContent tc when !string.IsNullOrEmpty(tc.Text):
+                            text = text is null ? tc.Text : text + tc.Text;
+                            break;
+                        case FunctionCallContent fc:
+                            toolCalls ??= [];
+                            var argsJson = (fc.Arguments is null || fc.Arguments.Count == 0)
+                                ? "{}"
+                                : JsonSerializer.Serialize(fc.Arguments);
+                            toolCalls.Add(new AgentTurnCheckpointToolCall(fc.CallId, fc.Name, argsJson));
+                            break;
+                        case FunctionResultContent fr:
+                            toolResults ??= [];
+                            toolResults.Add(new AgentTurnCheckpointToolResult(fr.CallId, fr.Result?.ToString()));
+                            break;
+                    }
+                }
+
+                transcript.Add(new AgentTurnCheckpointMessage(
+                    MapRoleToString(msg.Role),
+                    text,
+                    toolCalls,
+                    toolResults));
+            }
+
+            return new AgentTurnCheckpoint(
+                Version: 1,
+                CompletedRounds: completedRounds,
+                Transcript: transcript,
+                PendingApproval: pendingApproval,
+                PendingToolCallId: pendingToolCallId);
         }
 
         private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)
