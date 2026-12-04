@@ -378,6 +378,13 @@ public sealed class ChatClientRuntime : IAgentRuntime
             };
         }
 
+        private readonly record struct ApprovedToolInvocation(
+            int SlotIndex,
+            string CallId,
+            ITool Tool,
+            string EffectiveArguments,
+            DateTimeOffset RequestedAt);
+
         private async ValueTask<int> ExecuteToolCallsAsync(
             AgentTurnContext context,
             FunctionCallContent[] functionCalls,
@@ -385,170 +392,205 @@ public sealed class ChatClientRuntime : IAgentRuntime
             ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
-            if (options.MaxParallelToolCalls == 1 || functionCalls.Length == 1 || context.Capabilities.TryGet<ITurnCheckpointSink>(out _))
+            var traceSink = context.Services.GetService<IRunTraceSink>();
+            var results = new (string CallId, object? Result)[functionCalls.Length];
+            var approvedWork = new List<ApprovedToolInvocation>(functionCalls.Length);
+            PendingToolApproval? pendingApproval = null;
+            var evaluatedCount = 0;
+
+            // Phase 1: validate, resolve tools, and evaluate approvals in deterministic order before executing any tool.
+            for (var i = 0; i < functionCalls.Length; i++)
             {
-                for (var i = 0; i < functionCalls.Length; i++)
+                var call = functionCalls[i];
+                if (call.Exception is not null)
+                    throw new InvalidOperationException($"The model returned an invalid call for tool '{call.Name}'.", call.Exception);
+
+                if (string.IsNullOrWhiteSpace(call.CallId))
+                    throw new InvalidOperationException($"The model returned tool '{call.Name}' without a call ID.");
+
+                if (!_toolsByName.TryGetValue(call.Name, out var tool))
                 {
-                    var (callId, contents) = await ExecuteSingleToolAsync(context, functionCalls[i], failureCounts, cancellationToken)
-                        .ConfigureAwait(false);
-                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
+                    if (options.TerminateOnUnknownTool)
+                        throw new InvalidOperationException($"The model requested unknown tool '{call.Name}'.");
+
+                    results[i] = (call.CallId, ToolErrorPayload.CreateNotFound(call.Name, _toolsByName.Keys));
+                    evaluatedCount++;
+                    continue;
                 }
-                return functionCalls.Length;
+
+                var arguments = (call.Arguments is null || call.Arguments.Count == 0) ? "{}" : JsonSerializer.Serialize(call.Arguments);
+                var requestedAt = DateTimeOffset.UtcNow;
+                var approvalId = ToolApprovalEvaluator.CreateApprovalId(
+                    context.SessionId,
+                    tool.Name,
+                    arguments,
+                    call.CallId);
+                var approvalRequest = new ToolApprovalRequest(
+                    approvalId,
+                    context.SessionId,
+                    tool.Name,
+                    arguments,
+                    requestedAt,
+                    call.CallId);
+
+                if (traceSink is not null)
+                {
+                    await traceSink.RecordAsync(new RunTraceRecord(
+                        RunId: context.SessionId,
+                        SessionId: context.SessionId,
+                        EventKind: RunEventKind.ToolRequested,
+                        RecordedAt: requestedAt,
+                        ToolName: tool.Name,
+                        RelatedId: call.CallId,
+                        PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
+                }
+
+                var decision = await ToolApprovalEvaluator.EvaluateAsync(
+                    approvalRequest,
+                    context.Services,
+                    cancellationToken).ConfigureAwait(false);
+
+                if (decision.Status == ToolApprovalStatus.Pending)
+                {
+                    if (traceSink is not null)
+                    {
+                        await traceSink.RecordAsync(new RunTraceRecord(
+                            RunId: context.SessionId,
+                            SessionId: context.SessionId,
+                            EventKind: RunEventKind.ApprovalRequested,
+                            RecordedAt: DateTimeOffset.UtcNow,
+                            ToolName: tool.Name,
+                            RelatedId: approvalId,
+                            PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
+                    }
+
+                    pendingApproval = new PendingToolApproval(approvalId, approvalRequest, decision);
+                    break;
+                }
+
+                if (decision.Status == ToolApprovalStatus.Rejected)
+                {
+                    if (traceSink is not null)
+                    {
+                        await traceSink.RecordAsync(new RunTraceRecord(
+                            RunId: context.SessionId,
+                            SessionId: context.SessionId,
+                            EventKind: RunEventKind.ApprovalDecided,
+                            RecordedAt: DateTimeOffset.UtcNow,
+                            ToolName: tool.Name,
+                            RelatedId: approvalId,
+                            PayloadJson: decision.Reason), cancellationToken).ConfigureAwait(false);
+                    }
+
+                    throw new InvalidOperationException($"Tool '{tool.Name}' was rejected by the approval policy. {decision.Reason}".Trim());
+                }
+
+                var effectiveArguments = decision.ModifiedArgumentsJson ?? arguments;
+                approvedWork.Add(new ApprovedToolInvocation(i, call.CallId, tool, effectiveArguments, requestedAt));
+                evaluatedCount++;
             }
 
-            var tasks = new Task<(string CallId, object? Result)>[functionCalls.Length];
-            if (options.MaxParallelToolCalls > 1)
+            // Phase 2: execute all approved calls in parallel up to MaxParallelToolCalls.
+            if (approvedWork.Count > 0)
             {
-                using var throttle = new SemaphoreSlim(options.MaxParallelToolCalls, options.MaxParallelToolCalls);
-                for (var i = 0; i < functionCalls.Length; i++)
+                if (options.MaxParallelToolCalls == 1 || approvedWork.Count == 1)
                 {
-                    tasks[i] = ExecuteThrottledToolAsync(context, functionCalls[i], throttle, failureCounts, cancellationToken);
+                    foreach (var work in approvedWork)
+                    {
+                        var payload = await ExecuteApprovedToolAsync(
+                            context,
+                            work.Tool,
+                            work.CallId,
+                            work.EffectiveArguments,
+                            work.RequestedAt,
+                            traceSink,
+                            failureCounts,
+                            cancellationToken).ConfigureAwait(false);
+                        results[work.SlotIndex] = (work.CallId, payload);
+                    }
                 }
-            }
-            else
-            {
-                for (var i = 0; i < functionCalls.Length; i++)
+                else if (options.MaxParallelToolCalls > 1)
                 {
-                    tasks[i] = ExecuteSingleToolAsync(context, functionCalls[i], failureCounts, cancellationToken).AsTask();
+                    using var throttle = new SemaphoreSlim(options.MaxParallelToolCalls, options.MaxParallelToolCalls);
+                    var tasks = new Task<(int SlotIndex, string CallId, object? Result)>[approvedWork.Count];
+                    for (var i = 0; i < approvedWork.Count; i++)
+                    {
+                        tasks[i] = ExecuteThrottledApprovedToolAsync(context, approvedWork[i], throttle, traceSink, failureCounts, cancellationToken);
+                    }
+
+                    var completed = await Task.WhenAll(tasks).ConfigureAwait(false);
+                    foreach (var item in completed)
+                    {
+                        results[item.SlotIndex] = (item.CallId, item.Result);
+                    }
+                }
+                else
+                {
+                    var tasks = new Task<(int SlotIndex, string CallId, object? Result)>[approvedWork.Count];
+                    for (var i = 0; i < approvedWork.Count; i++)
+                    {
+                        var work = approvedWork[i];
+                        tasks[i] = ExecuteApprovedSlotAsync(context, work, traceSink, failureCounts, cancellationToken);
+                    }
+
+                    var completed = await Task.WhenAll(tasks).ConfigureAwait(false);
+                    foreach (var item in completed)
+                    {
+                        results[item.SlotIndex] = (item.CallId, item.Result);
+                    }
                 }
             }
 
-            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-            foreach (var (callId, contents) in results)
+            for (var i = 0; i < evaluatedCount; i++)
             {
+                var (callId, contents) = results[i];
                 history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, contents)]));
             }
-            return results.Length;
+
+            if (pendingApproval is not null)
+            {
+                throw new ToolApprovalRequiredException(pendingApproval);
+            }
+
+            return evaluatedCount;
         }
 
-        private async Task<(string CallId, object? Result)> ExecuteThrottledToolAsync(
+        private async Task<(int SlotIndex, string CallId, object? Result)> ExecuteApprovedSlotAsync(
             AgentTurnContext context,
-            FunctionCallContent call,
+            ApprovedToolInvocation work,
+            IRunTraceSink? traceSink,
+            ConcurrentDictionary<string, int> failureCounts,
+            CancellationToken cancellationToken)
+        {
+            var payload = await ExecuteApprovedToolAsync(
+                context,
+                work.Tool,
+                work.CallId,
+                work.EffectiveArguments,
+                work.RequestedAt,
+                traceSink,
+                failureCounts,
+                cancellationToken).ConfigureAwait(false);
+            return (work.SlotIndex, work.CallId, payload);
+        }
+
+        private async Task<(int SlotIndex, string CallId, object? Result)> ExecuteThrottledApprovedToolAsync(
+            AgentTurnContext context,
+            ApprovedToolInvocation work,
             SemaphoreSlim throttle,
+            IRunTraceSink? traceSink,
             ConcurrentDictionary<string, int> failureCounts,
             CancellationToken cancellationToken)
         {
             await throttle.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                return await ExecuteSingleToolAsync(context, call, failureCounts, cancellationToken).ConfigureAwait(false);
+                return await ExecuteApprovedSlotAsync(context, work, traceSink, failureCounts, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
                 throttle.Release();
             }
-        }
-
-        private async ValueTask<(string CallId, object? Result)> ExecuteSingleToolAsync(
-            AgentTurnContext context,
-            FunctionCallContent call,
-            ConcurrentDictionary<string, int> failureCounts,
-            CancellationToken cancellationToken)
-        {
-            if (call.Exception is not null)
-                throw new InvalidOperationException($"The model returned an invalid call for tool '{call.Name}'.", call.Exception);
-
-            if (string.IsNullOrWhiteSpace(call.CallId))
-                throw new InvalidOperationException($"The model returned tool '{call.Name}' without a call ID.");
-
-            if (!_toolsByName.TryGetValue(call.Name, out var tool))
-            {
-                if (options.TerminateOnUnknownTool)
-                    throw new InvalidOperationException($"The model requested unknown tool '{call.Name}'.");
-
-                return (call.CallId, ToolErrorPayload.CreateNotFound(call.Name, _toolsByName.Keys));
-            }
-
-            var arguments = (call.Arguments is null || call.Arguments.Count == 0) ? "{}" : JsonSerializer.Serialize(call.Arguments);
-            var payload = await InvokeToolAsync(context, tool, call, arguments, failureCounts, cancellationToken)
-                .ConfigureAwait(false);
-            return (call.CallId, payload);
-        }
-
-        private async ValueTask<object?> InvokeToolAsync(
-            AgentTurnContext context,
-            ITool tool,
-            FunctionCallContent call,
-            string arguments,
-            ConcurrentDictionary<string, int> failureCounts,
-            CancellationToken cancellationToken)
-        {
-            var traceSink = context.Services.GetService<IRunTraceSink>();
-            var requestedAt = DateTimeOffset.UtcNow;
-            var approvalId = ToolApprovalEvaluator.CreateApprovalId(
-                context.SessionId,
-                tool.Name,
-                arguments,
-                call.CallId);
-            var approvalRequest = new ToolApprovalRequest(
-                approvalId,
-                context.SessionId,
-                tool.Name,
-                arguments,
-                requestedAt,
-                call.CallId);
-
-            if (traceSink is not null)
-            {
-                await traceSink.RecordAsync(new RunTraceRecord(
-                    RunId: context.SessionId,
-                    SessionId: context.SessionId,
-                    EventKind: RunEventKind.ToolRequested,
-                    RecordedAt: requestedAt,
-                    ToolName: tool.Name,
-                    RelatedId: call.CallId,
-                    PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
-            }
-
-            var decision = await ToolApprovalEvaluator.EvaluateAsync(
-                approvalRequest,
-                context.Services,
-                cancellationToken).ConfigureAwait(false);
-
-            if (decision.Status == ToolApprovalStatus.Pending)
-            {
-                if (traceSink is not null)
-                {
-                    await traceSink.RecordAsync(new RunTraceRecord(
-                        RunId: context.SessionId,
-                        SessionId: context.SessionId,
-                        EventKind: RunEventKind.ApprovalRequested,
-                        RecordedAt: DateTimeOffset.UtcNow,
-                        ToolName: tool.Name,
-                        RelatedId: approvalId,
-                        PayloadJson: arguments), cancellationToken).ConfigureAwait(false);
-                }
-
-                throw new ToolApprovalRequiredException(new PendingToolApproval(approvalId, approvalRequest, decision));
-            }
-
-            if (decision.Status == ToolApprovalStatus.Rejected)
-            {
-                if (traceSink is not null)
-                {
-                    await traceSink.RecordAsync(new RunTraceRecord(
-                        RunId: context.SessionId,
-                        SessionId: context.SessionId,
-                        EventKind: RunEventKind.ApprovalDecided,
-                        RecordedAt: DateTimeOffset.UtcNow,
-                        ToolName: tool.Name,
-                        RelatedId: approvalId,
-                        PayloadJson: decision.Reason), cancellationToken).ConfigureAwait(false);
-                }
-
-                throw new InvalidOperationException($"Tool '{tool.Name}' was rejected by the approval policy. {decision.Reason}".Trim());
-            }
-
-            var effectiveArguments = decision.ModifiedArgumentsJson ?? arguments;
-            return await ExecuteApprovedToolAsync(
-                context,
-                tool,
-                call.CallId,
-                effectiveArguments,
-                requestedAt,
-                traceSink,
-                failureCounts,
-                cancellationToken).ConfigureAwait(false);
         }
 
         private async ValueTask<object?> ExecuteApprovedToolAsync(

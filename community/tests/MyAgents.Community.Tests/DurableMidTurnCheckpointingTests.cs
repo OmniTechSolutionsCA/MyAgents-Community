@@ -343,6 +343,133 @@ public sealed class DurableMidTurnCheckpointingTests
         Assert.That(turnResult?.Output[0].Content, Is.EqualTo("All three batch calls answered."));
     }
 
+    [Test]
+    public async Task ChatAgentRunHandler_ungated_durable_batch_executes_tools_in_parallel()
+    {
+        var entered = 0;
+        var bothEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var chatClient = new ScriptedChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("par-1", "parallel_a", new Dictionary<string, object?>()),
+                new FunctionCallContent("par-2", "parallel_b", new Dictionary<string, object?>())
+            ])),
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "Parallel done.")));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        async Task<string> BarrierToolAsync(string label, CancellationToken ct)
+        {
+            if (Interlocked.Increment(ref entered) == 2)
+                bothEntered.TrySetResult();
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(2));
+            await bothEntered.Task.WaitAsync(timeoutCts.Token);
+            return label;
+        }
+
+        var tools = new ToolsFeature()
+            .AddFunction((CancellationToken ct) => BarrierToolAsync("a", ct), name: "parallel_a", description: "Parallel tool A")
+            .AddFunction((CancellationToken ct) => BarrierToolAsync("b", ct), name: "parallel_b", description: "Parallel tool B");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("parallel-durable-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run in parallel")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        var checkpoints = new List<string>();
+        var result = await handler.ExecuteAsync(CreateRunContext("run-par-1", inputJson, null, null, checkpoints));
+
+        Assert.That(result.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+        Assert.That(bothEntered.Task.IsCompletedSuccessfully, Is.True, "Both tools should execute concurrently.");
+    }
+
+    [Test]
+    public async Task ChatAgentRunHandler_chained_approvals_in_single_batch_resume_in_order()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["s1"] = 0, ["g2"] = 0, ["s3"] = 0, ["g4"] = 0, ["s5"] = 0
+        };
+
+        var chatClient = new ScriptedChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("c1", "s1", new Dictionary<string, object?>()),
+                new FunctionCallContent("c2", "g2", new Dictionary<string, object?>()),
+                new FunctionCallContent("c3", "s3", new Dictionary<string, object?>()),
+                new FunctionCallContent("c4", "g4", new Dictionary<string, object?>()),
+                new FunctionCallContent("c5", "s5", new Dictionary<string, object?>())
+            ])),
+            messages =>
+            {
+                var ids = messages
+                    .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
+                    .Select(fr => fr.CallId)
+                    .ToArray();
+                Assert.That(ids, Is.EqualTo(new[] { "c1", "c2", "c3", "c4", "c5" }));
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "All five completed."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolsPolicy("g2", "g4"));
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() => { counts["s1"]++; return "r1"; }, name: "s1", description: "Step 1")
+            .AddFunction(() => { counts["g2"]++; return "r2"; }, name: "g2", description: "Gated 2")
+            .AddFunction(() => { counts["s3"]++; return "r3"; }, name: "s3", description: "Step 3")
+            .AddFunction(() => { counts["g4"]++; return "r4"; }, name: "g4", description: "Gated 4")
+            .AddFunction(() => { counts["s5"]++; return "r5"; }, name: "s5", description: "Step 5");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("chained-batch-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run all 5")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+        var approveJson = JsonSerializer.Serialize(
+            new ToolApprovalDecision(ToolApprovalStatus.Approved, DateTimeOffset.UtcNow, DecidedBy: "reviewer"),
+            GetTypeInfo<ToolApprovalDecision>());
+
+        var checkpoints = new List<string>();
+
+        // Suspend 1: s1 ran, g2 pending
+        var s1 = await handler.ExecuteAsync(CreateRunContext("run-chain-1", inputJson, null, null, checkpoints));
+        Assert.That(s1.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+        Assert.That(counts["s1"], Is.EqualTo(1));
+        Assert.That(counts["g2"], Is.EqualTo(0));
+
+        // Suspend 2: g2 approved & ran, s3 ran, g4 pending
+        var s2 = await handler.ExecuteAsync(CreateRunContext("run-chain-1", inputJson, s1.CheckpointJson, approveJson, checkpoints));
+        Assert.That(s2.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+        Assert.That(counts["s1"], Is.EqualTo(1));
+        Assert.That(counts["g2"], Is.EqualTo(1));
+        Assert.That(counts["s3"], Is.EqualTo(1));
+        Assert.That(counts["g4"], Is.EqualTo(0));
+
+        // Final resume: g4 approved & ran, s5 ran, completes
+        var finalResult = await handler.ExecuteAsync(CreateRunContext("run-chain-1", inputJson, s2.CheckpointJson, approveJson, checkpoints));
+        Assert.Multiple(() =>
+        {
+            Assert.That(finalResult.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
+            Assert.That(counts["s1"], Is.EqualTo(1));
+            Assert.That(counts["g2"], Is.EqualTo(1));
+            Assert.That(counts["s3"], Is.EqualTo(1));
+            Assert.That(counts["g4"], Is.EqualTo(1));
+            Assert.That(counts["s5"], Is.EqualTo(1));
+        });
+    }
+
     private static ChatAgentRunHandler CreateHandler(IAgentSessionFactory factory, AgentDefinition definition)
         => new(
             "chat-durable-test",
@@ -387,6 +514,21 @@ public sealed class DurableMidTurnCheckpointingTests
             CancellationToken cancellationToken = default)
         {
             var status = string.Equals(request.ToolName, gatedToolName, StringComparison.OrdinalIgnoreCase)
+                ? ToolApprovalStatus.Pending
+                : ToolApprovalStatus.Approved;
+            return ValueTask.FromResult(new ToolApprovalDecision(status, DateTimeOffset.UtcNow));
+        }
+    }
+
+    private sealed class GateNamedToolsPolicy(params string[] gatedToolNames) : IToolApprovalPolicy
+    {
+        private readonly HashSet<string> _gated = new(gatedToolNames, StringComparer.OrdinalIgnoreCase);
+
+        public ValueTask<ToolApprovalDecision> DecideAsync(
+            ToolApprovalRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var status = _gated.Contains(request.ToolName)
                 ? ToolApprovalStatus.Pending
                 : ToolApprovalStatus.Approved;
             return ValueTask.FromResult(new ToolApprovalDecision(status, DateTimeOffset.UtcNow));
