@@ -78,26 +78,13 @@ public sealed class ChatAgentRunHandler : IAgentRunHandler
                     ?? throw new InvalidOperationException("The approval decision could not be deserialized.");
             }
 
-            if (checkpoint.TurnCheckpoint is not null)
+            if (checkpoint.TurnCheckpoint is null)
             {
-                messages = checkpoint.Messages;
-                resumeState = new TurnResumeState(checkpoint.TurnCheckpoint, decision);
+                throw new InvalidOperationException("The run checkpoint is missing a valid turn checkpoint.");
             }
-            else
-            {
-                if (decision is null || checkpoint.PendingToolApproval is null)
-                {
-                    throw new InvalidOperationException("A tool-approval decision is required to resume this chat run.");
-                }
 
-                var pending = checkpoint.PendingToolApproval;
-                var effectiveArgs = decision.ModifiedArgumentsJson ?? pending.Request.ArgumentsJson;
-                var resumeNotice = decision.Status == ToolApprovalStatus.Approved
-                    ? $"[Approval granted by {decision.DecidedBy ?? "reviewer"} for tool '{pending.Request.ToolName}' with arguments: {effectiveArgs}]"
-                    : $"[Approval rejected by {decision.DecidedBy ?? "reviewer"} for tool '{pending.Request.ToolName}'. Reason: {decision.Reason ?? "Not approved."}]";
-
-                messages = [.. checkpoint.Messages, AgentMessage.FromText("system", resumeNotice)];
-            }
+            messages = checkpoint.Messages;
+            resumeState = new TurnResumeState(checkpoint.TurnCheckpoint, decision);
         }
 
         var checkpointSink = new RunContextCheckpointSink(context, messages, _checkpointTypeInfo);

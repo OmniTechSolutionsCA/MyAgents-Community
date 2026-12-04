@@ -81,9 +81,17 @@ public sealed class AsyncHitlSuspendResumeTests
         var handler = CreateChatHandler(factory);
 
         var firstRequest = new ToolApprovalRequest("approval-a", "run-chain", "send_medical_advice", "{\"reply\":\"orig\"}", DateTimeOffset.UtcNow);
+        var firstPending = new PendingToolApproval("approval-a", firstRequest, ToolApprovalDecision.Pending());
+        var firstTurnCheckpoint = new AgentTurnCheckpoint(
+            Version: 1,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "Update my chart and reply")],
+            PendingApproval: firstPending,
+            PendingToolCallId: "call-a");
         var firstCheckpoint = new ChatAgentRunCheckpoint(
             [AgentMessage.FromText("user", "Update my chart and reply")],
-            new PendingToolApproval("approval-a", firstRequest, ToolApprovalDecision.Pending()));
+            firstPending,
+            firstTurnCheckpoint);
 
         var firstDecision = ToolApprovalDecision.ApproveWithEdits("{\"reply\":\"edited\"}", decidedBy: "dr-smith");
         var result = await handler.ExecuteAsync(CreateRunContext(
@@ -98,9 +106,8 @@ public sealed class AsyncHitlSuspendResumeTests
         {
             Assert.That(secondCheckpoint, Is.Not.Null);
             Assert.That(secondCheckpoint!.PendingToolApproval!.ApprovalId, Is.EqualTo("approval-b"));
-            Assert.That(secondCheckpoint.Messages, Has.Count.EqualTo(2));
+            Assert.That(secondCheckpoint.Messages, Has.Count.EqualTo(1));
             Assert.That(secondCheckpoint.Messages[0].Content, Is.EqualTo("Update my chart and reply"));
-            Assert.That(secondCheckpoint.Messages[1].Content, Does.Contain("Approval granted by dr-smith"));
         });
     }
 
@@ -176,10 +183,11 @@ public sealed class AsyncHitlSuspendResumeTests
     [Test]
     public async Task ChatAgentRunHandler_resumes_with_approved_edited_decision_and_completes()
     {
-        IReadOnlyList<AgentMessage>? resumedMessages = null;
-        var factory = new StubSessionFactory(messages =>
+        TurnResumeState? capturedResume = null;
+        var factory = new StubSessionFactory((_, ctx) =>
         {
-            resumedMessages = messages;
+            if (ctx is not null && ctx.Capabilities.TryGet<TurnResumeState>(out var resume))
+                capturedResume = resume;
             return new AgentTurnResult(
                 [AgentMessage.FromText("assistant", "Relayed doctor's approved reply.")],
                 new AgentTurnTelemetry(TimeSpan.Zero));
@@ -187,9 +195,17 @@ public sealed class AsyncHitlSuspendResumeTests
         var handler = CreateChatHandler(factory);
 
         var request = new ToolApprovalRequest("approval-2", "run-2", "send_medical_advice", "{\"reply\":\"orig\"}", DateTimeOffset.UtcNow);
+        var pending = new PendingToolApproval("approval-2", request, ToolApprovalDecision.Pending());
+        var turnCheckpoint = new AgentTurnCheckpoint(
+            Version: 1,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "What should I do?")],
+            PendingApproval: pending,
+            PendingToolCallId: "call-2");
         var checkpoint = new ChatAgentRunCheckpoint(
             [AgentMessage.FromText("user", "What should I do?")],
-            new PendingToolApproval("approval-2", request, ToolApprovalDecision.Pending()));
+            pending,
+            turnCheckpoint);
 
         var decision = ToolApprovalDecision.ApproveWithEdits("{\"reply\":\"edited\"}", decidedBy: "dr-smith");
         var context = CreateRunContext(
@@ -203,20 +219,21 @@ public sealed class AsyncHitlSuspendResumeTests
         Assert.Multiple(() =>
         {
             Assert.That(result.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
-            Assert.That(resumedMessages, Is.Not.Null);
-            Assert.That(resumedMessages!, Has.Count.EqualTo(2));
-            Assert.That(resumedMessages![1].Content, Does.Contain("Approval granted by dr-smith"));
-            Assert.That(resumedMessages![1].Content, Does.Contain("{\"reply\":\"edited\"}"));
+            Assert.That(capturedResume, Is.Not.Null);
+            Assert.That(capturedResume!.ApprovalDecision?.Status, Is.EqualTo(ToolApprovalStatus.Approved));
+            Assert.That(capturedResume.ApprovalDecision?.DecidedBy, Is.EqualTo("dr-smith"));
+            Assert.That(capturedResume.ApprovalDecision?.ModifiedArgumentsJson, Is.EqualTo("{\"reply\":\"edited\"}"));
         });
     }
 
     [Test]
     public async Task ChatAgentRunHandler_resumes_with_rejected_decision_and_notifies_session()
     {
-        IReadOnlyList<AgentMessage>? resumedMessages = null;
-        var factory = new StubSessionFactory(messages =>
+        TurnResumeState? capturedResume = null;
+        var factory = new StubSessionFactory((_, ctx) =>
         {
-            resumedMessages = messages;
+            if (ctx is not null && ctx.Capabilities.TryGet<TurnResumeState>(out var resume))
+                capturedResume = resume;
             return new AgentTurnResult(
                 [AgentMessage.FromText("assistant", "Please consult your doctor in person.")],
                 new AgentTurnTelemetry(TimeSpan.Zero));
@@ -224,9 +241,17 @@ public sealed class AsyncHitlSuspendResumeTests
         var handler = CreateChatHandler(factory);
 
         var request = new ToolApprovalRequest("approval-3", "run-3", "send_medical_advice", "{\"reply\":\"orig\"}", DateTimeOffset.UtcNow);
+        var pending = new PendingToolApproval("approval-3", request, ToolApprovalDecision.Pending());
+        var turnCheckpoint = new AgentTurnCheckpoint(
+            Version: 1,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "Can I stop taking this?")],
+            PendingApproval: pending,
+            PendingToolCallId: "call-3");
         var checkpoint = new ChatAgentRunCheckpoint(
             [AgentMessage.FromText("user", "Can I stop taking this?")],
-            new PendingToolApproval("approval-3", request, ToolApprovalDecision.Pending()));
+            pending,
+            turnCheckpoint);
 
         var decision = ToolApprovalDecision.Reject("dr-smith", "Needs in-person evaluation");
         var context = CreateRunContext(
@@ -240,8 +265,10 @@ public sealed class AsyncHitlSuspendResumeTests
         Assert.Multiple(() =>
         {
             Assert.That(result.Disposition, Is.EqualTo(AgentRunHandlerDisposition.Completed));
-            Assert.That(resumedMessages![1].Content, Does.Contain("Approval rejected by dr-smith"));
-            Assert.That(resumedMessages![1].Content, Does.Contain("Needs in-person evaluation"));
+            Assert.That(capturedResume, Is.Not.Null);
+            Assert.That(capturedResume!.ApprovalDecision?.Status, Is.EqualTo(ToolApprovalStatus.Rejected));
+            Assert.That(capturedResume.ApprovalDecision?.DecidedBy, Is.EqualTo("dr-smith"));
+            Assert.That(capturedResume.ApprovalDecision?.Reason, Is.EqualTo("Needs in-person evaluation"));
         });
     }
 
@@ -573,24 +600,33 @@ public sealed class AsyncHitlSuspendResumeTests
             => ValueTask.FromResult<IReadOnlyList<ToolApprovalAuditRecord>>([]);
     }
 
-    private sealed class StubSessionFactory(Func<IReadOnlyList<AgentMessage>, AgentTurnResult> onInvoke) : IAgentSessionFactory
+    private sealed class StubSessionFactory(Func<IReadOnlyList<AgentMessage>, AgentTurnContext?, AgentTurnResult> onInvoke) : IAgentSessionFactory
     {
+        public StubSessionFactory(Func<IReadOnlyList<AgentMessage>, AgentTurnResult> onInvoke)
+            : this((messages, _) => onInvoke(messages))
+        {
+        }
+
         public IAgentSession CreateSession(string sessionId, AgentDefinition definition)
             => new StubSession(sessionId, onInvoke);
 
-        private sealed class StubSession(string sessionId, Func<IReadOnlyList<AgentMessage>, AgentTurnResult> onInvoke) : IAgentSession
+        private sealed class StubSession(string sessionId, Func<IReadOnlyList<AgentMessage>, AgentTurnContext?, AgentTurnResult> onInvoke) : IAgentSession
         {
             public string SessionId => sessionId;
             public IReadOnlyList<IAgentCapability> Capabilities => [];
 
             public ValueTask<AgentTurnResult> InvokeAsync(IReadOnlyList<AgentMessage> messages, CancellationToken cancellationToken = default)
-                => ValueTask.FromResult(onInvoke(messages));
+                => ValueTask.FromResult(onInvoke(messages, null));
 
             public ValueTask<AgentTurnResult> InvokeAsync(
                 IReadOnlyList<AgentMessage> messages,
                 Action<AgentTurnContext>? configureContext,
                 CancellationToken cancellationToken = default)
-                => ValueTask.FromResult(onInvoke(messages));
+            {
+                var turnContext = new AgentTurnContext(sessionId, messages, new AgentTurnServices(new ServiceCollection().BuildServiceProvider()));
+                configureContext?.Invoke(turnContext);
+                return ValueTask.FromResult(onInvoke(messages, turnContext));
+            }
 
             public IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
                 IReadOnlyList<AgentMessage> messages,
