@@ -183,7 +183,13 @@ public sealed class ChatClientRuntime : IAgentRuntime
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            var history = BuildMessages(context.Messages);
+            var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
+            var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+
+            var history = resumeState is null
+                ? BuildMessages(context.Messages)
+                : BuildHistoryFromCheckpoint(resumeState.Checkpoint);
+            var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
             var toolCallCount = 0;
@@ -193,7 +199,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? promptTokens = null;
             long? completionTokens = null;
 
-            for (var round = 0; round <= options.MaxToolRoundTrips; round++)
+            if (resumeState?.Checkpoint.PendingApproval is not null)
+            {
+                var resumedCalls = await ResumePendingApprovalAsync(
+                    context,
+                    resumeState,
+                    history,
+                    failureCounts,
+                    checkpointSink,
+                    cancellationToken).ConfigureAwait(false);
+                toolCallCount += resumedCalls;
+                startRound++;
+            }
+
+            for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
             {
                 var updates = new List<ChatResponseUpdate>();
                 var currentRole = ChatRole.Assistant;
@@ -244,9 +263,30 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
                     continue;
 
-                var executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
-                    .ConfigureAwait(false);
+                int executed;
+                try
+                {
+                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
+                {
+                    var suspendCheckpoint = CreateCheckpoint(
+                        history,
+                        round,
+                        exception.Approval,
+                        exception.Approval.Request.CallId);
+                    await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
+                    throw;
+                }
+
                 toolCallCount += executed;
+
+                if (checkpointSink is not null)
+                {
+                    var roundCheckpoint = CreateCheckpoint(history, round + 1);
+                    await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             throw new InvalidOperationException("The chat client runtime did not complete the turn.");

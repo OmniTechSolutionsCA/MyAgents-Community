@@ -591,6 +591,7 @@ TYPE interface MyAgents.Core.IAgentRuntime
 TYPE interface MyAgents.Core.IAgentSession
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.IAgentCapability> Capabilities { get; }
   PROP string SessionId { get; }
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.AgentTurnResult> InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.AgentTurnResult> InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)

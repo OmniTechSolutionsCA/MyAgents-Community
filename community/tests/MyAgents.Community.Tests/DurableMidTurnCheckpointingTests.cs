@@ -470,6 +470,94 @@ public sealed class DurableMidTurnCheckpointingTests
         });
     }
 
+    [Test]
+    public async Task InvokeStreamingAsync_checkpoints_on_suspend_and_resumes_exact_approval_without_reexecuting_round_0()
+    {
+        var round0Calls = 0;
+        var gatedCalls = 0;
+
+        var chatClient = new ScriptedChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("sc-1", "safe_stream_step", new Dictionary<string, object?>())])),
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("sc-2", "gated_stream_step", new Dictionary<string, object?>())])),
+            messages =>
+            {
+                var ids = messages
+                    .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
+                    .Select(fr => fr.CallId)
+                    .ToArray();
+                Assert.That(ids, Is.EqualTo(new[] { "sc-1", "sc-2" }));
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Stream resumed and finished."));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolPolicy("gated_stream_step"));
+        services.AddMyAgentsChatRuntime();
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() => { round0Calls++; return "s0"; }, name: "safe_stream_step", description: "Safe step")
+            .AddFunction(() => { gatedCalls++; return "s1"; }, name: "gated_stream_step", description: "Gated step");
+
+        var definition = new AgentDefinition("stream-durable-agent", [tools]);
+        var sink = new CapturingCheckpointSink();
+
+        await using var session = sessionFactory.CreateSession("stream-session-1", definition);
+
+        // Attempt 1: streams until gated_stream_step suspends
+        Assert.ThrowsAsync<ToolApprovalRequiredException>(async () =>
+        {
+            await foreach (var _ in session.InvokeStreamingAsync(
+                [AgentMessage.FromText("user", "Run streaming steps")],
+                ctx => ctx.Capabilities.Set<ITurnCheckpointSink>(sink)))
+            {
+            }
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(round0Calls, Is.EqualTo(1));
+            Assert.That(gatedCalls, Is.EqualTo(0));
+            Assert.That(sink.LastCheckpoint?.PendingToolCallId, Is.EqualTo("sc-2"));
+        });
+
+        // Attempt 2: resume streaming with approval decision
+        var decision = new ToolApprovalDecision(ToolApprovalStatus.Approved, DateTimeOffset.UtcNow, DecidedBy: "reviewer");
+        var chunks = new List<string>();
+        await foreach (var chunk in session.InvokeStreamingAsync(
+            [AgentMessage.FromText("user", "Run streaming steps")],
+            ctx =>
+            {
+                ctx.Capabilities.Set<ITurnCheckpointSink>(sink);
+                ctx.Capabilities.Set(new TurnResumeState(sink.LastCheckpoint!, decision));
+            }))
+        {
+            chunks.AddRange(chunk.Output.Select(m => m.Content));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(round0Calls, Is.EqualTo(1), "Round 0 tool must not re-run on streaming resume.");
+            Assert.That(gatedCalls, Is.EqualTo(1));
+            Assert.That(string.Concat(chunks), Is.EqualTo("Stream resumed and finished."));
+        });
+    }
+
+    private sealed class CapturingCheckpointSink : ITurnCheckpointSink
+    {
+        public AgentTurnCheckpoint? LastCheckpoint { get; private set; }
+
+        public ValueTask SaveAsync(AgentTurnCheckpoint checkpoint, CancellationToken cancellationToken = default)
+        {
+            LastCheckpoint = checkpoint;
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private static ChatAgentRunHandler CreateHandler(IAgentSessionFactory factory, AgentDefinition definition)
         => new(
             "chat-durable-test",
@@ -549,11 +637,17 @@ public sealed class DurableMidTurnCheckpointingTests
             return Task.FromResult(handlers[_index++](messages));
         }
 
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var response = await GetResponseAsync(messages, options, cancellationToken);
+            foreach (var message in response.Messages)
+            {
+                yield return new ChatResponseUpdate(message.Role, message.Contents);
+            }
+        }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 
