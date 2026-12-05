@@ -35,7 +35,15 @@ public interface IAgentRunBackend
         TimeSpan leaseDuration,
         AgentRunClaimFilter? filter,
         CancellationToken cancellationToken = default)
-        => ClaimAsync(workerId, leaseDuration, cancellationToken);
+    {
+        if (filter?.ScopeKey is not null)
+        {
+            throw new NotSupportedException(
+                $"Backend '{GetType().Name}' does not support scope-filtered claiming required for ScopeKey '{filter.ScopeKey}'.");
+        }
+
+        return ClaimAsync(workerId, leaseDuration, cancellationToken);
+    }
 
     /// <summary>Renews a current lease or reports that it expired, was replaced, or was cancelled.</summary>
     ValueTask<AgentRunLeaseRenewal> RenewLeaseAsync(
