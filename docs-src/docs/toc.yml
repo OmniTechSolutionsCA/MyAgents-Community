@@ -38,6 +38,8 @@
       href: execution/durable-runs.md
     - name: Mid-Turn Checkpointing (RFC 0002)
       href: execution/mid-turn-checkpointing.md
+    - name: Durable Scheduling (RFC 0003)
+      href: execution/durable-scheduling.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores

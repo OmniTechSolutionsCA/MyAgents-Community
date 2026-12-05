@@ -15,6 +15,16 @@ TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<bool> WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, string pendingInputDescription, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<int> CancelBatchAsync(string batchId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<int> ExpireWaitingRunsAsync(System.Nullable<System.DateTimeOffset> now, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore
+  CTOR SqliteAgentScheduleStore(string databasePath, System.TimeProvider timeProvider)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> GetAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> UpsertAsync(MyAgents.Core.Execution.AgentScheduleDefinition definition, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListDueAsync(System.DateTimeOffset nowUtc, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> PauseAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> RemoveAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> ResumeAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryAdvanceAsync(string scheduleId, System.DateTimeOffset expectedNextRunAtUtc, System.DateTimeOffset newNextRunAtUtc, System.DateTimeOffset lastTriggeredAtUtc, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory
   CTOR SqliteSessionApprovalMemory(string connectionString)
   METHOD System.Threading.Tasks.ValueTask ClearSessionAsync(string sessionId, System.Threading.CancellationToken cancellationToken)

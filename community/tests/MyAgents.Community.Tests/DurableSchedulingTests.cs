@@ -1,0 +1,176 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using MyAgents.Core.Execution;
+using MyAgents.Runtime.Workers;
+using MyAgents.Runtime.Workers.Sqlite;
+using NUnit.Framework;
+
+namespace MyAgents.Community.Tests;
+
+[TestFixture]
+public sealed class DurableSchedulingTests
+{
+    private string _tempDir = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), $"myagents-sched-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            try { Directory.Delete(_tempDir, recursive: true); } catch { /* best-effort cleanup */ }
+        }
+    }
+
+    [Test]
+    public void CronSchedule_evaluates_standard_5_field_utc_expressions_and_rejects_invalid()
+    {
+        var every15 = CronSchedule.Parse("*/15 * * * *");
+        var start = new DateTimeOffset(2026, 6, 1, 10, 7, 30, TimeSpan.Zero);
+        Assert.That(every15.GetNextOccurrenceUtc(start),
+            Is.EqualTo(new DateTimeOffset(2026, 6, 1, 10, 15, 0, TimeSpan.Zero)));
+
+        var leapDay = CronSchedule.Parse("0 0 29 2 *");
+        var afterLeap = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.That(leapDay.GetNextOccurrenceUtc(afterLeap),
+            Is.EqualTo(new DateTimeOffset(2028, 2, 29, 0, 0, 0, TimeSpan.Zero)));
+
+        Assert.That(CronSchedule.TryParse("invalid cron", out _), Is.False);
+        Assert.That(CronSchedule.TryParse("60 * * * *", out _), Is.False);
+    }
+
+    [Test]
+    public async Task SqliteAgentScheduleStore_supports_upsert_pause_resume_and_remove()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "lifecycle.db");
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        var def = new AgentScheduleDefinition(
+            ScheduleId: "hourly-report",
+            CronExpression: "0 * * * *",
+            HandlerId: "report-handler",
+            InputJson: """{"type":"hourly"}""",
+            ScopeKey: "tenant-a");
+
+        var created = await store.UpsertAsync(def);
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.Status, Is.EqualTo(AgentScheduleStatus.Active));
+            Assert.That(created.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 11, 0, 0, TimeSpan.Zero)));
+        });
+
+        Assert.That(await store.PauseAsync("hourly-report"), Is.True);
+        clock.Advance(TimeSpan.FromHours(2)); // 12:00 UTC
+        var dueWhilePaused = await store.ListDueAsync(clock.GetUtcNow());
+        Assert.That(dueWhilePaused, Is.Empty);
+
+        Assert.That(await store.ResumeAsync("hourly-report"), Is.True);
+        var resumed = await store.GetAsync("hourly-report");
+        Assert.Multiple(() =>
+        {
+            Assert.That(resumed?.Status, Is.EqualTo(AgentScheduleStatus.Active));
+            Assert.That(resumed?.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 13, 0, 0, TimeSpan.Zero)));
+        });
+
+        Assert.That(await store.RemoveAsync("hourly-report"), Is.True);
+        Assert.That(await store.GetAsync("hourly-report"), Is.Null);
+    }
+
+    [Test]
+    public async Task Two_concurrent_scheduler_instances_submit_at_most_one_run_per_occurrence()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "concurrent.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "sync-job",
+            CronExpression: "*/15 * * * *",
+            HandlerId: "sync-handler",
+            InputJson: "{}",
+            ScopeKey: "global"));
+
+        var options = Options.Create(new AgentRunSchedulerOptions());
+        var schedulerA = new AgentRunSchedulerService(store, backend, options, NullLogger<AgentRunSchedulerService>.Instance, clock);
+        var schedulerB = new AgentRunSchedulerService(store, backend, options, NullLogger<AgentRunSchedulerService>.Instance, clock);
+
+        // Advance to 10:15 UTC (first occurrence is due)
+        clock.Advance(TimeSpan.FromMinutes(15));
+
+        await Task.WhenAll(
+            schedulerA.TickAsync(CancellationToken.None).AsTask(),
+            schedulerB.TickAsync(CancellationToken.None).AsTask());
+
+        var firstLease = await backend.ClaimAsync("worker-1", TimeSpan.FromMinutes(1));
+        var secondLease = await backend.ClaimAsync("worker-2", TimeSpan.FromMinutes(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstLease, Is.Not.Null, "Exactly one durable run should have been submitted.");
+            Assert.That(firstLease!.Request.HandlerId, Is.EqualTo("sync-handler"));
+            Assert.That(firstLease.Request.IdempotencyKey, Is.EqualTo("schedule:sync-job:20260601T1015Z"));
+            Assert.That(secondLease, Is.Null, "No duplicate run may be submitted by the second scheduler.");
+        });
+    }
+
+    [TestCase(MissedOccurrencePolicy.Skip, 0)]
+    [TestCase(MissedOccurrencePolicy.CatchUpOne, 1)]
+    [TestCase(MissedOccurrencePolicy.CatchUpAll, 3)]
+    public async Task Missed_occurrence_policy_behaves_deterministically_after_restart(
+        MissedOccurrencePolicy policy,
+        int expectedSubmittedRuns)
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, $"missed-{policy}.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: $"job-{policy}",
+            CronExpression: "0 * * * *",
+            HandlerId: "missed-handler",
+            InputJson: "{}",
+            MissedPolicy: policy));
+
+        // Simulate 3 hours 10 minutes of downtime (missed 11:00, 12:00, 13:00; now is 13:10 UTC)
+        clock.Advance(TimeSpan.FromHours(3) + TimeSpan.FromMinutes(10));
+
+        // Fresh scheduler instance simulating process restart
+        var restartedScheduler = new AgentRunSchedulerService(
+            new SqliteAgentScheduleStore(dbPath, clock),
+            new SqliteAgentRunBackend(dbPath, clock),
+            Options.Create(new AgentRunSchedulerOptions { GraceWindow = TimeSpan.FromMinutes(1) }),
+            NullLogger<AgentRunSchedulerService>.Instance,
+            clock);
+
+        await restartedScheduler.TickAsync(CancellationToken.None);
+
+        var claimed = new List<AgentRunLease>();
+        while (await backend.ClaimAsync("worker-1", TimeSpan.FromMinutes(1)) is { } lease)
+        {
+            claimed.Add(lease);
+        }
+
+        var updated = await store.GetAsync($"job-{policy}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(claimed, Has.Count.EqualTo(expectedSubmittedRuns));
+            Assert.That(updated?.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 14, 0, 0, TimeSpan.Zero)));
+        });
+    }
+
+    private sealed class ManualTimeProvider(DateTimeOffset initialUtc) : TimeProvider
+    {
+        private DateTimeOffset _utcNow = initialUtc;
+        public override DateTimeOffset GetUtcNow() => _utcNow;
+        public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
+    }
+}

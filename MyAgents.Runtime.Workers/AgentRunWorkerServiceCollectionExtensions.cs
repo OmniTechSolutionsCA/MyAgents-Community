@@ -40,4 +40,23 @@ public static class AgentRunWorkerServiceCollectionExtensions
         services.AddHostedService<AgentRunWorkerService>();
         return services;
     }
+
+    /// <summary>
+    /// Registers <see cref="AgentRunSchedulerService"/> to evaluate due schedules from
+    /// <see cref="MyAgents.Core.Execution.IAgentScheduleStore"/> and submit durable runs to
+    /// <see cref="MyAgents.Core.Execution.IAgentRunBackend"/>.
+    /// </summary>
+    public static IServiceCollection AddMyAgentsRunScheduler(
+        this IServiceCollection services,
+        Action<AgentRunSchedulerOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var options = services.AddOptions<AgentRunSchedulerOptions>();
+        if (configure is not null)
+            options.Configure(configure);
+
+        services.AddHostedService<AgentRunSchedulerService>();
+        return services;
+    }
 }

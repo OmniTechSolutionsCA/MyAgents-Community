@@ -40,6 +40,16 @@ TYPE class MyAgents.Runtime.Workers.AgentRunBatchSummary
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& BatchId, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>& Runs, int& SucceededCount, int& FailedCount, int& CancelledCount, int& DeadlineExceededCount, int& PendingCount, System.Collections.Generic.IReadOnlyList<MyAgents.Runtime.Workers.AgentRunTraceSummary>& TraceSummaries)
+TYPE class MyAgents.Runtime.Workers.AgentRunSchedulerOptions
+  CTOR AgentRunSchedulerOptions()
+  PROP System.TimeSpan GraceWindow { get; set; }
+  PROP int MaxCatchUpOccurrences { get; set; }
+  PROP System.TimeSpan PollInterval { get; set; }
+  METHOD void Validate()
+TYPE class MyAgents.Runtime.Workers.AgentRunSchedulerService
+  CTOR AgentRunSchedulerService(MyAgents.Core.Execution.IAgentScheduleStore scheduleStore, MyAgents.Core.Execution.IAgentRunBackend runBackend, Microsoft.Extensions.Options.IOptions<MyAgents.Runtime.Workers.AgentRunSchedulerOptions> options, Microsoft.Extensions.Logging.ILogger<MyAgents.Runtime.Workers.AgentRunSchedulerService> logger, System.TimeProvider timeProvider)
+  METHOD System.Threading.Tasks.ValueTask<int> TickAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD string CreateOccurrenceIdempotencyKey(string scheduleId, System.DateTimeOffset occurrenceUtc)
 TYPE class MyAgents.Runtime.Workers.AgentRunTraceSummary
   CTOR AgentRunTraceSummary(string RunId, int RecordCount, System.Collections.Generic.IReadOnlyDictionary<MyAgents.Core.RunEventKind, int> EventCounts)
   PROP System.Collections.Generic.IReadOnlyDictionary<MyAgents.Core.RunEventKind, int> EventCounts { get; set; }
@@ -61,6 +71,7 @@ TYPE class MyAgents.Runtime.Workers.AgentRunWorkerOptions
   PROP System.TimeSpan MaximumRetryDelay { get; set; }
   PROP string WorkerId { get; set; }
 TYPE class MyAgents.Runtime.Workers.AgentRunWorkerServiceCollectionExtensions
+  METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddMyAgentsRunScheduler(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<MyAgents.Runtime.Workers.AgentRunSchedulerOptions> configure)
   METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddMyAgentsRunWorker(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<MyAgents.Runtime.Workers.AgentRunWorkerOptions> configure)
 TYPE class MyAgents.Runtime.Workers.ChatAgentRunCheckpoint
   CTOR ChatAgentRunCheckpoint(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> Messages, MyAgents.Core.PendingToolApproval PendingToolApproval, MyAgents.Core.Execution.AgentTurnCheckpoint TurnCheckpoint)
