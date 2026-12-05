@@ -86,6 +86,28 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (_options.MaxOutstandingRunsPerScope is { } outstandingLimit && request.ScopeKey is not null)
+        {
+            if (request.IdempotencyKey is not null)
+            {
+                await using var dedupCheck = _dataSource.CreateCommand(
+                    "SELECT run_id FROM agent_runs WHERE idempotency_key = $1 LIMIT 1;");
+                dedupCheck.Parameters.AddWithValue(request.IdempotencyKey);
+                if (await dedupCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string dedupId)
+                    return new AgentRunSubmission(dedupId, false);
+            }
+
+            await using var countCmd = _dataSource.CreateCommand("""
+                SELECT COUNT(*)
+                FROM agent_runs
+                WHERE scope_key = $1 AND status IN (0, 1, 3, 4);
+                """);
+            countCmd.Parameters.AddWithValue(request.ScopeKey);
+            var outstanding = await countCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is long count ? count : 0;
+            if (outstanding >= outstandingLimit)
+                throw new AgentRunAdmissionRejectedException(request.ScopeKey, outstandingLimit);
+        }
+
         var now = _timeProvider.GetUtcNow();
         var runId = Guid.NewGuid().ToString("N");
         var record = new AgentRunRecord(
