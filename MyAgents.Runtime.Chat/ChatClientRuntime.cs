@@ -89,6 +89,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+            var budget = ResolveExecutionBudget(context);
+            budget?.Validate();
+
+            using var budgetCts = budget?.MaxDuration is { } maxDuration
+                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                : null;
+            if (budgetCts is not null && budget?.MaxDuration is { } timeout)
+                budgetCts.CancelAfter(timeout);
+            var effectiveCt = budgetCts?.Token ?? cancellationToken;
+
+            using var turnActivity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.turn");
+            turnActivity?.SetTag("agent.session_id", context.SessionId);
+            if (!string.IsNullOrWhiteSpace(modelId))
+                turnActivity?.SetTag("agent.model", modelId);
 
             var history = resumeState is null
                 ? BuildMessages(context.Messages)
@@ -102,79 +116,114 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
             long? promptTokens = null;
             long? completionTokens = null;
+            var turnSucceeded = false;
 
-            if (resumeState?.Checkpoint.PendingApproval is not null)
+            try
             {
-                var resumedCalls = await ResumePendingApprovalAsync(
-                    context,
-                    resumeState,
-                    history,
-                    failureCounts,
-                    checkpointSink,
-                    cancellationToken).ConfigureAwait(false);
-                toolCallCount += resumedCalls;
-                startRound++;
-            }
-
-            for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
-            {
-                var response = await chatClient.GetResponseAsync(history, requestOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
-                completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
-
-                var message = response.Messages.LastOrDefault()
-                    ?? throw new InvalidOperationException("The configured chat client returned no response message.");
-                history.Add(message);
-
-                var functionCalls = ExtractFunctionCalls(message);
-                if (functionCalls.Length == 0)
+                if (resumeState?.Checkpoint.PendingApproval is not null)
                 {
-                    var output = ToAgentMessage(message);
-                    return new AgentTurnResult(
-                        [output],
-                        new AgentTurnTelemetry(
-                            Stopwatch.GetElapsedTime(started),
-                            toolCallCount,
-                            ToTelemetryTokenCount(promptTokens),
-                            ToTelemetryTokenCount(completionTokens),
-                            modelId));
-                }
-
-                if (round == options.MaxToolRoundTrips)
-                    throw new InvalidOperationException(
-                        $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
-
-                if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
-                    continue;
-
-                int executed;
-                try
-                {
-                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
-                {
-                    var suspendCheckpoint = CreateCheckpoint(
+                    var resumedCalls = await ResumePendingApprovalAsync(
+                        context,
+                        resumeState,
                         history,
-                        round,
-                        exception.Approval,
-                        exception.Approval.Request.CallId);
-                    await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
-                    throw;
+                        failureCounts,
+                        checkpointSink,
+                        effectiveCt).ConfigureAwait(false);
+                    toolCallCount += resumedCalls;
+                    startRound++;
                 }
 
-                toolCallCount += executed;
-
-                if (checkpointSink is not null)
+                for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
                 {
-                    var roundCheckpoint = CreateCheckpoint(history, round + 1);
-                    await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
-                }
-            }
+                    CheckDurationBudget(budget, started);
 
-            throw new InvalidOperationException("The chat client runtime did not complete the turn.");
+                    ChatResponse response;
+                    try
+                    {
+                        response = await chatClient.GetResponseAsync(history, requestOptions, effectiveCt)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
+                    {
+                        ThrowBudgetExceeded(
+                            ExecutionBudgetKind.Duration,
+                            budget!.MaxDuration!.Value.TotalMilliseconds,
+                            Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                        throw;
+                    }
+
+                    promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
+                    completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
+                    CheckTokenBudget(budget, promptTokens, completionTokens);
+
+                    var message = response.Messages.LastOrDefault()
+                        ?? throw new InvalidOperationException("The configured chat client returned no response message.");
+                    history.Add(message);
+
+                    var functionCalls = ExtractFunctionCalls(message);
+                    if (functionCalls.Length == 0)
+                    {
+                        var output = ToAgentMessage(message);
+                        turnSucceeded = true;
+                        return new AgentTurnResult(
+                            [output],
+                            new AgentTurnTelemetry(
+                                Stopwatch.GetElapsedTime(started),
+                                toolCallCount,
+                                ToTelemetryTokenCount(promptTokens),
+                                ToTelemetryTokenCount(completionTokens),
+                                modelId));
+                    }
+
+                    if (round == options.MaxToolRoundTrips)
+                        throw new InvalidOperationException(
+                            $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
+
+                    if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
+                        continue;
+
+                    CheckToolCallBudget(budget, toolCallCount, functionCalls.Length);
+
+                    int executed;
+                    try
+                    {
+                        executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, effectiveCt)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
+                    {
+                        ThrowBudgetExceeded(
+                            ExecutionBudgetKind.Duration,
+                            budget!.MaxDuration!.Value.TotalMilliseconds,
+                            Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                        throw;
+                    }
+                    catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
+                    {
+                        var suspendCheckpoint = CreateCheckpoint(
+                            history,
+                            round,
+                            exception.Approval,
+                            exception.Approval.Request.CallId);
+                        await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
+                        throw;
+                    }
+
+                    toolCallCount += executed;
+
+                    if (checkpointSink is not null)
+                    {
+                        var roundCheckpoint = CreateCheckpoint(history, round + 1);
+                        await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                throw new InvalidOperationException("The chat client runtime did not complete the turn.");
+            }
+            finally
+            {
+                RecordTurnTelemetry(started, promptTokens, completionTokens, turnSucceeded, modelId);
+            }
         }
 
         public async IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
@@ -1058,6 +1107,68 @@ public sealed class ChatClientRuntime : IAgentRuntime
             if (role == ChatRole.System) return "system";
             if (role == ChatRole.Tool) return "tool";
             return role.Value.ToLowerInvariant();
+        }
+
+        private ExecutionBudget? ResolveExecutionBudget(AgentTurnContext context)
+            => context.Capabilities.TryGet<ExecutionBudget>(out var perTurn)
+                ? perTurn
+                : options.DefaultExecutionBudget;
+
+        private static void CheckDurationBudget(ExecutionBudget? budget, long startedTimestamp)
+        {
+            if (budget?.MaxDuration is { } maxDuration)
+            {
+                var elapsed = Stopwatch.GetElapsedTime(startedTimestamp);
+                if (elapsed > maxDuration)
+                {
+                    ThrowBudgetExceeded(ExecutionBudgetKind.Duration, maxDuration.TotalMilliseconds, elapsed.TotalMilliseconds);
+                }
+            }
+        }
+
+        private static void CheckTokenBudget(ExecutionBudget? budget, long? promptTokens, long? completionTokens)
+        {
+            if (budget?.MaxTotalTokens is { } maxTokens)
+            {
+                var total = (promptTokens ?? 0) + (completionTokens ?? 0);
+                if (total > maxTokens)
+                {
+                    ThrowBudgetExceeded(ExecutionBudgetKind.Tokens, maxTokens, total);
+                }
+            }
+        }
+
+        private static void CheckToolCallBudget(ExecutionBudget? budget, int currentToolCalls, int upcomingCalls)
+        {
+            if (budget?.MaxToolCalls is { } maxCalls && currentToolCalls + upcomingCalls > maxCalls)
+            {
+                ThrowBudgetExceeded(ExecutionBudgetKind.ToolCalls, maxCalls, currentToolCalls + upcomingCalls);
+            }
+        }
+
+        private static void ThrowBudgetExceeded(ExecutionBudgetKind kind, double limit, double observed)
+        {
+            MyAgentsTelemetry.TurnBudgetExceeded.Add(1,
+                new KeyValuePair<string, object?>("agent.budget.kind", kind.ToString().ToLowerInvariant()));
+            throw new ExecutionBudgetExceededException(kind, limit, observed);
+        }
+
+        private static void RecordTurnTelemetry(
+            long startedTimestamp,
+            long? promptTokens,
+            long? completionTokens,
+            bool succeeded,
+            string? modelId)
+        {
+            var tag = new KeyValuePair<string, object?>("agent.model", modelId ?? "default");
+            MyAgentsTelemetry.TurnCalls.Add(1, tag);
+            if (!succeeded)
+                MyAgentsTelemetry.TurnErrors.Add(1, tag);
+            MyAgentsTelemetry.TurnDuration.Record(Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, tag);
+            if (promptTokens is > 0)
+                MyAgentsTelemetry.TurnPromptTokens.Add(promptTokens.Value, tag);
+            if (completionTokens is > 0)
+                MyAgentsTelemetry.TurnCompletionTokens.Add(completionTokens.Value, tag);
         }
 
         private static long? AddTokenCounts(long? current, long? next)

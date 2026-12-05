@@ -1,4 +1,5 @@
 using MyAgents.Core;
+using MyAgents.Core.Execution;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Runtime.Chat;
@@ -70,4 +71,10 @@ public sealed class ChatClientRuntimeOptions
     /// agent declares one. <see langword="null"/> leaves the provider default (auto) in place.
     /// </summary>
     public AgentToolChoice? DefaultToolChoice { get; set; }
+
+    /// <summary>
+    /// Optional runtime-wide default <see cref="ExecutionBudget"/> bounding tokens, tool calls,
+    /// and wall-clock duration per turn. Can be overridden per turn via <see cref="AgentTurnContext.Capabilities"/>.
+    /// </summary>
+    public ExecutionBudget? DefaultExecutionBudget { get; set; }
 }
