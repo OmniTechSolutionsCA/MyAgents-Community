@@ -615,6 +615,33 @@ TYPE enum MyAgents.Core.Execution.MissedOccurrencePolicy
   FIELD MyAgents.Core.Execution.MissedOccurrencePolicy CatchUpAll
   FIELD MyAgents.Core.Execution.MissedOccurrencePolicy CatchUpOne
   FIELD MyAgents.Core.Execution.MissedOccurrencePolicy Skip
+TYPE class MyAgents.Core.Execution.TenantScopedRunBackend
+  CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
+  CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, string tenantId)
+  PROP string TenantId { get; }
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunRecord> GetAsync(string runId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> SubmitAsync(MyAgents.Core.Execution.AgentRunRequest request, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> CancelAsync(string runId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> CompleteAsync(MyAgents.Core.Execution.AgentRunLease lease, string outputJson, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> FailAsync(MyAgents.Core.Execution.AgentRunLease lease, MyAgents.Core.Execution.AgentRunFailure failure, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> ResumeAsync(string runId, string resumeInputJson, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> RetryAsync(MyAgents.Core.Execution.AgentRunLease lease, MyAgents.Core.Execution.AgentRunFailure failure, System.TimeSpan retryDelay, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, string pendingInputDescription, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Core.Execution.TenantScopedScheduleStore
+  CTOR TenantScopedScheduleStore(MyAgents.Core.Execution.IAgentScheduleStore inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
+  CTOR TenantScopedScheduleStore(MyAgents.Core.Execution.IAgentScheduleStore inner, string tenantId)
+  PROP string TenantId { get; }
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> GetAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> UpsertAsync(MyAgents.Core.Execution.AgentScheduleDefinition definition, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListDueAsync(System.DateTimeOffset nowUtc, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> PauseAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> RemoveAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> ResumeAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryAdvanceAsync(string scheduleId, System.DateTimeOffset expectedNextRunAtUtc, System.DateTimeOffset newNextRunAtUtc, System.DateTimeOffset lastTriggeredAtUtc, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Execution.TokenBucketModelRateLimiter
   CTOR TokenBucketModelRateLimiter(int maxConcurrentPerModel, int requestsPerMinute)
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
@@ -795,6 +822,15 @@ TYPE class MyAgents.Core.Memory.MemoryStoreChangedEvent
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(MyAgents.Core.Memory.MemoryStoreChangeKind& Kind, string& Namespace, string& Key, MyAgents.Core.Memory.MemoryEntry& Entry)
+TYPE class MyAgents.Core.Memory.TenantScopedMemoryStore
+  CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
+  CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, string tenantId)
+  PROP string TenantId { get; }
+  METHOD System.Threading.Tasks.ValueTask ClearAsync(string ns, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask DeleteAsync(string ns, string key, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SetAsync(MyAgents.Core.Memory.MemoryEntry entry, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Memory.MemoryEntry> GetAsync(string ns, string key, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Memory.MemoryEntry>> SearchAsync(string ns, string query, int maxResults, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Messaging.ChannelEnvelope
   CTOR ChannelEnvelope(MyAgents.Core.AgentMessage Message, string SenderAgentName, string TargetAgentName, System.Nullable<System.DateTimeOffset> PublishedAt)
   PROP MyAgents.Core.AgentMessage Message { get; set; }
@@ -950,6 +986,14 @@ TYPE class MyAgents.Core.RunTraceRecord
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& RunId, string& SessionId, MyAgents.Core.RunEventKind& EventKind, System.DateTimeOffset& RecordedAt, string& WorkflowId, string& NodeName, string& ToolName, string& CorrelationId, string& PayloadJson, string& RelatedId)
+TYPE class MyAgents.Core.Security.AgentTenantContext
+  CTOR AgentTenantContext(string tenantId)
+  PROP string TenantId { get; }
+  METHOD MyAgents.Core.Security.AgentTenantContext <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Security.AgentTenantContext other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
 TYPE enum MyAgents.Core.Security.CanaryDisposition
   FIELD MyAgents.Core.Security.CanaryDisposition Abort
   FIELD MyAgents.Core.Security.CanaryDisposition Allow

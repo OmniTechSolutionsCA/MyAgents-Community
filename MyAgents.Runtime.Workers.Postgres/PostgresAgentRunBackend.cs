@@ -15,30 +15,37 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
     private readonly bool _ownsDataSource;
     private readonly TimeProvider _timeProvider;
     private readonly JsonTypeInfo<AgentRunRecord> _recordTypeInfo;
+    private readonly AgentRunBackendOptions _options;
 
     /// <summary>Creates a PostgreSQL run backend from a connection string.</summary>
     public PostgresAgentRunBackend(
         string connectionString,
         JsonTypeInfo<AgentRunRecord> recordTypeInfo,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        AgentRunBackendOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         _dataSource = NpgsqlDataSource.Create(connectionString);
         _ownsDataSource = true;
         _recordTypeInfo = recordTypeInfo ?? throw new ArgumentNullException(nameof(recordTypeInfo));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _options = options ?? new AgentRunBackendOptions();
+        _options.Validate();
     }
 
     /// <summary>Creates a PostgreSQL run backend from an existing <see cref="NpgsqlDataSource"/>.</summary>
     public PostgresAgentRunBackend(
         NpgsqlDataSource dataSource,
         JsonTypeInfo<AgentRunRecord> recordTypeInfo,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        AgentRunBackendOptions? options = null)
     {
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
         _ownsDataSource = false;
         _recordTypeInfo = recordTypeInfo ?? throw new ArgumentNullException(nameof(recordTypeInfo));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _options = options ?? new AgentRunBackendOptions();
+        _options.Validate();
     }
 
     /// <summary>Ensures the <c>agent_runs</c> table and partial indexes exist.</summary>
@@ -227,15 +234,24 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
         await using var selectCmd = conn.CreateCommand();
         selectCmd.Transaction = tx;
         selectCmd.CommandText = """
-            SELECT run_id, fencing_token, record_json::text
-            FROM agent_runs
-            WHERE (status = 0 AND (next_attempt_at IS NULL OR next_attempt_at <= $1))
-               OR (status = 1 AND lease_expires_at <= $1)
-            ORDER BY created_at ASC
-            FOR UPDATE SKIP LOCKED
+            WITH active_leases AS (
+                SELECT scope_key, COUNT(*) AS cnt
+                FROM agent_runs
+                WHERE status = 1 AND lease_expires_at > $1 AND scope_key IS NOT NULL
+                GROUP BY scope_key
+            )
+            SELECT r.run_id, r.fencing_token, r.record_json::text
+            FROM agent_runs r
+            LEFT JOIN active_leases a ON r.scope_key = a.scope_key
+            WHERE ((r.status = 0 AND (r.next_attempt_at IS NULL OR r.next_attempt_at <= $1))
+                OR (r.status = 1 AND r.lease_expires_at <= $1))
+              AND ($2::int IS NULL OR r.scope_key IS NULL OR COALESCE(a.cnt, 0) < $2::int)
+            ORDER BY COALESCE(a.cnt, 0) ASC, r.created_at ASC
+            FOR UPDATE OF r SKIP LOCKED
             LIMIT 1;
             """;
         selectCmd.Parameters.AddWithValue(now);
+        selectCmd.Parameters.AddWithValue((object?)_options.MaxLeasedRunsPerScope ?? DBNull.Value);
 
         string? runId = null;
         long fencingToken = 0;
