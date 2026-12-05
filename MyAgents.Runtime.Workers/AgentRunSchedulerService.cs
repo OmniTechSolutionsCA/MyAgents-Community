@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MyAgents.Core;
 using MyAgents.Core.Execution;
 
 namespace MyAgents.Runtime.Workers;
@@ -43,6 +44,7 @@ public sealed class AgentRunSchedulerService : BackgroundService
     /// </summary>
     public async ValueTask<int> TickAsync(CancellationToken cancellationToken = default)
     {
+        MyAgentsTelemetry.ScheduleTicks.Add(1);
         var nowUtc = _timeProvider.GetUtcNow();
         var dueSchedules = await _scheduleStore.ListDueAsync(nowUtc, cancellationToken).ConfigureAwait(false);
         var submittedCount = 0;
@@ -150,9 +152,15 @@ public sealed class AgentRunSchedulerService : BackgroundService
                 MaxAttempts: def.MaxAttempts);
 
             var submission = await _runBackend.SubmitAsync(request, cancellationToken).ConfigureAwait(false);
+            var scheduleTag = new KeyValuePair<string, object?>("agent.schedule_id", def.ScheduleId);
             if (!submission.WasDeduplicated)
             {
                 submittedCount++;
+                MyAgentsTelemetry.ScheduleRunsSubmitted.Add(1, scheduleTag);
+            }
+            else
+            {
+                MyAgentsTelemetry.ScheduleRunsDeduplicated.Add(1, scheduleTag);
             }
 
             lastTriggered = occurrenceUtc;

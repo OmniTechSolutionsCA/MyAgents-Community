@@ -58,4 +58,94 @@ public static class MyAgentsTelemetry
         "agent.tool.duration_ms",
         "ms",
         "Duration of tool invocations.");
+
+    /// <summary>Number of conversational turns executed.</summary>
+    public static readonly Counter<long> TurnCalls = Meter.CreateCounter<long>(
+        "agent.turn.calls",
+        "{turns}",
+        "Number of conversational turns executed.");
+
+    /// <summary>Number of conversational turns that failed with an exception.</summary>
+    public static readonly Counter<long> TurnErrors = Meter.CreateCounter<long>(
+        "agent.turn.errors",
+        "{errors}",
+        "Number of conversational turn failures.");
+
+    /// <summary>Duration of conversational turns in milliseconds.</summary>
+    public static readonly Histogram<double> TurnDuration = Meter.CreateHistogram<double>(
+        "agent.turn.duration_ms",
+        "ms",
+        "Duration of conversational turns.");
+
+    /// <summary>Cumulative prompt tokens consumed by turns.</summary>
+    public static readonly Counter<long> TurnPromptTokens = Meter.CreateCounter<long>(
+        "agent.turn.tokens.prompt",
+        "{tokens}",
+        "Prompt tokens consumed by conversational turns.");
+
+    /// <summary>Cumulative completion tokens produced by turns.</summary>
+    public static readonly Counter<long> TurnCompletionTokens = Meter.CreateCounter<long>(
+        "agent.turn.tokens.completion",
+        "{tokens}",
+        "Completion tokens produced by conversational turns.");
+
+    /// <summary>Number of turns aborted due to an <see cref="Execution.ExecutionBudget"/> ceiling.</summary>
+    public static readonly Counter<long> TurnBudgetExceeded = Meter.CreateCounter<long>(
+        "agent.turn.budget_exceeded",
+        "{events}",
+        "Number of turns aborted due to an execution budget ceiling.");
+
+    /// <summary>Number of durable agent runs claimed by workers.</summary>
+    public static readonly Counter<long> RunsClaimed = Meter.CreateCounter<long>(
+        "agent.run.claimed",
+        "{runs}",
+        "Number of durable agent runs claimed by workers.");
+
+    /// <summary>Number of durable agent runs completed.</summary>
+    public static readonly Counter<long> RunsCompleted = Meter.CreateCounter<long>(
+        "agent.run.completed",
+        "{runs}",
+        "Number of durable agent runs completed.");
+
+    /// <summary>Number of durable agent runs failed terminally.</summary>
+    public static readonly Counter<long> RunsFailed = Meter.CreateCounter<long>(
+        "agent.run.failed",
+        "{runs}",
+        "Number of durable agent runs failed.");
+
+    /// <summary>Number of durable agent runs scheduled for retry.</summary>
+    public static readonly Counter<long> RunsRetried = Meter.CreateCounter<long>(
+        "agent.run.retried",
+        "{runs}",
+        "Number of durable agent runs scheduled for retry.");
+
+    /// <summary>Number of durable agent runs suspended waiting for human input or approval.</summary>
+    public static readonly Counter<long> RunsWaitingForInput = Meter.CreateCounter<long>(
+        "agent.run.waiting_for_input",
+        "{runs}",
+        "Number of durable agent runs suspended waiting for input.");
+
+    /// <summary>Duration of durable agent run executions in milliseconds.</summary>
+    public static readonly Histogram<double> RunDuration = Meter.CreateHistogram<double>(
+        "agent.run.duration_ms",
+        "ms",
+        "Duration of durable agent run executions.");
+
+    /// <summary>Number of durable scheduler evaluation ticks executed.</summary>
+    public static readonly Counter<long> ScheduleTicks = Meter.CreateCounter<long>(
+        "agent.schedule.ticks",
+        "{ticks}",
+        "Number of durable scheduler ticks executed.");
+
+    /// <summary>Number of new durable runs submitted by the scheduler.</summary>
+    public static readonly Counter<long> ScheduleRunsSubmitted = Meter.CreateCounter<long>(
+        "agent.schedule.submitted",
+        "{runs}",
+        "Number of durable runs submitted by the scheduler.");
+
+    /// <summary>Number of duplicate scheduled occurrences deduplicated by the run backend.</summary>
+    public static readonly Counter<long> ScheduleRunsDeduplicated = Meter.CreateCounter<long>(
+        "agent.schedule.deduplicated",
+        "{runs}",
+        "Number of scheduled occurrences deduplicated by the run backend.");
 }
