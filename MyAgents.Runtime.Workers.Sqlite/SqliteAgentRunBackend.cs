@@ -162,9 +162,17 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
     }
 
     /// <inheritdoc />
+    public ValueTask<AgentRunLease?> ClaimAsync(
+        string workerId,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken = default)
+        => ClaimAsync(workerId, leaseDuration, filter: null, cancellationToken);
+
+    /// <inheritdoc />
     public async ValueTask<AgentRunLease?> ClaimAsync(
         string workerId,
         TimeSpan leaseDuration,
+        AgentRunClaimFilter? filter,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workerId);
@@ -234,6 +242,7 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             connection,
             transaction,
             _options.MaxLeasedRunsPerScope,
+            filter,
             cancellationToken).ConfigureAwait(false);
         if (candidate is null)
         {
@@ -740,14 +749,33 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         SqliteConnection connection,
         SqliteTransaction transaction,
         int? maxLeasedRunsPerScope,
+        AgentRunClaimFilter? filter,
         CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = """
+
+        var handlerPredicate = string.Empty;
+        if (filter?.HandlerIds is { Count: > 0 } handlerIds)
+        {
+            var placeholders = new List<string>(handlerIds.Count);
+            var index = 0;
+            foreach (var handlerId in handlerIds)
+            {
+                var paramName = $"$h{index++}";
+                placeholders.Add(paramName);
+                command.Parameters.AddWithValue(paramName, handlerId);
+            }
+
+            handlerPredicate = $" AND json_extract(queued.record_json, '$.request.handlerId') IN ({string.Join(", ", placeholders)})";
+        }
+
+        command.CommandText = $"""
             SELECT queued.record_json, queued.fencing_token
             FROM agent_runs AS queued
             WHERE queued.status = $queued_status
+              AND ($scope_filter IS NULL OR queued.scope_key = $scope_filter)
+              {handlerPredicate}
               AND ($scope_limit IS NULL OR (
                   SELECT COUNT(*) FROM agent_runs AS active
                   WHERE active.status = $leased_status
@@ -759,6 +787,7 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         command.Parameters.AddWithValue("$queued_status", (int)AgentRunStatus.Queued);
         command.Parameters.AddWithValue("$leased_status", (int)AgentRunStatus.Leased);
         command.Parameters.AddWithValue("$scope_limit", (object?)maxLeasedRunsPerScope ?? DBNull.Value);
+        command.Parameters.AddWithValue("$scope_filter", (object?)filter?.ScopeKey ?? DBNull.Value);
         return await ReadSingleAsync(command, cancellationToken).ConfigureAwait(false);
     }
 

@@ -59,7 +59,26 @@ public sealed class TenantScopedRunBackend : IAgentRunBackend
         string workerId,
         TimeSpan leaseDuration,
         CancellationToken cancellationToken = default)
-        => _inner.ClaimAsync(workerId, leaseDuration, cancellationToken);
+        => ClaimAsync(workerId, leaseDuration, filter: null, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<AgentRunLease?> ClaimAsync(
+        string workerId,
+        TimeSpan leaseDuration,
+        AgentRunClaimFilter? filter,
+        CancellationToken cancellationToken = default)
+    {
+        if (filter?.ScopeKey is not null && !string.Equals(filter.ScopeKey, TenantId, StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                $"Claim filter ScopeKey '{filter.ScopeKey}' does not match tenant '{TenantId}'.");
+        }
+
+        var effectiveFilter = filter is null
+            ? new AgentRunClaimFilter(ScopeKey: TenantId)
+            : filter with { ScopeKey = TenantId };
+        return _inner.ClaimAsync(workerId, leaseDuration, effectiveFilter, cancellationToken);
+    }
 
     /// <inheritdoc />
     public ValueTask<AgentRunLeaseRenewal> RenewLeaseAsync(

@@ -1,6 +1,7 @@
 TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend
   CTOR SqliteAgentRunBackend(string databasePath, System.TimeProvider timeProvider)
   CTOR SqliteAgentRunBackend(string databasePath, System.TimeProvider timeProvider, MyAgents.Core.Execution.AgentRunBackendOptions options)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, MyAgents.Core.Execution.AgentRunClaimFilter filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunRecord> GetAsync(string runId, System.Threading.CancellationToken cancellationToken)
