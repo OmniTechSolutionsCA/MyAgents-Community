@@ -7,9 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MyAgents.Core" Version="1.4.0" />
-    <PackageReference Include="MyAgents.Agents" Version="1.4.0" />
-    <PackageReference Include="MyAgents.Runtime.Chat" Version="1.4.0" />
-    <PackageReference Include="MyAgents.Generators" Version="1.4.0" />
+    <PackageReference Include="MyAgents.Core" Version="1.5.0" />
+    <PackageReference Include="MyAgents.Agents" Version="1.5.0" />
+    <PackageReference Include="MyAgents.Runtime.Chat" Version="1.5.0" />
+    <PackageReference Include="MyAgents.Generators" Version="1.5.0" />
   </ItemGroup>
 </Project>
