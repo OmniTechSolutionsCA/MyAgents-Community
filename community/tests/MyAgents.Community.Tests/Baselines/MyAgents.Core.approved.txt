@@ -474,6 +474,38 @@ TYPE class MyAgents.Core.Execution.AgentRunSubmission
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& RunId, bool& WasDeduplicated)
+TYPE class MyAgents.Core.Execution.AgentScheduleDefinition
+  CTOR AgentScheduleDefinition(string ScheduleId, string CronExpression, string HandlerId, string InputJson, string ScopeKey, int MaxAttempts, MyAgents.Core.Execution.MissedOccurrencePolicy MissedPolicy)
+  PROP string CronExpression { get; set; }
+  PROP string HandlerId { get; set; }
+  PROP string InputJson { get; set; }
+  PROP int MaxAttempts { get; set; }
+  PROP MyAgents.Core.Execution.MissedOccurrencePolicy MissedPolicy { get; set; }
+  PROP string ScheduleId { get; set; }
+  PROP string ScopeKey { get; set; }
+  METHOD MyAgents.Core.Execution.AgentScheduleDefinition <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentScheduleDefinition other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& ScheduleId, string& CronExpression, string& HandlerId, string& InputJson, string& ScopeKey, int& MaxAttempts, MyAgents.Core.Execution.MissedOccurrencePolicy& MissedPolicy)
+TYPE class MyAgents.Core.Execution.AgentScheduleRecord
+  CTOR AgentScheduleRecord(MyAgents.Core.Execution.AgentScheduleDefinition Definition, MyAgents.Core.Execution.AgentScheduleStatus Status, System.DateTimeOffset NextRunAtUtc, System.Nullable<System.DateTimeOffset> LastTriggeredAtUtc, System.DateTimeOffset CreatedAtUtc, System.DateTimeOffset UpdatedAtUtc)
+  PROP System.DateTimeOffset CreatedAtUtc { get; set; }
+  PROP MyAgents.Core.Execution.AgentScheduleDefinition Definition { get; set; }
+  PROP System.Nullable<System.DateTimeOffset> LastTriggeredAtUtc { get; set; }
+  PROP System.DateTimeOffset NextRunAtUtc { get; set; }
+  PROP MyAgents.Core.Execution.AgentScheduleStatus Status { get; set; }
+  PROP System.DateTimeOffset UpdatedAtUtc { get; set; }
+  METHOD MyAgents.Core.Execution.AgentScheduleRecord <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentScheduleRecord other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Core.Execution.AgentScheduleDefinition& Definition, MyAgents.Core.Execution.AgentScheduleStatus& Status, System.DateTimeOffset& NextRunAtUtc, System.Nullable<System.DateTimeOffset>& LastTriggeredAtUtc, System.DateTimeOffset& CreatedAtUtc, System.DateTimeOffset& UpdatedAtUtc)
+TYPE enum MyAgents.Core.Execution.AgentScheduleStatus
+  FIELD MyAgents.Core.Execution.AgentScheduleStatus Active
+  FIELD MyAgents.Core.Execution.AgentScheduleStatus Paused
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId)
   PROP int CompletedRounds { get; set; }
@@ -521,6 +553,11 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolResult
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& CallId, string& ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>& ContentParts)
+TYPE class MyAgents.Core.Execution.CronSchedule
+  PROP string Expression { get; }
+  METHOD MyAgents.Core.Execution.CronSchedule Parse(string expression)
+  METHOD System.DateTimeOffset GetNextOccurrenceUtc(System.DateTimeOffset afterUtc)
+  METHOD bool TryParse(string expression, MyAgents.Core.Execution.CronSchedule& schedule)
 TYPE interface MyAgents.Core.Execution.IAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
@@ -540,10 +577,23 @@ TYPE interface MyAgents.Core.Execution.IAgentRunBatchController
 TYPE interface MyAgents.Core.Execution.IAgentRunHandler
   PROP string HandlerId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunHandlerResult> ExecuteAsync(MyAgents.Core.Execution.AgentRunContext context, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Execution.IAgentScheduleStore
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> GetAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> UpsertAsync(MyAgents.Core.Execution.AgentScheduleDefinition definition, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScheduleRecord>> ListDueAsync(System.DateTimeOffset nowUtc, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> PauseAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> RemoveAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> ResumeAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryAdvanceAsync(string scheduleId, System.DateTimeOffset expectedNextRunAtUtc, System.DateTimeOffset newNextRunAtUtc, System.DateTimeOffset lastTriggeredAtUtc, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.IModelRateLimiter
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.ITurnCheckpointSink
   METHOD System.Threading.Tasks.ValueTask SaveAsync(MyAgents.Core.Execution.AgentTurnCheckpoint checkpoint, System.Threading.CancellationToken cancellationToken)
+TYPE enum MyAgents.Core.Execution.MissedOccurrencePolicy
+  FIELD MyAgents.Core.Execution.MissedOccurrencePolicy CatchUpAll
+  FIELD MyAgents.Core.Execution.MissedOccurrencePolicy CatchUpOne
+  FIELD MyAgents.Core.Execution.MissedOccurrencePolicy Skip
 TYPE class MyAgents.Core.Execution.TokenBucketModelRateLimiter
   CTOR TokenBucketModelRateLimiter(int maxConcurrentPerModel, int requestsPerMinute)
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
