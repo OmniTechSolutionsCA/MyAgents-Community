@@ -60,4 +60,17 @@ public interface IAgentSession : IDisposable, IAsyncDisposable
     IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
         IReadOnlyList<AgentMessage> messages,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Invokes a turn and streams partial results as they arrive, optionally configuring turn context.
+    /// </summary>
+    /// <param name="messages">Messages for this turn.</param>
+    /// <param name="configureContext">Optional action to configure the turn context before pipeline execution.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>An async stream of partial results.</returns>
+    IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
+        IReadOnlyList<AgentMessage> messages,
+        Action<AgentTurnContext>? configureContext,
+        CancellationToken cancellationToken = default)
+        => InvokeStreamingAsync(messages, cancellationToken);
 }

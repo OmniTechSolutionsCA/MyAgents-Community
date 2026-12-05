@@ -36,6 +36,8 @@
   items:
     - name: Durable Runs & Batch Workers
       href: execution/durable-runs.md
+    - name: Mid-Turn Checkpointing (RFC 0002)
+      href: execution/mid-turn-checkpointing.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores

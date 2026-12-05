@@ -194,8 +194,15 @@ public sealed class DefaultAgentSessionFactory : IAgentSessionFactory
         public IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
             IReadOnlyList<AgentMessage> messages,
             CancellationToken cancellationToken = default)
+            => InvokeStreamingAsync(messages, configureContext: null, cancellationToken);
+
+        public IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
+            IReadOnlyList<AgentMessage> messages,
+            Action<AgentTurnContext>? configureContext,
+            CancellationToken cancellationToken = default)
         {
             var context = new AgentTurnContext(SessionId, messages, new AgentTurnServices(_rootProvider));
+            configureContext?.Invoke(context);
             return _streamingInvoker(context, cancellationToken);
         }
 

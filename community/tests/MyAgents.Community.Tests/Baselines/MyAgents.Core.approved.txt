@@ -474,6 +474,53 @@ TYPE class MyAgents.Core.Execution.AgentRunSubmission
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& RunId, bool& WasDeduplicated)
+TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
+  CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId)
+  PROP int CompletedRounds { get; set; }
+  PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
+  PROP string PendingToolCallId { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript { get; set; }
+  PROP int Version { get; set; }
+  METHOD MyAgents.Core.Execution.AgentTurnCheckpoint <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpoint other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(int& Version, int& CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& Transcript, MyAgents.Core.PendingToolApproval& PendingApproval, string& PendingToolCallId)
+TYPE class MyAgents.Core.Execution.AgentTurnCheckpointMessage
+  CTOR AgentTurnCheckpointMessage(string Role, string Text, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall> ToolCalls, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult> ToolResults)
+  PROP string Role { get; set; }
+  PROP string Text { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall> ToolCalls { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult> ToolResults { get; set; }
+  METHOD MyAgents.Core.Execution.AgentTurnCheckpointMessage <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpointMessage other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Role, string& Text, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall>& ToolCalls, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult>& ToolResults)
+TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolCall
+  CTOR AgentTurnCheckpointToolCall(string CallId, string Name, string ArgumentsJson)
+  PROP string ArgumentsJson { get; set; }
+  PROP string CallId { get; set; }
+  PROP string Name { get; set; }
+  METHOD MyAgents.Core.Execution.AgentTurnCheckpointToolCall <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpointToolCall other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& CallId, string& Name, string& ArgumentsJson)
+TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolResult
+  CTOR AgentTurnCheckpointToolResult(string CallId, string ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts)
+  PROP string CallId { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts { get; set; }
+  PROP string ResultText { get; set; }
+  METHOD MyAgents.Core.Execution.AgentTurnCheckpointToolResult <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpointToolResult other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& CallId, string& ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>& ContentParts)
 TYPE interface MyAgents.Core.Execution.IAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
@@ -495,10 +542,22 @@ TYPE interface MyAgents.Core.Execution.IAgentRunHandler
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunHandlerResult> ExecuteAsync(MyAgents.Core.Execution.AgentRunContext context, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.IModelRateLimiter
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Execution.ITurnCheckpointSink
+  METHOD System.Threading.Tasks.ValueTask SaveAsync(MyAgents.Core.Execution.AgentTurnCheckpoint checkpoint, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Execution.TokenBucketModelRateLimiter
   CTOR TokenBucketModelRateLimiter(int maxConcurrentPerModel, int requestsPerMinute)
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
   METHOD void Dispose()
+TYPE class MyAgents.Core.Execution.TurnResumeState
+  CTOR TurnResumeState(MyAgents.Core.Execution.AgentTurnCheckpoint Checkpoint, MyAgents.Core.ToolApprovalDecision ApprovalDecision)
+  PROP MyAgents.Core.ToolApprovalDecision ApprovalDecision { get; set; }
+  PROP MyAgents.Core.Execution.AgentTurnCheckpoint Checkpoint { get; set; }
+  METHOD MyAgents.Core.Execution.TurnResumeState <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.TurnResumeState other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Core.Execution.AgentTurnCheckpoint& Checkpoint, MyAgents.Core.ToolApprovalDecision& ApprovalDecision)
 TYPE class MyAgents.Core.FallbackMiddleware
   CTOR FallbackMiddleware(MyAgents.Core.IFallbackPolicy policy, Microsoft.Extensions.Logging.ILogger<MyAgents.Core.FallbackMiddleware> logger)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(MyAgents.Core.AgentTurnContext context, System.Func<MyAgents.Core.AgentTurnContext, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult>> next, System.Threading.CancellationToken cancellationToken)
@@ -533,6 +592,7 @@ TYPE interface MyAgents.Core.IAgentRuntime
 TYPE interface MyAgents.Core.IAgentSession
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.IAgentCapability> Capabilities { get; }
   PROP string SessionId { get; }
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.AgentTurnResult> InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.AgentTurnResult> InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
