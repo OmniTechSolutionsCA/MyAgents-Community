@@ -86,6 +86,28 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (_options.MaxOutstandingRunsPerScope is { } outstandingLimit && request.ScopeKey is not null)
+        {
+            if (request.IdempotencyKey is not null)
+            {
+                await using var dedupCheck = _dataSource.CreateCommand(
+                    "SELECT run_id FROM agent_runs WHERE idempotency_key = $1 LIMIT 1;");
+                dedupCheck.Parameters.AddWithValue(request.IdempotencyKey);
+                if (await dedupCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string dedupId)
+                    return new AgentRunSubmission(dedupId, false);
+            }
+
+            await using var countCmd = _dataSource.CreateCommand("""
+                SELECT COUNT(*)
+                FROM agent_runs
+                WHERE scope_key = $1 AND status IN (0, 1, 3, 4);
+                """);
+            countCmd.Parameters.AddWithValue(request.ScopeKey);
+            var outstanding = await countCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is long count ? count : 0;
+            if (outstanding >= outstandingLimit)
+                throw new AgentRunAdmissionRejectedException(request.ScopeKey, outstandingLimit);
+        }
+
         var now = _timeProvider.GetUtcNow();
         var runId = Guid.NewGuid().ToString("N");
         var record = new AgentRunRecord(
@@ -217,9 +239,17 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
     }
 
     /// <inheritdoc />
+    public ValueTask<AgentRunLease?> ClaimAsync(
+        string workerId,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken = default)
+        => ClaimAsync(workerId, leaseDuration, filter: null, cancellationToken);
+
+    /// <inheritdoc />
     public async ValueTask<AgentRunLease?> ClaimAsync(
         string workerId,
         TimeSpan leaseDuration,
+        AgentRunClaimFilter? filter,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workerId);
@@ -230,6 +260,8 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
 
         await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var handlerFilter = filter?.HandlerIds is { Count: > 0 } ids ? ids.ToArray() : null;
 
         await using var selectCmd = conn.CreateCommand();
         selectCmd.Transaction = tx;
@@ -246,12 +278,16 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
             WHERE ((r.status = 0 AND (r.next_attempt_at IS NULL OR r.next_attempt_at <= $1))
                 OR (r.status = 1 AND r.lease_expires_at <= $1))
               AND ($2::int IS NULL OR r.scope_key IS NULL OR COALESCE(a.cnt, 0) < $2::int)
+              AND ($3::text IS NULL OR r.scope_key = $3::text)
+              AND ($4::text[] IS NULL OR COALESCE(r.record_json->'request'->>'handlerId', r.record_json->'Request'->>'HandlerId') = ANY($4::text[]))
             ORDER BY COALESCE(a.cnt, 0) ASC, r.created_at ASC
             FOR UPDATE OF r SKIP LOCKED
             LIMIT 1;
             """;
         selectCmd.Parameters.AddWithValue(now);
         selectCmd.Parameters.AddWithValue((object?)_options.MaxLeasedRunsPerScope ?? DBNull.Value);
+        selectCmd.Parameters.AddWithValue((object?)filter?.ScopeKey ?? DBNull.Value);
+        selectCmd.Parameters.AddWithValue((object?)handlerFilter ?? DBNull.Value);
 
         string? runId = null;
         long fencingToken = 0;

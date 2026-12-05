@@ -40,6 +40,8 @@
       href: execution/mid-turn-checkpointing.md
     - name: Durable Scheduling (RFC 0003)
       href: execution/durable-scheduling.md
+    - name: Scoped Worker Claiming (RFC 0007)
+      href: execution/scoped-worker-claiming.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores

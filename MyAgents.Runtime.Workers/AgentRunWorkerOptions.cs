@@ -23,4 +23,10 @@ public sealed class AgentRunWorkerOptions
 
     /// <summary>Maximum exponential retry delay. Defaults to two minutes.</summary>
     public TimeSpan MaximumRetryDelay { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Optional tenant/scope key restricting this worker to claim runs only for a single scope.
+    /// Leave <see langword="null"/> for shared multi-tenant worker pools.
+    /// </summary>
+    public string? ScopeKey { get; set; }
 }
