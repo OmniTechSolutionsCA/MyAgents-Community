@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OmniTechSolutionsCA",
+  "classifications": [ "AI", "Agents", "Console" ],
+  "identity": "MyAgents.Templates.Agent.CSharp",
+  "name": "MyAgents Agent App",
+  "shortName": "myagents-agent",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "MyAgentsApp",
+  "preferNameDirectory": true
+}

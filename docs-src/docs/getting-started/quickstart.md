@@ -7,7 +7,24 @@ In this guide, you will build and run your first tool-calling AI agent using MyA
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - An API key for an LLM provider (e.g., OpenAI, Azure OpenAI, Ollama, or Anthropic) or an in-memory test runtime.
 
-## 1. Create a New Console Application
+## Fastest Path: Scaffold with `dotnet new`
+
+Install the official template pack and generate a runnable .NET 10 agent project with a deterministic local demo client (no API key required):
+
+```bash
+dotnet new install MyAgents.Templates
+dotnet new myagents-agent -n MyFirstAgent
+cd MyFirstAgent
+dotnet run
+```
+
+To switch to a real provider, replace `new DemoChatClient()` in `Program.cs` with any `Microsoft.Extensions.AI` `IChatClient`, and add new tools in `AgentTools.cs`.
+
+---
+
+## Manual Setup
+
+### 1. Create a New Console Application
 
 ```bash
 dotnet new console -n MyFirstAgent
