@@ -1,6 +1,6 @@
 # Durable Scheduling for Agent Runs (RFC 0003)
 
-`MyAgents.Runtime.Workers` and `MyAgents.Runtime.Workers.Sqlite` support durable, recurring UTC schedules that submit at most one `AgentRunRequest` per scheduled occurrence—even across multiple scheduler replicas and process restarts.
+`MyAgents.Runtime.Workers`, `MyAgents.Runtime.Workers.Sqlite`, and `MyAgents.Runtime.Workers.Postgres` support durable, recurring UTC schedules that submit at most one `AgentRunRequest` per scheduled occurrence—even across multiple scheduler replicas and process restarts.
 
 ## Overview
 
