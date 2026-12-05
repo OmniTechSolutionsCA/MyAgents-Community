@@ -3,6 +3,7 @@ TYPE class MyAgents.Runtime.Chat.ChatClientRuntime
   METHOD MyAgents.Core.IAgent CreateAgent(MyAgents.Core.AgentDefinition definition, MyAgents.Core.AgentAssembly assembly)
 TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeOptions
   CTOR ChatClientRuntimeOptions()
+  PROP MyAgents.Core.Execution.ExecutionBudget DefaultExecutionBudget { get; set; }
   PROP string DefaultModelId { get; set; }
   PROP MyAgents.Core.AgentToolChoice DefaultToolChoice { get; set; }
   PROP MyAgents.Core.Tools.ToolLoopPolicy DefaultToolLoopPolicy { get; set; }

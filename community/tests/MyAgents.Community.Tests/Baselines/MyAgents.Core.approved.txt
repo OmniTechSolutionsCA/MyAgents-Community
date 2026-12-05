@@ -558,6 +558,27 @@ TYPE class MyAgents.Core.Execution.CronSchedule
   METHOD MyAgents.Core.Execution.CronSchedule Parse(string expression)
   METHOD System.DateTimeOffset GetNextOccurrenceUtc(System.DateTimeOffset afterUtc)
   METHOD bool TryParse(string expression, MyAgents.Core.Execution.CronSchedule& schedule)
+TYPE class MyAgents.Core.Execution.ExecutionBudget
+  CTOR ExecutionBudget(System.Nullable<int> MaxTotalTokens, System.Nullable<int> MaxToolCalls, System.Nullable<System.TimeSpan> MaxDuration)
+  PROP System.Nullable<System.TimeSpan> MaxDuration { get; set; }
+  PROP System.Nullable<int> MaxToolCalls { get; set; }
+  PROP System.Nullable<int> MaxTotalTokens { get; set; }
+  METHOD MyAgents.Core.Execution.ExecutionBudget <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.ExecutionBudget other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(System.Nullable<int>& MaxTotalTokens, System.Nullable<int>& MaxToolCalls, System.Nullable<System.TimeSpan>& MaxDuration)
+  METHOD void Validate()
+TYPE class MyAgents.Core.Execution.ExecutionBudgetExceededException
+  CTOR ExecutionBudgetExceededException(MyAgents.Core.Execution.ExecutionBudgetKind kind, double limit, double observed, string message)
+  PROP MyAgents.Core.Execution.ExecutionBudgetKind Kind { get; }
+  PROP double Limit { get; }
+  PROP double Observed { get; }
+TYPE enum MyAgents.Core.Execution.ExecutionBudgetKind
+  FIELD MyAgents.Core.Execution.ExecutionBudgetKind Duration
+  FIELD MyAgents.Core.Execution.ExecutionBudgetKind Tokens
+  FIELD MyAgents.Core.Execution.ExecutionBudgetKind ToolCalls
 TYPE interface MyAgents.Core.Execution.IAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
@@ -807,9 +828,24 @@ TYPE class MyAgents.Core.MyAgentsTelemetry
   FIELD string ActivitySourceName
   FIELD System.Diagnostics.Metrics.Meter Meter
   FIELD string MeterName
+  FIELD System.Diagnostics.Metrics.Histogram<double> RunDuration
+  FIELD System.Diagnostics.Metrics.Counter<long> RunsClaimed
+  FIELD System.Diagnostics.Metrics.Counter<long> RunsCompleted
+  FIELD System.Diagnostics.Metrics.Counter<long> RunsFailed
+  FIELD System.Diagnostics.Metrics.Counter<long> RunsRetried
+  FIELD System.Diagnostics.Metrics.Counter<long> RunsWaitingForInput
+  FIELD System.Diagnostics.Metrics.Counter<long> ScheduleRunsDeduplicated
+  FIELD System.Diagnostics.Metrics.Counter<long> ScheduleRunsSubmitted
+  FIELD System.Diagnostics.Metrics.Counter<long> ScheduleTicks
   FIELD System.Diagnostics.Metrics.Counter<long> ToolCalls
   FIELD System.Diagnostics.Metrics.Histogram<double> ToolDuration
   FIELD System.Diagnostics.Metrics.Counter<long> ToolErrors
+  FIELD System.Diagnostics.Metrics.Counter<long> TurnBudgetExceeded
+  FIELD System.Diagnostics.Metrics.Counter<long> TurnCalls
+  FIELD System.Diagnostics.Metrics.Counter<long> TurnCompletionTokens
+  FIELD System.Diagnostics.Metrics.Histogram<double> TurnDuration
+  FIELD System.Diagnostics.Metrics.Counter<long> TurnErrors
+  FIELD System.Diagnostics.Metrics.Counter<long> TurnPromptTokens
   FIELD string Version
 TYPE class MyAgents.Core.PendingToolApproval
   CTOR PendingToolApproval(string ApprovalId, MyAgents.Core.ToolApprovalRequest Request, MyAgents.Core.ToolApprovalDecision Decision)

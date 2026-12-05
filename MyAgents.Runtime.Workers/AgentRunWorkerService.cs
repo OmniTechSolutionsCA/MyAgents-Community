@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Hosting;
+using MyAgents.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyAgents.Core.Execution;
@@ -108,6 +110,13 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             executionCancellation.CancelAfter(remaining);
         }
 
+        var handlerTag = new KeyValuePair<string, object?>("agent.handler_id", lease.Request.HandlerId);
+        MyAgentsTelemetry.RunsClaimed.Add(1, handlerTag);
+        using var runActivity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.run");
+        runActivity?.SetTag("agent.run_id", lease.RunId);
+        runActivity?.SetTag("agent.handler_id", lease.Request.HandlerId);
+        var runStarted = Stopwatch.GetTimestamp();
+
         var stopReason = 0;
         using var heartbeatCancellation = CancellationTokenSource.CreateLinkedTokenSource(executionCancellation.Token);
         var heartbeat = MaintainLeaseAsync(lease, executionCancellation, reason =>
@@ -144,6 +153,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             {
                 case AgentRunHandlerDisposition.Completed:
                     await _backend.CompleteAsync(lease, result.OutputJson, stoppingToken).ConfigureAwait(false);
+                    MyAgentsTelemetry.RunsCompleted.Add(1, handlerTag);
+                    MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
                 case AgentRunHandlerDisposition.WaitingForInput:
                     if (result.CheckpointJson is null || string.IsNullOrWhiteSpace(result.PendingInputDescription))
@@ -153,6 +164,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                         result.CheckpointJson,
                         result.PendingInputDescription,
                         stoppingToken).ConfigureAwait(false);
+                    MyAgentsTelemetry.RunsWaitingForInput.Add(1, handlerTag);
+                    MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported run handler disposition '{result.Disposition}'.");
