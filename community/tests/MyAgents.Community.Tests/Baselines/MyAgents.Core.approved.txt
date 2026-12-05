@@ -616,6 +616,7 @@ TYPE enum MyAgents.Core.Execution.MissedOccurrencePolicy
   FIELD MyAgents.Core.Execution.MissedOccurrencePolicy CatchUpOne
   FIELD MyAgents.Core.Execution.MissedOccurrencePolicy Skip
 TYPE class MyAgents.Core.Execution.TenantScopedRunBackend
+  CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
   CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, string tenantId)
   PROP string TenantId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
@@ -630,6 +631,7 @@ TYPE class MyAgents.Core.Execution.TenantScopedRunBackend
   METHOD System.Threading.Tasks.ValueTask<bool> SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, string pendingInputDescription, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Execution.TenantScopedScheduleStore
+  CTOR TenantScopedScheduleStore(MyAgents.Core.Execution.IAgentScheduleStore inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
   CTOR TenantScopedScheduleStore(MyAgents.Core.Execution.IAgentScheduleStore inner, string tenantId)
   PROP string TenantId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> GetAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
@@ -821,6 +823,7 @@ TYPE class MyAgents.Core.Memory.MemoryStoreChangedEvent
   METHOD string ToString()
   METHOD void Deconstruct(MyAgents.Core.Memory.MemoryStoreChangeKind& Kind, string& Namespace, string& Key, MyAgents.Core.Memory.MemoryEntry& Entry)
 TYPE class MyAgents.Core.Memory.TenantScopedMemoryStore
+  CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
   CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, string tenantId)
   PROP string TenantId { get; }
   METHOD System.Threading.Tasks.ValueTask ClearAsync(string ns, System.Threading.CancellationToken cancellationToken)

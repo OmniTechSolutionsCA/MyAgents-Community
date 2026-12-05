@@ -15,9 +15,16 @@ public sealed class TenantScopedScheduleStore : IAgentScheduleStore
 
     /// <summary>Wraps an <see cref="IAgentScheduleStore"/> with fail-closed isolation for <paramref name="tenantId"/>.</summary>
     public TenantScopedScheduleStore(IAgentScheduleStore inner, string tenantId)
+        : this(inner, new AgentTenantContext(tenantId))
+    {
+    }
+
+    /// <summary>Wraps an <see cref="IAgentScheduleStore"/> with fail-closed isolation for <paramref name="tenantContext"/>.</summary>
+    public TenantScopedScheduleStore(IAgentScheduleStore inner, AgentTenantContext tenantContext)
     {
         _inner = inner ?? throw new ArgumentNullException(nameof(inner));
-        TenantId = new AgentTenantContext(tenantId).TenantId;
+        ArgumentNullException.ThrowIfNull(tenantContext);
+        TenantId = tenantContext.TenantId;
     }
 
     /// <inheritdoc />
