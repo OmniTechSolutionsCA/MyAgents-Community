@@ -175,10 +175,10 @@ public sealed class RuntimeEdgeAndNegativeTests
     }
 
     [Test]
-    public async Task Skip_policy_fires_within_GraceWindow_and_skips_outside_GraceWindow()
+    public async Task Skip_policy_fires_at_exact_GraceWindow_boundary()
     {
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
-        var dbPath = Path.Combine(_tempDir, "grace.db");
+        var dbPath = Path.Combine(_tempDir, "grace-exact.db");
         var backend = new SqliteAgentRunBackend(dbPath, clock);
         var store = new SqliteAgentScheduleStore(dbPath, clock);
 
@@ -191,12 +191,30 @@ public sealed class RuntimeEdgeAndNegativeTests
             NullLogger<AgentRunSchedulerService>.Instance,
             clock);
 
-        // 11:01 UTC -> within 2-minute grace window of 11:00 -> fires 1
-        clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(1));
+        // 11:02:00 UTC -> exactly equal to 2-minute grace window of 11:00 -> fires 1
+        clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(2));
         Assert.That(await scheduler.TickAsync(), Is.EqualTo(1));
+    }
 
-        // Jump to 12:05 UTC -> outside 2-minute grace window of 12:00 -> skips (fires 0)
-        clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(4));
+    [Test]
+    public async Task Skip_policy_skips_immediately_past_GraceWindow_boundary()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "grace-past.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition("grace-job", "0 * * * *", "h1", "{}", MissedPolicy: MissedOccurrencePolicy.Skip));
+
+        var scheduler = new AgentRunSchedulerService(
+            store,
+            backend,
+            Options.Create(new AgentRunSchedulerOptions { GraceWindow = TimeSpan.FromMinutes(2) }),
+            NullLogger<AgentRunSchedulerService>.Instance,
+            clock);
+
+        // 11:02:00 + 1 tick UTC -> strictly past 2-minute grace window of 11:00 -> skips (fires 0)
+        clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(2) + TimeSpan.FromTicks(1));
         Assert.That(await scheduler.TickAsync(), Is.EqualTo(0));
     }
 
@@ -229,8 +247,13 @@ public sealed class RuntimeEdgeAndNegativeTests
 
         Assert.ThrowsAsync<NotSupportedException>(async () =>
             await legacyBackend.ClaimAsync("w1", TimeSpan.FromMinutes(1), new AgentRunClaimFilter(ScopeKey: "tenant-a")));
+    }
 
-        // Null ScopeKey falls back cleanly
+    [Test]
+    public void Default_IAgentRunBackend_ClaimAsync_falls_back_when_ScopeKey_is_null()
+    {
+        IAgentRunBackend legacyBackend = new LegacyUnfilteredBackend();
+
         Assert.DoesNotThrowAsync(async () =>
             await legacyBackend.ClaimAsync("w1", TimeSpan.FromMinutes(1), new AgentRunClaimFilter(HandlerIds: ["h1"])));
     }
