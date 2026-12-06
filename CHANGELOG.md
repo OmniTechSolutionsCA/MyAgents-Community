@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-06
+
+### Added
+- **Tenant Isolation & Fair Multi-Tenant Claiming (RFC 0006 — `MyAgents.Core`, `MyAgents.Runtime.Workers.Postgres`):** Added `AgentTenantContext` and fail-closed decorators `TenantScopedRunBackend`, `TenantScopedScheduleStore`, and `TenantScopedMemoryStore` (supporting both `string` and `AgentTenantContext` constructors). Added `AgentRunBackendOptions` (`MaxLeasedRunsPerScope`, `MaxOutstandingRunsPerScope`) and fair least-active-leases-first claiming (`FOR UPDATE OF r SKIP LOCKED`) to `PostgresAgentRunBackend`.
+- **Handler & Tenant-Scoped Worker Claiming (RFC 0007 — `MyAgents.Core`, `MyAgents.Runtime.Workers`, `MyAgents.Runtime.Workers.Sqlite`, `MyAgents.Runtime.Workers.Postgres`):** Added `AgentRunClaimFilter(HandlerIds, ScopeKey)` and fail-closed default `IAgentRunBackend.ClaimAsync(..., filter, ...)` overload, implemented filtered claiming in SQLite and Postgres, and wired `AgentRunWorkerOptions.ScopeKey` + automatic handler filtering in `AgentRunWorkerService`.
+- **.NET Aspire Integration (RFC 0008 — `MyAgents.Aspire`):** Added `MyAgents.Aspire` NuGet package with `builder.AddMyAgentsAspire(connectionName, configure)` wiring `PostgresAgentRunBackend`, `PostgresAgentScheduleStore`, `PostgresSessionApprovalMemory`, `PostgresModelRateLimiter`, `AddMyAgentsChatRuntime`, `AddMyAgentsRunWorker`, `AddMyAgentsRunScheduler`, startup schema initialization, `myagents-postgres` health check, NativeAOT-safe `MyAgents:Aspire` configuration binding, and OpenTelemetry tracing/metrics subscriptions.
+- **Self-Hosted Multi-Node Postgres Sample & Live Postgres CI:** Added `community/samples/SelfHostedPostgres` (`docker-compose.yml` + multi-node host) and `[Category("Docker")]` Testcontainers Postgres integration tests (`PostgresMultiNodeIntegrationTests`).
+
 ## [1.5.0] - 2026-12-05
 
 ### Added
