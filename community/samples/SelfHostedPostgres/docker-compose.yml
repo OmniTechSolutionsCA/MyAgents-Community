@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: myagents
+      POSTGRES_PASSWORD: myagents_dev_password
+      POSTGRES_DB: myagents
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myagents -d myagents"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
