@@ -4,7 +4,7 @@
 
 # MyAgents Community
 
-**Build modular, tool-using AI agents with .NET 10.**
+**The Agent Execution Runtime for .NET 10.**
 
 [![Community validation](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/workflows/community-validation.yml/badge.svg?branch=main)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/workflows/community-validation.yml)
 [![PR checks](https://img.shields.io/badge/PR%20checks-view-24292f?logo=github)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/pulls)
@@ -18,10 +18,11 @@
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
 [Real-world deployment](#real-world-deployment-example) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-MyAgents Community is a modular, high-performance, and provider-neutral agent
-runtime for .NET 10. Connect any AI model through Microsoft.Extensions.AI's
-`IChatClient`, compose agent behaviors from reusable features, and execute tool
-invocations with NativeAOT safety, durable restart recovery, and hybrid memory retrieval.
+MyAgents Community is a modular, NativeAOT-ready, and provider-neutral **agent
+execution runtime** for .NET 10. Models are swappable plugins via `Microsoft.Extensions.AI`'s
+`IChatClient`, while MAC owns durable worker execution, mid-turn crash recovery, UTC scheduling,
+fail-closed tenant isolation, execution budgets, OpenTelemetry control-plane metrics, compile-time
+`[AgentTool]` generation, and deterministic model-free testing.
 
 ### Quick Example (C#)
 

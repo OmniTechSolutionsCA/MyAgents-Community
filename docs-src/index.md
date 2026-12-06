@@ -1,15 +1,15 @@
 # MyAgents Community
 
-**Modular, NativeAOT-ready, and provider-neutral AI agent runtime for .NET 10.**
+**The Agent Execution Runtime for .NET 10.**
 
-[![NuGet Version](https://img.shields.io/badge/nuget-v1.4.0-blue)](https://www.nuget.org/packages?q=MyAgents)
+[![NuGet Version](https://img.shields.io/badge/nuget-v1.5.0-blue)](https://www.nuget.org/packages?q=MyAgents)
 [![Target Framework](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/LICENSE)
 [![GitHub Workflow](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions)
 
 ---
 
-MyAgents Community is an enterprise-grade agent framework for .NET 10 built on top of `Microsoft.Extensions.AI`. It provides complete provider neutrality, compile-time NativeAOT tool generation, stateful workflow graphs, restart-recoverable durable worker execution, and hybrid RAG memory with zero vendor lock-in.
+MyAgents Community is a provider-neutral **Agent Execution Runtime** for .NET 10 built on `Microsoft.Extensions.AI`. Treat any LLM or local SLM as a swappable plugin while MAC owns durable multi-node worker execution, mid-turn checkpointing & HITL resume, recurring UTC scheduling, fail-closed tenant isolation, execution budgets, compile-time NativeAOT `[AgentTool]` generation, and deterministic model-free testing.
 
 <div class="row" style="margin-top: 24px; margin-bottom: 24px;">
   <div class="col-md-4" style="margin-bottom: 16px;">
