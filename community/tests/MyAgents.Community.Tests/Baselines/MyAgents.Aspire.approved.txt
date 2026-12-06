@@ -3,10 +3,16 @@ TYPE class MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
 TYPE class MyAgents.Aspire.MyAgentsAspireOptions
   CTOR MyAgentsAspireOptions()
   PROP MyAgents.Core.Execution.AgentRunBackendOptions Backend { get; }
+  PROP string ConfigurationSectionName { get; set; }
+  PROP System.Action<MyAgents.Runtime.Chat.ChatClientRuntimeOptions> ConfigureChatRuntime { get; set; }
   PROP System.Action<MyAgents.Runtime.Workers.AgentRunSchedulerOptions> ConfigureScheduler { get; set; }
   PROP System.Action<MyAgents.Runtime.Workers.AgentRunWorkerOptions> ConfigureWorker { get; set; }
+  PROP int DistributedRateLimitRequestsPerMinute { get; set; }
+  PROP bool EnableChatRuntime { get; set; }
+  PROP bool EnableDistributedRateLimiting { get; set; }
   PROP bool EnableHealthChecks { get; set; }
   PROP bool EnableScheduler { get; set; }
+  PROP bool EnableSessionApprovals { get; set; }
   PROP bool EnableTelemetry { get; set; }
   PROP bool EnableWorker { get; set; }
   PROP bool EnsureSchemaOnStartup { get; set; }

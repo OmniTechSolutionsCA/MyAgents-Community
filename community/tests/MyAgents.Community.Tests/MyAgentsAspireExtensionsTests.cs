@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MyAgents.Aspire;
+using MyAgents.Core;
 using MyAgents.Core.Execution;
 using MyAgents.Runtime.Workers;
 using MyAgents.Runtime.Workers.Postgres;
@@ -55,6 +56,51 @@ public sealed class MyAgentsAspireExtensionsTests
         using var host = builder.Build();
         var hostedServices = host.Services.GetServices<IHostedService>().ToArray();
         Assert.That(hostedServices.Any(s => s is AgentRunSchedulerService), Is.False);
+    }
+
+    [Test]
+    public void AddMyAgentsAspire_registers_PostgresSessionApprovalMemory_by_default()
+    {
+        var builder = CreateBuilderWithConnection("myagents-db", ValidConnectionString);
+
+        builder.AddMyAgentsAspire("myagents-db");
+
+        using var host = builder.Build();
+        Assert.That(host.Services.GetRequiredService<ISessionApprovalMemory>(), Is.InstanceOf<PostgresSessionApprovalMemory>());
+    }
+
+    [Test]
+    public void AddMyAgentsAspire_registers_PostgresModelRateLimiter_when_enabled()
+    {
+        var builder = CreateBuilderWithConnection("myagents-db", ValidConnectionString);
+
+        builder.AddMyAgentsAspire("myagents-db", opts =>
+        {
+            opts.EnableDistributedRateLimiting = true;
+            opts.DistributedRateLimitRequestsPerMinute = 60;
+        });
+
+        using var host = builder.Build();
+        Assert.That(host.Services.GetRequiredService<IModelRateLimiter>(), Is.InstanceOf<PostgresModelRateLimiter>());
+    }
+
+    [Test]
+    public void AddMyAgentsAspire_binds_options_from_MyAgents_Aspire_configuration_section()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:myagents-db"] = ValidConnectionString,
+            ["MyAgents:Aspire:EnableWorker"] = "false",
+            ["MyAgents:Aspire:EnableDistributedRateLimiting"] = "true"
+        });
+
+        builder.AddMyAgentsAspire("myagents-db");
+
+        using var host = builder.Build();
+        var hostedServices = host.Services.GetServices<IHostedService>().ToArray();
+        Assert.That(hostedServices.Any(s => s.GetType().Name == "AgentRunWorkerService"), Is.False);
+        Assert.That(host.Services.GetService<IModelRateLimiter>(), Is.InstanceOf<PostgresModelRateLimiter>());
     }
 
     [Test]

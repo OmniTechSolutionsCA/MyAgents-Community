@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MyAgents.Core\MyAgents.Core.csproj" />
+    <ProjectReference Include="..\MyAgents.Runtime.Chat\MyAgents.Runtime.Chat.csproj" />
     <ProjectReference Include="..\MyAgents.Runtime.Workers\MyAgents.Runtime.Workers.csproj" />
     <ProjectReference Include="..\MyAgents.Runtime.Workers.Postgres\MyAgents.Runtime.Workers.Postgres.csproj" />
   </ItemGroup>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Configuration;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Runtime.Chat;
 using MyAgents.Runtime.Workers;
 using MyAgents.Runtime.Workers.Postgres;
 using Npgsql;
@@ -16,7 +18,8 @@ namespace MyAgents.Aspire;
 
 /// <summary>
 /// .NET Aspire host builder extensions for wiring the MyAgents durable execution runtime,
-/// UTC scheduler, PostgreSQL persistence, health checks, and OpenTelemetry dashboard telemetry.
+/// UTC scheduler, PostgreSQL persistence, session approvals, distributed rate limiting,
+/// chat runtime, health checks, and OpenTelemetry dashboard telemetry.
 /// </summary>
 public static class MyAgentsAspireHostBuilderExtensions
 {
@@ -38,6 +41,7 @@ public static class MyAgentsAspireHostBuilderExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionName);
 
         var options = new MyAgentsAspireOptions();
+        BindFromConfiguration(builder.Configuration.GetSection(options.ConfigurationSectionName), options);
         configure?.Invoke(options);
         options.Backend.Validate();
 
@@ -66,6 +70,24 @@ public static class MyAgentsAspireHostBuilderExtensions
                 dataSource,
                 sp.GetService<TimeProvider>()));
         builder.Services.AddSingleton<IAgentScheduleStore>(sp => sp.GetRequiredService<PostgresAgentScheduleStore>());
+
+        if (options.EnableSessionApprovals)
+        {
+            builder.Services.AddSingleton(_ => new PostgresSessionApprovalMemory(dataSource));
+            builder.Services.AddSingleton<ISessionApprovalMemory>(sp => sp.GetRequiredService<PostgresSessionApprovalMemory>());
+        }
+
+        if (options.EnableDistributedRateLimiting)
+        {
+            var rpm = options.DistributedRateLimitRequestsPerMinute;
+            builder.Services.AddSingleton(_ => new PostgresModelRateLimiter(dataSource, rpm));
+            builder.Services.AddSingleton<IModelRateLimiter>(sp => sp.GetRequiredService<PostgresModelRateLimiter>());
+        }
+
+        if (options.EnableChatRuntime)
+        {
+            builder.Services.AddMyAgentsChatRuntime(options.ConfigureChatRuntime);
+        }
 
         if (options.EnsureSchemaOnStartup)
         {
@@ -98,14 +120,45 @@ public static class MyAgentsAspireHostBuilderExtensions
         return builder;
     }
 
+    private static void BindFromConfiguration(IConfigurationSection section, MyAgentsAspireOptions options)
+    {
+        if (!section.Exists())
+            return;
+
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableWorker)], out var enableWorker))
+            options.EnableWorker = enableWorker;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableScheduler)], out var enableScheduler))
+            options.EnableScheduler = enableScheduler;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableSessionApprovals)], out var enableApprovals))
+            options.EnableSessionApprovals = enableApprovals;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableDistributedRateLimiting)], out var enableRateLimit))
+            options.EnableDistributedRateLimiting = enableRateLimit;
+        if (int.TryParse(section[nameof(MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute)], NumberStyles.Integer, CultureInfo.InvariantCulture, out var rpm))
+            options.DistributedRateLimitRequestsPerMinute = rpm;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableChatRuntime)], out var enableChat))
+            options.EnableChatRuntime = enableChat;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnsureSchemaOnStartup)], out var ensureSchema))
+            options.EnsureSchemaOnStartup = ensureSchema;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableHealthChecks)], out var enableHealth))
+            options.EnableHealthChecks = enableHealth;
+        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableTelemetry)], out var enableTelemetry))
+            options.EnableTelemetry = enableTelemetry;
+    }
+
     private sealed class PostgresSchemaInitializerService(
         PostgresAgentRunBackend runBackend,
-        PostgresAgentScheduleStore scheduleStore) : IHostedService
+        PostgresAgentScheduleStore scheduleStore,
+        PostgresSessionApprovalMemory? approvalMemory = null,
+        PostgresModelRateLimiter? rateLimiter = null) : IHostedService
     {
         public async Task StartAsync(CancellationToken cancellationToken)
         {
             await runBackend.EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
             await scheduleStore.EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+            if (approvalMemory is not null)
+                await approvalMemory.EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+            if (rateLimiter is not null)
+                await rateLimiter.EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
