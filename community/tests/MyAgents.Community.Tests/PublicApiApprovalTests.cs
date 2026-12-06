@@ -33,6 +33,7 @@ public sealed class PublicApiApprovalTests
     [TestCase(typeof(MyAgents.Runtime.Workers.AgentRunWorkerServiceCollectionExtensions), "MyAgents.Runtime.Workers.approved.txt")]
     [TestCase(typeof(MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend), "MyAgents.Runtime.Workers.Sqlite.approved.txt")]
     [TestCase(typeof(MyAgents.Testing.InMemoryAgent), "MyAgents.Testing.approved.txt")]
+    [TestCase(typeof(MyAgents.Aspire.MyAgentsAspireOptions), "MyAgents.Aspire.approved.txt")]
     public void Public_api_matches_approved_baseline(Type anchorType, string baselineFileName)
     {
         var baselinePath = Path.Combine(TestContext.CurrentContext.TestDirectory, "Baselines", baselineFileName);

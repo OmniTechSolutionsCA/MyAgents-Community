@@ -19,6 +19,7 @@
     <ProjectReference Include="../../../MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj" />
     <ProjectReference Include="../../../MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj" />
     <ProjectReference Include="../../../MyAgents.Testing/MyAgents.Testing.csproj" />
+    <ProjectReference Include="../../../MyAgents.Aspire/MyAgents.Aspire.csproj" />
     <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers.Postgres\MyAgents.Runtime.Workers.Postgres.csproj" />
     <ProjectReference Include="..\..\..\MyAgents.Memory.Postgres\MyAgents.Memory.Postgres.csproj" />
   </ItemGroup>
