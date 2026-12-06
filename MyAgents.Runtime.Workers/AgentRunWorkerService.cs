@@ -58,9 +58,16 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         {
             try
             {
+                var claimFilter = _handlers.Count > 0 || _options.ScopeKey is not null
+                    ? new AgentRunClaimFilter(
+                        HandlerIds: _handlers.Count > 0 ? _handlers.Keys.ToArray() : null,
+                        ScopeKey: _options.ScopeKey)
+                    : null;
+
                 var lease = await _backend.ClaimAsync(
                     workerId,
                     _options.LeaseDuration,
+                    claimFilter,
                     stoppingToken).ConfigureAwait(false);
 
                 if (lease is null)

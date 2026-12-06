@@ -341,6 +341,16 @@ TYPE class MyAgents.Core.Execution.AgentRunBackendOptions
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Validate()
+TYPE class MyAgents.Core.Execution.AgentRunClaimFilter
+  CTOR AgentRunClaimFilter(System.Collections.Generic.IReadOnlyCollection<string> HandlerIds, string ScopeKey)
+  PROP System.Collections.Generic.IReadOnlyCollection<string> HandlerIds { get; set; }
+  PROP string ScopeKey { get; set; }
+  METHOD MyAgents.Core.Execution.AgentRunClaimFilter <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentRunClaimFilter other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(System.Collections.Generic.IReadOnlyCollection<string>& HandlerIds, string& ScopeKey)
 TYPE class MyAgents.Core.Execution.AgentRunContext
   CTOR AgentRunContext(MyAgents.Core.Execution.AgentRunLease lease, System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>> saveCheckpointAsync)
   PROP int Attempt { get; }
@@ -580,6 +590,7 @@ TYPE enum MyAgents.Core.Execution.ExecutionBudgetKind
   FIELD MyAgents.Core.Execution.ExecutionBudgetKind Tokens
   FIELD MyAgents.Core.Execution.ExecutionBudgetKind ToolCalls
 TYPE interface MyAgents.Core.Execution.IAgentRunBackend
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, MyAgents.Core.Execution.AgentRunClaimFilter filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunRecord> GetAsync(string runId, System.Threading.CancellationToken cancellationToken)
@@ -619,6 +630,7 @@ TYPE class MyAgents.Core.Execution.TenantScopedRunBackend
   CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
   CTOR TenantScopedRunBackend(MyAgents.Core.Execution.IAgentRunBackend inner, string tenantId)
   PROP string TenantId { get; }
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, MyAgents.Core.Execution.AgentRunClaimFilter filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunRecord> GetAsync(string runId, System.Threading.CancellationToken cancellationToken)
