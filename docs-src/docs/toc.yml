@@ -42,6 +42,8 @@
       href: execution/durable-scheduling.md
     - name: Scoped Worker Claiming (RFC 0007)
       href: execution/scoped-worker-claiming.md
+    - name: .NET Aspire Integration (RFC 0008)
+      href: execution/aspire-integration.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores
