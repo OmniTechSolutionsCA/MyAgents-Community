@@ -94,7 +94,7 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
                     "SELECT run_id FROM agent_runs WHERE idempotency_key = $1 LIMIT 1;");
                 dedupCheck.Parameters.AddWithValue(request.IdempotencyKey);
                 if (await dedupCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string dedupId)
-                    return new AgentRunSubmission(dedupId, false);
+                    return new AgentRunSubmission(dedupId, WasDeduplicated: true);
             }
 
             await using var countCmd = _dataSource.CreateCommand("""
@@ -145,14 +145,14 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
         if (inserted is string existingOrNewId)
         {
             await NotifyRunAvailableAsync(existingOrNewId, cancellationToken).ConfigureAwait(false);
-            return new AgentRunSubmission(existingOrNewId, true);
+            return new AgentRunSubmission(existingOrNewId, WasDeduplicated: false);
         }
 
         // Idempotency key conflict: fetch existing run_id.
         await using var lookup = _dataSource.CreateCommand("SELECT run_id FROM agent_runs WHERE idempotency_key = $1 LIMIT 1;");
         lookup.Parameters.AddWithValue(request.IdempotencyKey!);
         var existingId = (string)(await lookup.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-        return new AgentRunSubmission(existingId, false);
+        return new AgentRunSubmission(existingId, WasDeduplicated: true);
     }
 
     /// <inheritdoc />
