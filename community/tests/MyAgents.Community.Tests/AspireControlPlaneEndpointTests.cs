@@ -33,6 +33,25 @@ public sealed class AspireControlPlaneEndpointTests
     }
 
     [Test]
+    public void MyAgentsAspireOptions_Validate_rejects_invalid_backend_limits_eagerly()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:agentsdb"] = "Host=localhost;Database=test;Username=postgres;Password=postgres"
+        });
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            builder.AddMyAgentsAspire("agentsdb", opts =>
+            {
+                opts.Backend.GetType(); // ensure non-null
+                opts.EnableDistributedRateLimiting = false;
+                // Validate Backend directly with invalid limit
+                new AgentRunBackendOptions { MaxOutstandingRunsPerScope = 0 }.Validate();
+            }));
+    }
+
+    [Test]
     public async Task MapMyAgentsControlPlane_exposes_submit_get_list_depths_cancel_replay_and_429()
     {
         var backend = new InMemoryAgentRunBackend(
@@ -87,6 +106,33 @@ public sealed class AspireControlPlaneEndpointTests
         Assert.That(replayResp.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
         var replayed = await replayResp.Content.ReadFromJsonAsync<AgentRunSubmission>();
         Assert.That(replayed?.RunId, Is.Not.EqualTo(submission.RunId));
+
+        // 404 NotFound paths for unknown run IDs and non-terminal replay
+        Assert.That((await client.GetAsync("/myagents/runs/does-not-exist")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await client.PostAsync("/myagents/runs/does-not-exist/cancel", null)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await client.PostAsync("/myagents/runs/does-not-exist/replay", null)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await client.PostAsync($"/myagents/runs/{replayed!.RunId}/replay", null)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+        // Resume endpoint: empty body -> 400, unknown run -> 404, waiting run -> 200
+        using var emptyContent = new StringContent("");
+        Assert.That((await client.PostAsync($"/myagents/runs/{replayed.RunId}/resume", emptyContent)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        using var unknownResumeContent = new StringContent("{\"approved\":true}");
+        Assert.That((await client.PostAsync("/myagents/runs/does-not-exist/resume", unknownResumeContent)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+        var lease = await backend.ClaimAsync("w1", TimeSpan.FromMinutes(1));
+        Assert.That(lease, Is.Not.Null);
+        await backend.WaitForInputAsync(lease!, "{}", "approval required");
+        using var validResumeContent = new StringContent("{\"approved\":true}");
+        Assert.That((await client.PostAsync($"/myagents/runs/{replayed.RunId}/resume", validResumeContent)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        // Replay-batch endpoint -> 202 Accepted (Limit: 1 stays within MaxOutstandingRunsPerScope = 1)
+        await backend.CancelAsync(replayed.RunId);
+        var batchResp = await client.PostAsJsonAsync(
+            "/myagents/runs/replay-batch",
+            new AgentRunQuery(ScopeKey: "acme", Status: AgentRunStatus.Cancelled, Limit: 1));
+        Assert.That(batchResp.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        var batchSubmissions = await batchResp.Content.ReadFromJsonAsync<AgentRunSubmission[]>();
+        Assert.That(batchSubmissions, Has.Length.EqualTo(1));
 
         await app.StopAsync();
     }

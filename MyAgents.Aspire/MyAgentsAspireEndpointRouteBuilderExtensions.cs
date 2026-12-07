@@ -86,10 +86,39 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
             IAgentRunControlPlane controlPlane,
             CancellationToken cancellationToken) =>
         {
-            var submission = await controlPlane.ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
-            return submission is null
-                ? Results.NotFound()
-                : Results.Accepted($"{prefix.TrimEnd('/')}/runs/{submission.RunId}", submission);
+            try
+            {
+                var submission = await controlPlane.ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
+                return submission is null
+                    ? Results.NotFound()
+                    : Results.Accepted($"{prefix.TrimEnd('/')}/runs/{submission.RunId}", submission);
+            }
+            catch (AgentRunAdmissionRejectedException ex)
+            {
+                return Results.Problem(
+                    title: "Run admission rejected",
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status429TooManyRequests);
+            }
+        });
+
+        group.MapPost("/runs/replay-batch", async (
+            AgentRunQuery filter,
+            IAgentRunControlPlane controlPlane,
+            CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var submissions = await controlPlane.ReplayBatchAsync(filter, cancellationToken).ConfigureAwait(false);
+                return Results.Accepted(value: submissions);
+            }
+            catch (AgentRunAdmissionRejectedException ex)
+            {
+                return Results.Problem(
+                    title: "Run admission rejected",
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status429TooManyRequests);
+            }
         });
 
         group.MapPost("/runs/{runId}/cancel", async (

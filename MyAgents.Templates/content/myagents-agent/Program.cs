@@ -19,6 +19,25 @@ internal static class Program
         //   - OpenAI:  new OpenAIClient(Environment.GetEnvironmentVariable("OPENAI_API_KEY")!).GetChatClient("gpt-4o-mini").AsIChatClient()
         services.AddSingleton<IChatClient>(new DemoChatClient());
         services.AddMyAgentsChatRuntime();
+//#if (backend == "sqlite")
+        // Durable SQLite run backend:
+        // services.AddSingleton<MyAgents.Core.Execution.IAgentRunBackend>(new MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend("myagents.db"));
+        // services.AddMyAgentsRunWorker();
+//#endif
+//#if (backend == "postgres")
+        // Durable PostgreSQL run backend:
+        // services.AddSingleton<MyAgents.Core.Execution.IAgentRunBackend>(/* new PostgresAgentRunBackend(connString, recordTypeInfo) */);
+        // services.AddMyAgentsRunWorker();
+//#endif
+//#if (aspire)
+        // .NET Aspire single-call wiring (in a HostApplicationBuilder / WebApplicationBuilder):
+        // builder.AddMyAgentsAspire("agentsdb", opts => opts.EnsureSchemaOnStartup = true);
+        // app.MapMyAgentsControlPlane("/myagents");
+//#endif
+//#if (withSchedules)
+        // Durable UTC cron scheduling:
+        // services.AddMyAgentsRunScheduler();
+//#endif
 
         await using var provider = services.BuildServiceProvider();
         var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
