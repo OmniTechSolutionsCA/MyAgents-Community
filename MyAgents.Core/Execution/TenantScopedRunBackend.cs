@@ -6,7 +6,7 @@ namespace MyAgents.Core.Execution;
 /// Fail-closed decorator over <see cref="IAgentRunBackend"/> that enforces tenant ownership
 /// via <see cref="AgentRunRequest.ScopeKey"/>.
 /// </summary>
-public sealed class TenantScopedRunBackend : IAgentRunBackend
+public sealed class TenantScopedRunBackend : IAgentRunBackend, IAgentRunControlPlane
 {
     private readonly IAgentRunBackend _inner;
 
@@ -164,6 +164,41 @@ public sealed class TenantScopedRunBackend : IAgentRunBackend
 
         return await _inner.CancelAsync(runId, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentRunRecord>> ListRunsAsync(
+        AgentRunQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var controlPlane = RequireControlPlane();
+        return controlPlane.ListRunsAsync(query with { ScopeKey = TenantId }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentScopeQueueDepth>> GetQueueDepthsAsync(
+        string? scopeKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        var controlPlane = RequireControlPlane();
+        return controlPlane.GetQueueDepthsAsync(TenantId, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<AgentRunSubmission?> ReplayAsync(
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        var controlPlane = RequireControlPlane();
+        if (await GetAsync(runId, cancellationToken).ConfigureAwait(false) is null)
+            return null;
+
+        return await controlPlane.ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private IAgentRunControlPlane RequireControlPlane() =>
+        _inner as IAgentRunControlPlane
+        ?? throw new NotSupportedException($"Inner backend '{_inner.GetType().Name}' does not implement {nameof(IAgentRunControlPlane)}.");
 
     private void EnsureLeaseOwned(AgentRunLease lease)
     {

@@ -9,7 +9,7 @@ namespace MyAgents.Runtime.Workers.Postgres;
 /// PostgreSQL-backed durable <see cref="IAgentRunBackend"/> supporting multi-node horizontal
 /// scaling via <c>FOR UPDATE SKIP LOCKED</c> work claiming and atomic fencing tokens.
 /// </summary>
-public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
+public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAgentRunControlPlane, IAsyncDisposable
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly bool _ownsDataSource;
@@ -86,7 +86,11 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (_options.MaxOutstandingRunsPerScope is { } outstandingLimit && request.ScopeKey is not null)
+        var effectiveOutstandingLimit = request.ScopeKey is not null
+            ? await _options.ResolveMaxOutstandingRunsAsync(request.ScopeKey, cancellationToken).ConfigureAwait(false)
+            : _options.MaxOutstandingRunsPerScope;
+
+        if (effectiveOutstandingLimit is { } outstandingLimit && request.ScopeKey is not null)
         {
             if (request.IdempotencyKey is not null)
             {
@@ -165,6 +169,91 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAsyncDisposable
 
         var json = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
         return json is null ? null : JsonSerializer.Deserialize(json, _recordTypeInfo);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunRecord>> ListRunsAsync(
+        AgentRunQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        query.Validate();
+
+        await using var cmd = _dataSource.CreateCommand("""
+            SELECT record_json::text
+            FROM agent_runs
+            WHERE ($1::text IS NULL OR scope_key = $1)
+              AND ($2::int IS NULL OR status = $2)
+              AND ($3::text IS NULL OR record_json->'Request'->>'HandlerId' = $3 OR record_json->'request'->>'handlerId' = $3)
+            ORDER BY created_at DESC, run_id DESC
+            LIMIT $4;
+            """);
+        cmd.Parameters.AddWithValue((object?)query.ScopeKey ?? DBNull.Value);
+        cmd.Parameters.AddWithValue(query.Status is { } s ? (int)s : DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)query.HandlerId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue(query.Limit);
+
+        var records = new List<AgentRunRecord>();
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var record = JsonSerializer.Deserialize(reader.GetString(0), _recordTypeInfo);
+            if (record is not null)
+                records.Add(record);
+        }
+
+        return records;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentScopeQueueDepth>> GetQueueDepthsAsync(
+        string? scopeKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        await using var cmd = _dataSource.CreateCommand("""
+            SELECT
+                scope_key,
+                COUNT(*) FILTER (WHERE status IN (0, 3))::int AS queued_count,
+                COUNT(*) FILTER (WHERE status = 1)::int AS leased_count,
+                COUNT(*) FILTER (WHERE status = 4)::int AS waiting_count,
+                COUNT(*) FILTER (WHERE status IN (5, 7))::int AS failed_count
+            FROM agent_runs
+            WHERE scope_key IS NOT NULL
+              AND ($1::text IS NULL OR scope_key = $1)
+            GROUP BY scope_key
+            ORDER BY scope_key;
+            """);
+        cmd.Parameters.AddWithValue((object?)scopeKey ?? DBNull.Value);
+
+        var results = new List<AgentScopeQueueDepth>();
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new AgentScopeQueueDepth(
+                reader.GetString(0),
+                reader.GetInt32(1),
+                reader.GetInt32(2),
+                reader.GetInt32(3),
+                reader.GetInt32(4)));
+        }
+
+        return results;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<AgentRunSubmission?> ReplayAsync(
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        var record = await GetAsync(runId, cancellationToken).ConfigureAwait(false);
+        if (record is null ||
+            record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+        {
+            return null;
+        }
+
+        return await SubmitAsync(record.Request with { IdempotencyKey = null }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

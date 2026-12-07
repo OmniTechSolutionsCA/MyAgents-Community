@@ -152,6 +152,49 @@ public sealed class PostgresMultiNodeIntegrationTests
         });
     }
 
+    [Test]
+    public async Task PostgresAgentRunBackend_control_plane_lists_counts_replays_and_enforces_per_tenant_quotas()
+    {
+        var scopeFree = $"pg-free-{Guid.NewGuid():N}";
+        var scopePro = $"pg-pro-{Guid.NewGuid():N}";
+        var quotas = new InMemoryAgentTenantQuotaProvider(
+            new Dictionary<string, AgentTenantQuota>
+            {
+                [scopeFree] = new(MaxOutstandingRuns: 1),
+                [scopePro] = new(MaxOutstandingRuns: 3)
+            });
+
+        await using var backend = new PostgresAgentRunBackend(
+            _connectionString,
+            RecordTypeInfo,
+            options: new AgentRunBackendOptions { QuotaProvider = quotas });
+        await backend.EnsureSchemaAsync();
+
+        var sFree = await backend.SubmitAsync(new AgentRunRequest("h-cp", "{\"tier\":\"free\"}", ScopeKey: scopeFree));
+        Assert.ThrowsAsync<AgentRunAdmissionRejectedException>(async () =>
+            await backend.SubmitAsync(new AgentRunRequest("h-cp", "{}", ScopeKey: scopeFree)));
+
+        await backend.SubmitAsync(new AgentRunRequest("h-cp", "{\"tier\":\"pro\"}", ScopeKey: scopePro));
+        await backend.SubmitAsync(new AgentRunRequest("h-cp", "{\"tier\":\"pro\"}", ScopeKey: scopePro));
+
+        // Fail free run
+        var lease = await backend.ClaimAsync("w-cp", TimeSpan.FromMinutes(1), new AgentRunClaimFilter(ScopeKey: scopeFree));
+        Assert.That(lease, Is.Not.Null);
+        await backend.FailAsync(lease!, new AgentRunFailure("err", "failed", Retryable: false));
+
+        var failed = await backend.ListRunsAsync(new AgentRunQuery(ScopeKey: scopeFree, Status: AgentRunStatus.Failed));
+        Assert.That(failed, Has.Count.EqualTo(1));
+        Assert.That(failed[0].RunId, Is.EqualTo(sFree.RunId));
+
+        var depths = await backend.GetQueueDepthsAsync(scopeFree);
+        Assert.That(depths, Has.Count.EqualTo(1));
+        Assert.That(depths[0].FailedCount, Is.EqualTo(1));
+
+        var replayed = await backend.ReplayAsync(sFree.RunId);
+        Assert.That(replayed, Is.Not.Null);
+        Assert.That(replayed!.RunId, Is.Not.EqualTo(sFree.RunId));
+    }
+
     private sealed class ManualTimeProvider(DateTimeOffset initialUtc) : TimeProvider
     {
         private DateTimeOffset _utcNow = initialUtc;

@@ -9,6 +9,39 @@ public sealed record AgentRunBackendOptions
     /// <summary>Maximum simultaneously leased runs for one scope; null means unlimited.</summary>
     public int? MaxLeasedRunsPerScope { get; init; }
 
+    /// <summary>Optional per-scope quota provider that overrides global limits per tenant/scope.</summary>
+    public IAgentTenantQuotaProvider? QuotaProvider { get; init; }
+
+    /// <summary>Resolves the effective outstanding-run limit for <paramref name="scopeKey"/>.</summary>
+    public async ValueTask<int?> ResolveMaxOutstandingRunsAsync(
+        string scopeKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (QuotaProvider is not null)
+        {
+            var quota = await QuotaProvider.GetQuotaAsync(scopeKey, cancellationToken).ConfigureAwait(false);
+            if (quota?.MaxOutstandingRuns is { } overrideLimit)
+                return overrideLimit;
+        }
+
+        return MaxOutstandingRunsPerScope;
+    }
+
+    /// <summary>Resolves the effective leased-run concurrency limit for <paramref name="scopeKey"/>.</summary>
+    public async ValueTask<int?> ResolveMaxLeasedRunsAsync(
+        string scopeKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (QuotaProvider is not null)
+        {
+            var quota = await QuotaProvider.GetQuotaAsync(scopeKey, cancellationToken).ConfigureAwait(false);
+            if (quota?.MaxLeasedRuns is { } overrideLimit)
+                return overrideLimit;
+        }
+
+        return MaxLeasedRunsPerScope;
+    }
+
     /// <summary>Validates configured limits.</summary>
     public void Validate()
     {

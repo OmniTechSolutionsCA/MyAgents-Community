@@ -4,6 +4,7 @@ using MyAgents.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Security;
 
 namespace MyAgents.Runtime.Workers;
 
@@ -13,18 +14,21 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
     private readonly Dictionary<string, IAgentRunHandler> _handlers;
     private readonly AgentRunWorkerOptions _options;
     private readonly ILogger<AgentRunWorkerService> _logger;
+    private readonly IAgentTenantContextAccessor? _tenantContextAccessor;
     private readonly string _workerId;
 
     public AgentRunWorkerService(
         IAgentRunBackend backend,
         IEnumerable<IAgentRunHandler> handlers,
         IOptions<AgentRunWorkerOptions> options,
-        ILogger<AgentRunWorkerService> logger)
+        ILogger<AgentRunWorkerService> logger,
+        IAgentTenantContextAccessor? tenantContextAccessor = null)
     {
         _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         ArgumentNullException.ThrowIfNull(handlers);
         ArgumentNullException.ThrowIfNull(options);
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _tenantContextAccessor = tenantContextAccessor;
         _options = options.Value;
         ValidateOptions(_options);
 
@@ -139,6 +143,12 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                     lease,
                     checkpoint,
                     cancellationToken));
+
+            using var tenantScope = _tenantContextAccessor is not null
+                && !string.IsNullOrWhiteSpace(lease.Request.ScopeKey)
+                && !lease.Request.ScopeKey.Contains(':', StringComparison.Ordinal)
+                ? _tenantContextAccessor.BeginScope(new AgentTenantContext(lease.Request.ScopeKey))
+                : null;
 
             var result = await handler.ExecuteAsync(context, executionCancellation.Token).ConfigureAwait(false);
             if (stoppingToken.IsCancellationRequested ||
