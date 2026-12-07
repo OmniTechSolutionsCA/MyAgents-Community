@@ -426,7 +426,8 @@ TYPE class MyAgents.Core.Execution.AgentRunLeaseRenewal
   METHOD string ToString()
   METHOD void Deconstruct(bool& LeaseIsValid, bool& CancellationRequested, System.Nullable<System.DateTimeOffset>& LeaseExpiresAt)
 TYPE class MyAgents.Core.Execution.AgentRunQuery
-  CTOR AgentRunQuery(string ScopeKey, string HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus> Status, int Limit)
+  CTOR AgentRunQuery(string ScopeKey, string HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus> Status, int Limit, System.Nullable<System.DateTimeOffset> CreatedBefore)
+  PROP System.Nullable<System.DateTimeOffset> CreatedBefore { get; set; }
   PROP string HandlerId { get; set; }
   PROP int Limit { get; set; }
   PROP string ScopeKey { get; set; }
@@ -436,7 +437,7 @@ TYPE class MyAgents.Core.Execution.AgentRunQuery
   METHOD bool Equals(object obj)
   METHOD int GetHashCode()
   METHOD string ToString()
-  METHOD void Deconstruct(string& ScopeKey, string& HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus>& Status, int& Limit)
+  METHOD void Deconstruct(string& ScopeKey, string& HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus>& Status, int& Limit, System.Nullable<System.DateTimeOffset>& CreatedBefore)
   METHOD void Validate()
 TYPE class MyAgents.Core.Execution.AgentRunRecord
   CTOR AgentRunRecord(string RunId, MyAgents.Core.Execution.AgentRunRequest Request, MyAgents.Core.Execution.AgentRunStatus Status, int Attempt, int FailureCount, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, System.Nullable<System.DateTimeOffset> NextAttemptAt, string OutputJson, string FailureCode, string FailureMessage, string CheckpointJson, string ResumeInputJson, string PendingInputDescription, string WorkerId, string LeaseId, System.Nullable<long> FencingToken, System.Nullable<System.DateTimeOffset> LeaseExpiresAt, bool CancellationRequested)
@@ -650,6 +651,7 @@ TYPE interface MyAgents.Core.Execution.IAgentRunBatchController
 TYPE interface MyAgents.Core.Execution.IAgentRunControlPlane
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> ReplayAsync(string runId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> ListRunsAsync(MyAgents.Core.Execution.AgentRunQuery query, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunSubmission>> ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScopeQueueDepth>> GetQueueDepthsAsync(string scopeKey, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.IAgentRunHandler
   PROP string HandlerId { get; }
@@ -687,6 +689,7 @@ TYPE class MyAgents.Core.Execution.TenantScopedRunBackend
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> ReplayAsync(string runId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> SubmitAsync(MyAgents.Core.Execution.AgentRunRequest request, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> ListRunsAsync(MyAgents.Core.Execution.AgentRunQuery query, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunSubmission>> ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScopeQueueDepth>> GetQueueDepthsAsync(string scopeKey, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> CancelAsync(string runId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> CompleteAsync(MyAgents.Core.Execution.AgentRunLease lease, string outputJson, System.Threading.CancellationToken cancellationToken)

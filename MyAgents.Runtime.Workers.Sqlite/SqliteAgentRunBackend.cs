@@ -123,10 +123,12 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             FROM agent_runs
             WHERE ($scope_key IS NULL OR scope_key = $scope_key)
               AND ($status IS NULL OR status = $status)
+              AND ($created_before IS NULL OR created_ticks < $created_before)
             ORDER BY created_ticks DESC, run_id DESC;
             """;
         command.Parameters.AddWithValue("$scope_key", (object?)query.ScopeKey ?? DBNull.Value);
         command.Parameters.AddWithValue("$status", query.Status is { } s ? (int)s : DBNull.Value);
+        command.Parameters.AddWithValue("$created_before", query.CreatedBefore is { } cb ? cb.UtcTicks : DBNull.Value);
 
         var records = new List<AgentRunRecord>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -202,6 +204,27 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         }
 
         return await SubmitAsync(record.Request with { IdempotencyKey = null }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+        AgentRunQuery filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var candidates = await ListRunsAsync(filter, cancellationToken).ConfigureAwait(false);
+        var submissions = new List<AgentRunSubmission>();
+        foreach (var record in candidates)
+        {
+            if (record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+                continue;
+
+            var replayed = await ReplayAsync(record.RunId, cancellationToken).ConfigureAwait(false);
+            if (replayed is not null)
+                submissions.Add(replayed);
+        }
+
+        return submissions;
     }
 
     /// <inheritdoc />

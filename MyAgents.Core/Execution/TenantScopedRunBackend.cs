@@ -196,6 +196,16 @@ public sealed class TenantScopedRunBackend : IAgentRunBackend, IAgentRunControlP
         return await controlPlane.ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+        AgentRunQuery filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var controlPlane = RequireControlPlane();
+        return controlPlane.ReplayBatchAsync(filter with { ScopeKey = TenantId }, cancellationToken);
+    }
+
     private IAgentRunControlPlane RequireControlPlane() =>
         _inner as IAgentRunControlPlane
         ?? throw new NotSupportedException($"Inner backend '{_inner.GetType().Name}' does not implement {nameof(IAgentRunControlPlane)}.");

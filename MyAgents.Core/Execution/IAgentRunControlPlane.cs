@@ -24,4 +24,12 @@ public interface IAgentRunControlPlane
     ValueTask<AgentRunSubmission?> ReplayAsync(
         string runId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replays all replayable terminal (<see cref="AgentRunStatus.Failed"/>, <see cref="AgentRunStatus.Cancelled"/>,
+    /// or <see cref="AgentRunStatus.DeadlineExceeded"/>) runs matching <paramref name="filter"/> up to <see cref="AgentRunQuery.Limit"/>.
+    /// </summary>
+    ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+        AgentRunQuery filter,
+        CancellationToken cancellationToken = default);
 }

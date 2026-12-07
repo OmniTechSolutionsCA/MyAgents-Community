@@ -14,6 +14,8 @@ TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeOptions
   PROP int MaxParallelToolCalls { get; set; }
   PROP int MaxToolRoundTrips { get; set; }
   PROP System.Nullable<float> Temperature { get; set; }
+  PROP MyAgents.Core.Security.IAgentTenantContextAccessor TenantContextAccessor { get; set; }
+  PROP MyAgents.Core.Execution.IAgentTenantQuotaProvider TenantQuotaProvider { get; set; }
   PROP bool TerminateOnUnknownTool { get; set; }
   PROP MyAgents.Core.Tools.ToolErrorMode ToolErrorMode { get; set; }
 TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeServiceCollectionExtensions

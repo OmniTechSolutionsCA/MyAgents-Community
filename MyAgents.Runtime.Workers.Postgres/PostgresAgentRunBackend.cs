@@ -185,12 +185,14 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAgentRunControl
             WHERE ($1::text IS NULL OR scope_key = $1)
               AND ($2::int IS NULL OR status = $2)
               AND ($3::text IS NULL OR record_json->'Request'->>'HandlerId' = $3 OR record_json->'request'->>'handlerId' = $3)
+              AND ($4::timestamptz IS NULL OR created_at < $4)
             ORDER BY created_at DESC, run_id DESC
-            LIMIT $4;
+            LIMIT $5;
             """);
         cmd.Parameters.AddWithValue((object?)query.ScopeKey ?? DBNull.Value);
         cmd.Parameters.AddWithValue(query.Status is { } s ? (int)s : DBNull.Value);
         cmd.Parameters.AddWithValue((object?)query.HandlerId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)query.CreatedBefore ?? DBNull.Value);
         cmd.Parameters.AddWithValue(query.Limit);
 
         var records = new List<AgentRunRecord>();
@@ -254,6 +256,27 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAgentRunControl
         }
 
         return await SubmitAsync(record.Request with { IdempotencyKey = null }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+        AgentRunQuery filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var candidates = await ListRunsAsync(filter, cancellationToken).ConfigureAwait(false);
+        var submissions = new List<AgentRunSubmission>();
+        foreach (var record in candidates)
+        {
+            if (record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+                continue;
+
+            var replayed = await ReplayAsync(record.RunId, cancellationToken).ConfigureAwait(false);
+            if (replayed is not null)
+                submissions.Add(replayed);
+        }
+
+        return submissions;
     }
 
     /// <inheritdoc />

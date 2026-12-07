@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Security;
 
 namespace MyAgents.Runtime.Workers;
 
@@ -37,6 +39,10 @@ public static class AgentRunWorkerServiceCollectionExtensions
         services.AddSingleton<AgentRunBatchController>(serviceProvider =>
             new AgentRunBatchController(serviceProvider.GetRequiredService<IAgentRunBackend>() as IAgentRunBatchController
                 ?? throw new InvalidOperationException("The configured run backend does not support batch cancellation.")));
+        services.TryAddSingleton<IAgentTenantContextAccessor, AsyncLocalAgentTenantContextAccessor>();
+        services.TryAddSingleton<IAgentRunControlPlane>(serviceProvider =>
+            serviceProvider.GetRequiredService<IAgentRunBackend>() as IAgentRunControlPlane
+            ?? throw new InvalidOperationException("The configured run backend does not support control-plane operations."));
         services.AddHostedService<AgentRunWorkerService>();
         return services;
     }

@@ -44,6 +44,8 @@
       href: execution/scoped-worker-claiming.md
     - name: .NET Aspire Integration (RFC 0008)
       href: execution/aspire-integration.md
+    - name: Multi-Tenant Control Plane (RFC 0009)
+      href: execution/multi-tenant-control-plane.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores

@@ -87,7 +87,8 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
                 .Where(run =>
                     (query.ScopeKey is null || string.Equals(run.Request.ScopeKey, query.ScopeKey, StringComparison.Ordinal)) &&
                     (query.HandlerId is null || string.Equals(run.Request.HandlerId, query.HandlerId, StringComparison.Ordinal)) &&
-                    (query.Status is null || run.Status == query.Status))
+                    (query.Status is null || run.Status == query.Status) &&
+                    (query.CreatedBefore is null || run.CreatedAt < query.CreatedBefore.Value))
                 .OrderByDescending(static run => run.CreatedAt)
                 .ThenByDescending(static run => run.RunId, StringComparer.Ordinal)
                 .Take(query.Limit)
@@ -143,6 +144,27 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         }
 
         return await SubmitAsync(replayRequest, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+        AgentRunQuery filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var candidates = await ListRunsAsync(filter, cancellationToken).ConfigureAwait(false);
+        var submissions = new List<AgentRunSubmission>();
+        foreach (var record in candidates)
+        {
+            if (record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+                continue;
+
+            var replayed = await ReplayAsync(record.RunId, cancellationToken).ConfigureAwait(false);
+            if (replayed is not null)
+                submissions.Add(replayed);
+        }
+
+        return submissions;
     }
 
     /// <inheritdoc />
@@ -215,7 +237,7 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
     }
 
     /// <inheritdoc />
-    public ValueTask<AgentRunLease?> ClaimAsync(
+    public async ValueTask<AgentRunLease?> ClaimAsync(
         string workerId,
         TimeSpan leaseDuration,
         CancellationToken cancellationToken = default)
@@ -223,6 +245,26 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(workerId);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(leaseDuration, TimeSpan.Zero);
+
+        Dictionary<string, int?>? scopeLimits = null;
+        if (_options.QuotaProvider is not null)
+        {
+            string[] scopes;
+            lock (_sync)
+            {
+                scopes = _runs.Values
+                    .Where(static run => run.Request.ScopeKey is not null && !IsTerminal(run.Status))
+                    .Select(static run => run.Request.ScopeKey!)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray();
+            }
+
+            scopeLimits = new Dictionary<string, int?>(StringComparer.Ordinal);
+            foreach (var scope in scopes)
+            {
+                scopeLimits[scope] = await _options.ResolveMaxLeasedRunsAsync(scope, cancellationToken).ConfigureAwait(false);
+            }
+        }
 
         lock (_sync)
         {
@@ -249,12 +291,12 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
 
             var candidate = _runs.Values
                 .Where(static run => run.Status == AgentRunStatus.Queued)
-                .Where(IsBelowMaxLeasedRunsPerScope)
+                .Where(run => IsBelowEffectiveMaxLeasedRuns(run, scopeLimits))
                 .OrderBy(static run => run.CreatedAt)
                 .FirstOrDefault();
 
             if (candidate is null)
-                return ValueTask.FromResult<AgentRunLease?>(null);
+                return null;
 
             candidate.Status = AgentRunStatus.Leased;
             candidate.Attempt++;
@@ -265,8 +307,22 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
             candidate.CancellationRequested = false;
             candidate.UpdatedAt = now;
 
-            return ValueTask.FromResult<AgentRunLease?>(candidate.ToLease());
+            return candidate.ToLease();
         }
+    }
+
+    private bool IsBelowEffectiveMaxLeasedRuns(MutableRun run, Dictionary<string, int?>? scopeLimits)
+    {
+        int? limit = run.Request.ScopeKey is not null && scopeLimits is not null && scopeLimits.TryGetValue(run.Request.ScopeKey, out var resolved)
+            ? resolved
+            : _options.MaxLeasedRunsPerScope;
+
+        if (limit is not { } maxLeased)
+            return true;
+
+        return _runs.Values.Count(existing =>
+            SameScope(existing.Request.ScopeKey, run.Request.ScopeKey) &&
+            existing.Status == AgentRunStatus.Leased) < maxLeased;
     }
 
     /// <inheritdoc />

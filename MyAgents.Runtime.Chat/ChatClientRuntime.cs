@@ -89,7 +89,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
-            var budget = ResolveExecutionBudget(context);
+            var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
             budget?.Validate();
 
             using var budgetCts = budget?.MaxDuration is { } maxDuration
@@ -1109,10 +1109,25 @@ public sealed class ChatClientRuntime : IAgentRuntime
             return role.Value.ToLowerInvariant();
         }
 
-        private ExecutionBudget? ResolveExecutionBudget(AgentTurnContext context)
-            => context.Capabilities.TryGet<ExecutionBudget>(out var perTurn)
-                ? perTurn
-                : options.DefaultExecutionBudget;
+        private async ValueTask<ExecutionBudget?> ResolveExecutionBudgetAsync(
+            AgentTurnContext context,
+            CancellationToken cancellationToken)
+        {
+            if (context.Capabilities.TryGet<ExecutionBudget>(out var perTurn))
+                return perTurn;
+
+            if (options.TenantContextAccessor?.Current is { } tenant &&
+                options.TenantQuotaProvider is not null)
+            {
+                var quota = await options.TenantQuotaProvider
+                    .GetQuotaAsync(tenant.TenantId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (quota?.DefaultBudget is { } tenantBudget)
+                    return tenantBudget;
+            }
+
+            return options.DefaultExecutionBudget;
+        }
 
         private static void CheckDurationBudget(ExecutionBudget? budget, long startedTimestamp)
         {

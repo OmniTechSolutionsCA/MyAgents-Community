@@ -3,10 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Security;
 using MyAgents.Runtime.Chat;
 using MyAgents.Runtime.Workers;
 using MyAgents.Runtime.Workers.Postgres;
@@ -64,6 +66,8 @@ public static class MyAgentsAspireHostBuilderExtensions
                 sp.GetService<TimeProvider>(),
                 options.Backend));
         builder.Services.AddSingleton<IAgentRunBackend>(sp => sp.GetRequiredService<PostgresAgentRunBackend>());
+        builder.Services.AddSingleton<IAgentRunControlPlane>(sp => sp.GetRequiredService<PostgresAgentRunBackend>());
+        builder.Services.TryAddSingleton<IAgentTenantContextAccessor, AsyncLocalAgentTenantContextAccessor>();
 
         builder.Services.AddSingleton(sp =>
             new PostgresAgentScheduleStore(
