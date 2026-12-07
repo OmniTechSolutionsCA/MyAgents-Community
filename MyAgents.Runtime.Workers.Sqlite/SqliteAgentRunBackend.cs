@@ -13,7 +13,7 @@ namespace MyAgents.Runtime.Workers.Sqlite;
 /// database on reliable local storage; SQLite is not a distributed database and this adapter does
 /// not establish multi-host throughput or availability.
 /// </remarks>
-public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCatalog, IAgentRunBatchController
+public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCatalog, IAgentRunBatchController, IAgentRunControlPlane
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
     private readonly string _connectionString;
@@ -73,7 +73,11 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             }
         }
 
-        if (_options.MaxOutstandingRunsPerScope is { } outstandingLimit &&
+        var effectiveOutstandingLimit = request.ScopeKey is not null
+            ? await _options.ResolveMaxOutstandingRunsAsync(request.ScopeKey, cancellationToken).ConfigureAwait(false)
+            : _options.MaxOutstandingRunsPerScope;
+
+        if (effectiveOutstandingLimit is { } outstandingLimit &&
             await CountOutstandingInScopeAsync(connection, transaction, request.ScopeKey, cancellationToken).ConfigureAwait(false) >= outstandingLimit)
         {
             throw new AgentRunAdmissionRejectedException(request.ScopeKey, outstandingLimit);
@@ -102,6 +106,102 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var stored = await FindByIdAsync(connection, transaction: null, runId, cancellationToken).ConfigureAwait(false);
         return stored?.Record;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunRecord>> ListRunsAsync(
+        AgentRunQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        query.Validate();
+
+        await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT record_json
+            FROM agent_runs
+            WHERE ($scope_key IS NULL OR scope_key = $scope_key)
+              AND ($status IS NULL OR status = $status)
+            ORDER BY created_ticks DESC, run_id DESC;
+            """;
+        command.Parameters.AddWithValue("$scope_key", (object?)query.ScopeKey ?? DBNull.Value);
+        command.Parameters.AddWithValue("$status", query.Status is { } s ? (int)s : DBNull.Value);
+
+        var records = new List<AgentRunRecord>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var record = JsonSerializer.Deserialize<AgentRunRecord>(reader.GetString(0), s_jsonOptions)
+                ?? throw new InvalidOperationException("A persisted run record could not be deserialized.");
+            if (query.HandlerId is not null && !string.Equals(record.Request.HandlerId, query.HandlerId, StringComparison.Ordinal))
+                continue;
+
+            records.Add(record);
+            if (records.Count >= query.Limit)
+                break;
+        }
+
+        return records;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentScopeQueueDepth>> GetQueueDepthsAsync(
+        string? scopeKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT
+                scope_key,
+                SUM(CASE WHEN status IN ($queued, $retry) THEN 1 ELSE 0 END) AS queued_count,
+                SUM(CASE WHEN status = $leased THEN 1 ELSE 0 END) AS leased_count,
+                SUM(CASE WHEN status = $waiting THEN 1 ELSE 0 END) AS waiting_count,
+                SUM(CASE WHEN status IN ($failed, $deadline) THEN 1 ELSE 0 END) AS failed_count
+            FROM agent_runs
+            WHERE scope_key IS NOT NULL
+              AND ($scope_key IS NULL OR scope_key = $scope_key)
+            GROUP BY scope_key
+            ORDER BY scope_key;
+            """;
+        command.Parameters.AddWithValue("$queued", (int)AgentRunStatus.Queued);
+        command.Parameters.AddWithValue("$retry", (int)AgentRunStatus.RetryScheduled);
+        command.Parameters.AddWithValue("$leased", (int)AgentRunStatus.Leased);
+        command.Parameters.AddWithValue("$waiting", (int)AgentRunStatus.WaitingForInput);
+        command.Parameters.AddWithValue("$failed", (int)AgentRunStatus.Failed);
+        command.Parameters.AddWithValue("$deadline", (int)AgentRunStatus.DeadlineExceeded);
+        command.Parameters.AddWithValue("$scope_key", (object?)scopeKey ?? DBNull.Value);
+
+        var results = new List<AgentScopeQueueDepth>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new AgentScopeQueueDepth(
+                reader.GetString(0),
+                reader.GetInt32(1),
+                reader.GetInt32(2),
+                reader.GetInt32(3),
+                reader.GetInt32(4)));
+        }
+
+        return results;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<AgentRunSubmission?> ReplayAsync(
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        var record = await GetAsync(runId, cancellationToken).ConfigureAwait(false);
+        if (record is null ||
+            record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+        {
+            return null;
+        }
+
+        return await SubmitAsync(record.Request with { IdempotencyKey = null }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

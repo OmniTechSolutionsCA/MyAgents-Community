@@ -6,7 +6,7 @@ namespace MyAgents.Testing;
 /// Single-process implementation of <see cref="IAgentRunBackend"/> for deterministic tests
 /// and local development. It does not survive process exit or coordinate separate processes.
 /// </summary>
-public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCatalog, IAgentRunBatchController
+public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCatalog, IAgentRunBatchController, IAgentRunControlPlane
 {
     private readonly object _sync = new();
     private readonly Dictionary<string, MutableRun> _runs = new(StringComparer.Ordinal);
@@ -29,12 +29,16 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
     }
 
     /// <inheritdoc />
-    public ValueTask<AgentRunSubmission> SubmitAsync(
+    public async ValueTask<AgentRunSubmission> SubmitAsync(
         AgentRunRequest request,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateRequest(request);
+
+        int? effectiveOutstandingLimit = request.ScopeKey is not null
+            ? await _options.ResolveMaxOutstandingRunsAsync(request.ScopeKey, cancellationToken).ConfigureAwait(false)
+            : _options.MaxOutstandingRunsPerScope;
 
         lock (_sync)
         {
@@ -49,10 +53,10 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
                         "The idempotency key is already associated with a different run request.");
                 }
 
-                return ValueTask.FromResult(new AgentRunSubmission(existingRunId, WasDeduplicated: true));
+                return new AgentRunSubmission(existingRunId, WasDeduplicated: true);
             }
 
-            if (_options.MaxOutstandingRunsPerScope is { } limit &&
+            if (effectiveOutstandingLimit is { } limit &&
                 _runs.Values.Count(run => SameScope(run.Request.ScopeKey, request.ScopeKey) && !IsTerminal(run.Status)) >= limit)
             {
                 throw new AgentRunAdmissionRejectedException(request.ScopeKey, limit);
@@ -64,8 +68,81 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
             if (idempotencyKey is not null)
                 _idempotencyKeys.Add(idempotencyKey, runId);
 
-            return ValueTask.FromResult(new AgentRunSubmission(runId, WasDeduplicated: false));
+            return new AgentRunSubmission(runId, WasDeduplicated: false);
         }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentRunRecord>> ListRunsAsync(
+        AgentRunQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(query);
+        query.Validate();
+
+        lock (_sync)
+        {
+            IReadOnlyList<AgentRunRecord> records = _runs.Values
+                .Where(run =>
+                    (query.ScopeKey is null || string.Equals(run.Request.ScopeKey, query.ScopeKey, StringComparison.Ordinal)) &&
+                    (query.HandlerId is null || string.Equals(run.Request.HandlerId, query.HandlerId, StringComparison.Ordinal)) &&
+                    (query.Status is null || run.Status == query.Status))
+                .OrderByDescending(static run => run.CreatedAt)
+                .ThenByDescending(static run => run.RunId, StringComparer.Ordinal)
+                .Take(query.Limit)
+                .Select(static run => run.ToRecord())
+                .ToArray();
+            return ValueTask.FromResult(records);
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentScopeQueueDepth>> GetQueueDepthsAsync(
+        string? scopeKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            IReadOnlyList<AgentScopeQueueDepth> depths = _runs.Values
+                .Where(run => run.Request.ScopeKey is not null &&
+                    (scopeKey is null || string.Equals(run.Request.ScopeKey, scopeKey, StringComparison.Ordinal)))
+                .GroupBy(static run => run.Request.ScopeKey!, StringComparer.Ordinal)
+                .OrderBy(static g => g.Key, StringComparer.Ordinal)
+                .Select(static g => new AgentScopeQueueDepth(
+                    g.Key,
+                    QueuedCount: g.Count(static r => r.Status is AgentRunStatus.Queued or AgentRunStatus.RetryScheduled),
+                    LeasedCount: g.Count(static r => r.Status == AgentRunStatus.Leased),
+                    WaitingForInputCount: g.Count(static r => r.Status == AgentRunStatus.WaitingForInput),
+                    FailedCount: g.Count(static r => r.Status is AgentRunStatus.Failed or AgentRunStatus.DeadlineExceeded)))
+                .ToArray();
+            return ValueTask.FromResult(depths);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<AgentRunSubmission?> ReplayAsync(
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+
+        AgentRunRequest? replayRequest;
+        lock (_sync)
+        {
+            if (!_runs.TryGetValue(runId, out var run) ||
+                run.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
+            {
+                return null;
+            }
+
+            replayRequest = run.Request with { IdempotencyKey = null };
+        }
+
+        return await SubmitAsync(replayRequest, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
