@@ -45,6 +45,7 @@ public static class MyAgentsAspireHostBuilderExtensions
         var options = new MyAgentsAspireOptions();
         BindFromConfiguration(builder.Configuration.GetSection(options.ConfigurationSectionName), options);
         configure?.Invoke(options);
+        options.Validate();
         options.Backend.Validate();
 
         var connectionString = builder.Configuration.GetConnectionString(connectionName);

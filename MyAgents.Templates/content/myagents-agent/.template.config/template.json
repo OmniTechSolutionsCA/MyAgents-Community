@@ -1,7 +1,7 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "OmniTechSolutionsCA",
-  "classifications": [ "AI", "Agents", "Console" ],
+  "classifications": [ "AI", "Agents", "Console", "Aspire" ],
   "identity": "MyAgents.Templates.Agent.CSharp",
   "name": "MyAgents Agent App",
   "shortName": "myagents-agent",
@@ -10,5 +10,30 @@
     "type": "project"
   },
   "sourceName": "MyAgentsApp",
-  "preferNameDirectory": true
+  "preferNameDirectory": true,
+  "symbols": {
+    "backend": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "inmemory",
+      "description": "Durable run backend to scaffold (inmemory, sqlite, or postgres).",
+      "choices": [
+        { "choice": "inmemory", "description": "In-memory backend for local development and tests" },
+        { "choice": "sqlite", "description": "Single-machine durable SQLite backend" },
+        { "choice": "postgres", "description": "Multi-node durable PostgreSQL backend" }
+      ]
+    },
+    "aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Wire .NET Aspire integration via AddMyAgentsAspire()."
+    },
+    "withSchedules": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Include UTC CronSchedule and AgentRunSchedulerService setup."
+    }
+  }
 }

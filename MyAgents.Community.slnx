@@ -17,5 +17,6 @@
   <Project Path="community/samples/DurableAgentRuns/DurableAgentRuns.csproj" />
   <Project Path="community/samples/NativeAotTools/NativeAotTools.csproj" />
   <Project Path="community/samples/SelfHostedPostgres/SelfHostedPostgres.csproj" />
+  <Project Path="community/samples/AspireAgents/AspireAgents.csproj" />
   <Project Path="eng/MyAgents.Benchmarks/MyAgents.Benchmarks.csproj" />
 </Solution>

@@ -160,3 +160,26 @@ public sealed class UtcClockFeature : IAgentFeature
 - Explore [Package Ecosystem](packages.md) to discover additional modules like RAG, background workers, and source generators.
 - Learn about [NativeAOT Tools](../tools/nativeaot-tools.md) for compile-time reflection-free performance.
 - Learn about [Agent State Graphs](../workflows/agent-graphs.md) and [Durable Runs](../execution/durable-runs.md) for crash-resilient background processing.
+
+
+## 5. 3-Minute Durable & .NET Aspire Setup
+
+Scaffold a new agent app with `dotnet new` (supporting `--backend inmemory|sqlite|postgres`, `--aspire`, and `--with-schedules`):
+
+```bash
+dotnet new install MyAgents.Templates
+dotnet new myagents-agent -n MyDurableAgent --backend postgres --aspire --with-schedules
+```
+
+In an ASP.NET Core / `.NET Aspire` host, wire PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, OpenTelemetry, and control-plane Minimal API endpoints in two calls:
+
+```csharp
+builder.AddMyAgentsAspire("agentsdb");
+
+var app = builder.Build();
+app.MapMyAgentsControlPlane("/myagents");
+app.MapHealthChecks("/health");
+app.Run();
+```
+
+See the runnable sample in `community/samples/AspireAgents`.

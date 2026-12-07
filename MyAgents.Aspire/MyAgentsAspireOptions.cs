@@ -52,4 +52,12 @@ public sealed class MyAgentsAspireOptions
 
     /// <summary>Optional NativeAOT-safe <see cref="JsonTypeInfo{T}"/> for <see cref="AgentRunRecord"/>.</summary>
     public JsonTypeInfo<AgentRunRecord>? RecordTypeInfo { get; set; }
+
+    /// <summary>Validates Aspire integration options eagerly at startup.</summary>
+    public void Validate()
+    {
+        Backend.Validate();
+        if (EnableDistributedRateLimiting)
+            ArgumentOutOfRangeException.ThrowIfLessThan(DistributedRateLimitRequestsPerMinute, 1, nameof(DistributedRateLimitRequestsPerMinute));
+    }
 }
