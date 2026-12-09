@@ -426,8 +426,9 @@ TYPE class MyAgents.Core.Execution.AgentRunLeaseRenewal
   METHOD string ToString()
   METHOD void Deconstruct(bool& LeaseIsValid, bool& CancellationRequested, System.Nullable<System.DateTimeOffset>& LeaseExpiresAt)
 TYPE class MyAgents.Core.Execution.AgentRunQuery
-  CTOR AgentRunQuery(string ScopeKey, string HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus> Status, int Limit, System.Nullable<System.DateTimeOffset> CreatedBefore)
+  CTOR AgentRunQuery(string ScopeKey, string HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus> Status, int Limit, System.Nullable<System.DateTimeOffset> CreatedBefore, string CreatedBeforeRunId)
   PROP System.Nullable<System.DateTimeOffset> CreatedBefore { get; set; }
+  PROP string CreatedBeforeRunId { get; set; }
   PROP string HandlerId { get; set; }
   PROP int Limit { get; set; }
   PROP string ScopeKey { get; set; }
@@ -437,7 +438,7 @@ TYPE class MyAgents.Core.Execution.AgentRunQuery
   METHOD bool Equals(object obj)
   METHOD int GetHashCode()
   METHOD string ToString()
-  METHOD void Deconstruct(string& ScopeKey, string& HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus>& Status, int& Limit, System.Nullable<System.DateTimeOffset>& CreatedBefore)
+  METHOD void Deconstruct(string& ScopeKey, string& HandlerId, System.Nullable<MyAgents.Core.Execution.AgentRunStatus>& Status, int& Limit, System.Nullable<System.DateTimeOffset>& CreatedBefore, string& CreatedBeforeRunId)
   METHOD void Validate()
 TYPE class MyAgents.Core.Execution.AgentRunRecord
   CTOR AgentRunRecord(string RunId, MyAgents.Core.Execution.AgentRunRequest Request, MyAgents.Core.Execution.AgentRunStatus Status, int Attempt, int FailureCount, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, System.Nullable<System.DateTimeOffset> NextAttemptAt, string OutputJson, string FailureCode, string FailureMessage, string CheckpointJson, string ResumeInputJson, string PendingInputDescription, string WorkerId, string LeaseId, System.Nullable<long> FencingToken, System.Nullable<System.DateTimeOffset> LeaseExpiresAt, bool CancellationRequested)

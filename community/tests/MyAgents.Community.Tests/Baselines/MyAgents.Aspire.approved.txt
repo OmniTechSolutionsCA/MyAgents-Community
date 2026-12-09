@@ -1,5 +1,5 @@
 TYPE class MyAgents.Aspire.MyAgentsAspireEndpointRouteBuilderExtensions
-  METHOD Microsoft.AspNetCore.Routing.RouteGroupBuilder MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix)
+  METHOD Microsoft.AspNetCore.Routing.RouteGroupBuilder MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix, System.Action<MyAgents.Aspire.MyAgentsControlPlaneEndpointOptions> configure)
 TYPE class MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
   METHOD Microsoft.Extensions.Hosting.IHostApplicationBuilder AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder builder, string connectionName, System.Action<MyAgents.Aspire.MyAgentsAspireOptions> configure)
 TYPE class MyAgents.Aspire.MyAgentsAspireOptions
@@ -20,3 +20,7 @@ TYPE class MyAgents.Aspire.MyAgentsAspireOptions
   PROP bool EnsureSchemaOnStartup { get; set; }
   PROP System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Execution.AgentRunRecord> RecordTypeInfo { get; set; }
   METHOD void Validate()
+TYPE class MyAgents.Aspire.MyAgentsControlPlaneEndpointOptions
+  CTOR MyAgentsControlPlaneEndpointOptions()
+  PROP bool AllowUnscopedAccess { get; set; }
+  PROP System.Func<Microsoft.AspNetCore.Http.HttpContext, string> TenantResolver { get; set; }

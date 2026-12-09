@@ -123,12 +123,15 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             FROM agent_runs
             WHERE ($scope_key IS NULL OR scope_key = $scope_key)
               AND ($status IS NULL OR status = $status)
-              AND ($created_before IS NULL OR created_ticks < $created_before)
+              AND ($created_before IS NULL
+                   OR created_ticks < $created_before
+                   OR ($created_before_run_id IS NOT NULL AND created_ticks = $created_before AND run_id < $created_before_run_id))
             ORDER BY created_ticks DESC, run_id DESC;
             """;
         command.Parameters.AddWithValue("$scope_key", (object?)query.ScopeKey ?? DBNull.Value);
         command.Parameters.AddWithValue("$status", query.Status is { } s ? (int)s : DBNull.Value);
-        command.Parameters.AddWithValue("$created_before", query.CreatedBefore is { } cb ? cb.UtcTicks : DBNull.Value);
+        command.Parameters.AddWithValue("$created_before", query.CreatedBefore is { } cb ? ToTicks(cb) : DBNull.Value);
+        command.Parameters.AddWithValue("$created_before_run_id", (object?)query.CreatedBeforeRunId ?? DBNull.Value);
 
         var records = new List<AgentRunRecord>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

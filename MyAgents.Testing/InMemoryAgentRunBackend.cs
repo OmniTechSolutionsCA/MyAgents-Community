@@ -88,7 +88,7 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
                     (query.ScopeKey is null || string.Equals(run.Request.ScopeKey, query.ScopeKey, StringComparison.Ordinal)) &&
                     (query.HandlerId is null || string.Equals(run.Request.HandlerId, query.HandlerId, StringComparison.Ordinal)) &&
                     (query.Status is null || run.Status == query.Status) &&
-                    (query.CreatedBefore is null || run.CreatedAt < query.CreatedBefore.Value))
+                    IsAfterCursor(run, query))
                 .OrderByDescending(static run => run.CreatedAt)
                 .ThenByDescending(static run => run.RunId, StringComparer.Ordinal)
                 .Take(query.Limit)
@@ -309,6 +309,19 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
 
             return candidate.ToLease();
         }
+    }
+
+    /// <summary>
+    /// Keyset cursor predicate matching the (<c>CreatedAt DESC</c>, ordinal <c>RunId DESC</c>) listing order.
+    /// </summary>
+    private static bool IsAfterCursor(MutableRun run, AgentRunQuery query)
+    {
+        if (query.CreatedBefore is not { } createdBefore || run.CreatedAt < createdBefore)
+            return true;
+
+        return query.CreatedBeforeRunId is not null &&
+               run.CreatedAt == createdBefore &&
+               string.CompareOrdinal(run.RunId, query.CreatedBeforeRunId) < 0;
     }
 
     private bool IsBelowEffectiveMaxLeasedRuns(MutableRun run, Dictionary<string, int?>? scopeLimits)

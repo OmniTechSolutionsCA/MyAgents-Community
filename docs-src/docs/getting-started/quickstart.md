@@ -164,22 +164,33 @@ public sealed class UtcClockFeature : IAgentFeature
 
 ## 5. 3-Minute Durable & .NET Aspire Setup
 
-Scaffold a new agent app with `dotnet new` (supporting `--backend inmemory|sqlite|postgres`, `--aspire`, and `--with-schedules`):
+Scaffold a new agent app with `dotnet new`:
 
 ```bash
 dotnet new install MyAgents.Templates
-dotnet new myagents-agent -n MyDurableAgent --backend postgres --aspire --with-schedules
+dotnet new myagents-agent -n MyDurableAgent --backend sqlite --with-schedules
 ```
 
-In an ASP.NET Core / `.NET Aspire` host, wire PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, OpenTelemetry, and control-plane Minimal API endpoints in two calls:
+| Options | Generated app |
+|---|---|
+| *(none)* | Console app that runs one agent turn in-process |
+| `--backend sqlite` / `--backend postgres` | Generic Host worker with a durable run backend and an `AgentTurnRunHandler` |
+| `--with-schedules` | Adds durable UTC cron scheduling with a sample hourly schedule (stored in SQLite when the backend is in-memory) |
+| `--aspire` | ASP.NET Core app with `AddMyAgentsAspire`, tenant-isolated control-plane endpoints, and `/health` (implies PostgreSQL) |
+
+In an ASP.NET Core / `.NET Aspire` host, wire PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, OpenTelemetry, and the control-plane Minimal API:
 
 ```csharp
 builder.AddMyAgentsAspire("agentsdb");
 
 var app = builder.Build();
-app.MapMyAgentsControlPlane("/myagents");
+app.MapMyAgentsControlPlane("/myagents", controlPlane =>
+{
+    // Each request is bound to one tenant; callers can only reach their own tenant's runs.
+    controlPlane.TenantResolver = httpContext => httpContext.User.FindFirst("tenant_id")?.Value;
+}).RequireAuthorization();
 app.MapHealthChecks("/health");
 app.Run();
 ```
 
-See the runnable sample in `community/samples/AspireAgents`.
+Requests that resolve no tenant are rejected with `403`. Set `AllowUnscopedAccess = true` only for trusted single-tenant or admin hosts. See [Multi-Tenant Control Plane](../execution/multi-tenant-control-plane.md#http-control-plane-endpoints) and the runnable sample in `community/samples/AspireAgents`.

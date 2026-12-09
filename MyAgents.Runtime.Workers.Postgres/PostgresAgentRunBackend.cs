@@ -185,14 +185,17 @@ public sealed class PostgresAgentRunBackend : IAgentRunBackend, IAgentRunControl
             WHERE ($1::text IS NULL OR scope_key = $1)
               AND ($2::int IS NULL OR status = $2)
               AND ($3::text IS NULL OR record_json->'Request'->>'HandlerId' = $3 OR record_json->'request'->>'handlerId' = $3)
-              AND ($4::timestamptz IS NULL OR created_at < $4)
+              AND ($4::timestamptz IS NULL
+                   OR created_at < $4
+                   OR ($5::text IS NOT NULL AND created_at = $4 AND run_id < $5))
             ORDER BY created_at DESC, run_id DESC
-            LIMIT $5;
+            LIMIT $6;
             """);
         cmd.Parameters.AddWithValue((object?)query.ScopeKey ?? DBNull.Value);
         cmd.Parameters.AddWithValue(query.Status is { } s ? (int)s : DBNull.Value);
         cmd.Parameters.AddWithValue((object?)query.HandlerId ?? DBNull.Value);
         cmd.Parameters.AddWithValue((object?)query.CreatedBefore ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)query.CreatedBeforeRunId ?? DBNull.Value);
         cmd.Parameters.AddWithValue(query.Limit);
 
         var records = new List<AgentRunRecord>();

@@ -19,8 +19,17 @@ builder.AddMyAgentsAspire("agentsdb", options =>
 
 var app = builder.Build();
 
-// Expose the full control-plane Minimal API (runs, depths, replay, cancel, resume) and health endpoint.
-app.MapMyAgentsControlPlane("/myagents");
+// Expose the tenant-isolated control-plane Minimal API (runs, depths, replay, cancel, resume) and health endpoint.
+// Every request is bound to one tenant and can only reach that tenant's runs. In production, resolve the tenant from
+// the authenticated user and call .RequireAuthorization() on the returned group. The X-Tenant-Id header is honoured in
+// Development only, because it trusts whatever the caller sends.
+var trustTenantHeader = app.Environment.IsDevelopment();
+app.MapMyAgentsControlPlane("/myagents", controlPlane =>
+{
+    controlPlane.TenantResolver = httpContext =>
+        httpContext.User.FindFirst("tenant_id")?.Value
+        ?? (trustTenantHeader ? httpContext.Request.Headers["X-Tenant-Id"].FirstOrDefault() : null);
+});
 app.MapHealthChecks("/health");
 
 app.Run();
