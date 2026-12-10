@@ -108,23 +108,19 @@ jobs:
       - name: Verify the build is reproducible
         run: |
           set -euo pipefail
-          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild -o artifacts/reproducible
-          failures=0
-          for rebuilt in artifacts/reproducible/*.dll; do
-            name="$(basename "$rebuilt")"
-            original="$(find . -path "*/bin/Release/net10.0/${name}" -print -quit)"
-            if [ -z "$original" ]; then
-              continue
-            fi
-            if ! cmp -s "$rebuilt" "$original"; then
-              echo "::error::${name} differs between two builds of the same commit; the build is not reproducible."
-              failures=$((failures + 1))
-            fi
-          done
-          if [ "$failures" -ne 0 ]; then
+          # Two builds of the same commit, each into its own tree, then compare tree to tree.
+          #
+          # Comparing one flattened output against per-project bin directories is not a reproducibility test:
+          # different projects legitimately resolve different versions of the same Microsoft.Extensions.* dependency
+          # (the shared framework vs the central package pin), so the same file name holds different bytes for
+          # reasons that have nothing to do with determinism. Comparing like with like keeps the check honest.
+          dotnet build MyAgents.Community.slnx --no-restore -c Release -o artifacts/reproducible-a
+          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild -o artifacts/reproducible-b
+          if ! diff -rq artifacts/reproducible-a artifacts/reproducible-b; then
+            echo "::error::The build is not reproducible: two builds of the same commit produced different output."
             exit 1
           fi
-          echo "All rebuilt assemblies are byte-identical."
+          echo "Both builds of the same commit are byte-identical."
 
       - name: Generate SBOM
         run: |
