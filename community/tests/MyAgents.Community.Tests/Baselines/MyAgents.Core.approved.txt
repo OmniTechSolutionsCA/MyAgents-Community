@@ -595,10 +595,11 @@ TYPE class MyAgents.Core.Execution.AgentTenantQuota
   METHOD void Deconstruct(System.Nullable<int>& MaxOutstandingRuns, System.Nullable<int>& MaxLeasedRuns, MyAgents.Core.Execution.ExecutionBudget& DefaultBudget)
   METHOD void Validate()
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
-  CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId, System.Nullable<long> PromptTokens, System.Nullable<long> CompletionTokens, int ToolCallCount)
+  CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId, System.Nullable<long> PromptTokens, System.Nullable<long> CompletionTokens, int ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal)
   CTOR AgentTurnCheckpoint(int version, int completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> transcript, MyAgents.Core.PendingToolApproval pendingApproval, string pendingToolCallId)
   PROP int CompletedRounds { get; set; }
   PROP System.Nullable<long> CompletionTokens { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal { get; set; }
   PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
   PROP string PendingToolCallId { get; set; }
   PROP System.Nullable<long> PromptTokens { get; set; }
@@ -610,7 +611,7 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   METHOD bool Equals(object obj)
   METHOD int GetHashCode()
   METHOD string ToString()
-  METHOD void Deconstruct(int& Version, int& CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& Transcript, MyAgents.Core.PendingToolApproval& PendingApproval, string& PendingToolCallId, System.Nullable<long>& PromptTokens, System.Nullable<long>& CompletionTokens, int& ToolCallCount)
+  METHOD void Deconstruct(int& Version, int& CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& Transcript, MyAgents.Core.PendingToolApproval& PendingApproval, string& PendingToolCallId, System.Nullable<long>& PromptTokens, System.Nullable<long>& CompletionTokens, int& ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry>& Journal)
   METHOD void Deconstruct(int& version, int& completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& transcript, MyAgents.Core.PendingToolApproval& pendingApproval, string& pendingToolCallId)
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpointMessage
   CTOR AgentTurnCheckpointMessage(string Role, string Text, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall> ToolCalls, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult> ToolResults)
@@ -646,6 +647,24 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpointToolResult
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& CallId, string& ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>& ContentParts)
+TYPE class MyAgents.Core.Execution.AgentTurnJournalEntry
+  CTOR AgentTurnJournalEntry(string CallId, string Name, string ArgumentsJson, string OperationId, MyAgents.Core.Execution.AgentTurnJournalState State, string ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts)
+  PROP string ArgumentsJson { get; set; }
+  PROP string CallId { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent> ContentParts { get; set; }
+  PROP string Name { get; set; }
+  PROP string OperationId { get; set; }
+  PROP string ResultText { get; set; }
+  PROP MyAgents.Core.Execution.AgentTurnJournalState State { get; set; }
+  METHOD MyAgents.Core.Execution.AgentTurnJournalEntry <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Execution.AgentTurnJournalEntry other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& CallId, string& Name, string& ArgumentsJson, string& OperationId, MyAgents.Core.Execution.AgentTurnJournalState& State, string& ResultText, System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentContent>& ContentParts)
+TYPE enum MyAgents.Core.Execution.AgentTurnJournalState
+  FIELD MyAgents.Core.Execution.AgentTurnJournalState Completed
+  FIELD MyAgents.Core.Execution.AgentTurnJournalState Started
 TYPE class MyAgents.Core.Execution.CronSchedule
   PROP string Expression { get; }
   METHOD MyAgents.Core.Execution.CronSchedule Parse(string expression)
@@ -699,6 +718,8 @@ TYPE interface MyAgents.Core.Execution.IAgentRunControlPlane
 TYPE interface MyAgents.Core.Execution.IAgentRunHandler
   PROP string HandlerId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunHandlerResult> ExecuteAsync(MyAgents.Core.Execution.AgentRunContext context, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Execution.IAgentRunNotificationSource
+  METHOD System.Threading.Tasks.ValueTask<bool> WaitForRunAvailableAsync(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.IAgentScheduleStore
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> GetAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentScheduleRecord> UpsertAsync(MyAgents.Core.Execution.AgentScheduleDefinition definition, System.Threading.CancellationToken cancellationToken)
@@ -1336,6 +1357,21 @@ TYPE class MyAgents.Core.Tools.AgentToolAttribute
   PROP string Description { get; set; }
   PROP System.Type JsonContext { get; set; }
   PROP string Name { get; set; }
+TYPE class MyAgents.Core.Tools.AgentToolContext
+  PROP MyAgents.Core.Tools.AgentToolInvocation Current { get; }
+  METHOD System.IDisposable Push(MyAgents.Core.Tools.AgentToolInvocation invocation)
+TYPE class MyAgents.Core.Tools.AgentToolInvocation
+  CTOR AgentToolInvocation()
+  PROP int Attempt { get; set; }
+  PROP string CallId { get; set; }
+  PROP string OperationId { get; set; }
+  PROP string RunId { get; set; }
+  PROP string ToolName { get; set; }
+  METHOD MyAgents.Core.Tools.AgentToolInvocation <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Tools.AgentToolInvocation other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
 TYPE class MyAgents.Core.Tools.DefaultProcessRunner
   CTOR DefaultProcessRunner()
   METHOD System.Threading.Tasks.Task<MyAgents.Core.Tools.ProcessResult> RunAsync(string fileName, System.Collections.Generic.IEnumerable<string> args, System.Threading.CancellationToken cancellationToken)

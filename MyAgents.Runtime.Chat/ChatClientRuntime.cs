@@ -89,6 +89,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+            // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
+            var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
             var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
             budget?.Validate();
 
@@ -193,7 +195,16 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     int executed;
                     try
                     {
-                        executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, effectiveCt)
+                        executed = await ExecuteToolCallsAsync(
+                                context,
+                                functionCalls,
+                                history,
+                                failureCounts,
+                                effectiveCt,
+                                journal,
+                                journal is null || checkpointSink is null
+                                    ? null
+                                    : ct => FlushJournalAsync(checkpointSink, history, round, promptTokens, completionTokens, toolCallCount, journal, ct))
                             .ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
@@ -223,7 +234,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     if (checkpointSink is not null)
                     {
                         var roundCheckpoint = CreateCheckpoint(
-                            history, round + 1, promptTokens, completionTokens, toolCallCount);
+                            history, round + 1, promptTokens, completionTokens, toolCallCount, journal: journal);
                         await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                     }
                 }
@@ -244,6 +255,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+            // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
+            var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
 
             // W1: the streaming path enforces the same execution budget as the non-streaming path (RFC 0004).
             var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
@@ -353,7 +366,16 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 int executed;
                 try
                 {
-                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, effectiveCt)
+                    executed = await ExecuteToolCallsAsync(
+                            context,
+                            functionCalls,
+                            history,
+                            failureCounts,
+                            effectiveCt,
+                            journal,
+                            journal is null || checkpointSink is null
+                                ? null
+                                : ct => FlushJournalAsync(checkpointSink, history, round, promptTokens, completionTokens, toolCallCount, journal, ct))
                         .ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
@@ -383,7 +405,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (checkpointSink is not null)
                 {
                     var roundCheckpoint = CreateCheckpoint(
-                        history, round + 1, promptTokens, completionTokens, toolCallCount);
+                        history, round + 1, promptTokens, completionTokens, toolCallCount, journal: journal);
                     await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -557,14 +579,17 @@ public sealed class ChatClientRuntime : IAgentRuntime
             string CallId,
             ITool Tool,
             string EffectiveArguments,
-            DateTimeOffset RequestedAt);
+            DateTimeOffset RequestedAt,
+            string OperationId);
 
         private async ValueTask<int> ExecuteToolCallsAsync(
             AgentTurnContext context,
             FunctionCallContent[] functionCalls,
             List<ChatMessage> history,
             ConcurrentDictionary<string, int> failureCounts,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            TurnJournal? journal = null,
+            Func<CancellationToken, ValueTask>? flushJournal = null)
         {
             var traceSink = context.Services.GetService<IRunTraceSink>();
             var results = new (string CallId, object? Result)[functionCalls.Length];
@@ -660,13 +685,32 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 }
 
                 var effectiveArguments = decision.ModifiedArgumentsJson ?? arguments;
-                approvedWork.Add(new ApprovedToolInvocation(i, call.CallId, tool, effectiveArguments, requestedAt));
+                string operationId = string.Empty;
+                if (journal is not null)
+                {
+                    if (journal.TryGetCompleted(call.CallId, out var completedEntry))
+                    {
+                        // RFC 0013: the call already ran (before a crash or a resumed turn). Reuse its result and do
+                        // not invoke the tool, ask for approval again, or spend another tool-call budget slot.
+                        results[i] = (call.CallId, ToResultPayload(completedEntry.ContentParts, completedEntry.ResultText));
+                        evaluatedCount++;
+                        continue;
+                    }
+
+                    operationId = journal.OperationIdFor(call.CallId, CreateToolOperationId(context, call.CallId));
+                    journal.Start(call.CallId, tool.Name, arguments, operationId);
+                }
+
+                approvedWork.Add(new ApprovedToolInvocation(i, call.CallId, tool, effectiveArguments, requestedAt, operationId));
                 evaluatedCount++;
             }
 
             // Phase 2: execute all approved calls in parallel up to MaxParallelToolCalls.
             if (approvedWork.Count > 0)
             {
+                if (flushJournal is not null && journal is { HasUncheckpointedChanges: true })
+                    await flushJournal(cancellationToken).ConfigureAwait(false);
+
                 if (options.MaxParallelToolCalls == 1 || approvedWork.Count == 1)
                 {
                     foreach (var work in approvedWork)
@@ -713,6 +757,12 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         results[item.SlotIndex] = (item.CallId, item.Result);
                     }
                 }
+            }
+
+            if (journal is not null)
+            {
+                foreach (var work in approvedWork)
+                    RecordJournalCompletion(journal, work.CallId, results[work.SlotIndex].Result);
             }
 
             for (var i = 0; i < evaluatedCount; i++)
@@ -767,6 +817,52 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
         }
 
+        /// <summary>
+        /// Stable idempotency key for a tool call: a durable run's session id is its run id, so the same call replayed
+        /// after a crash produces the same key and an external system can deduplicate it (RFC 0013).
+        /// </summary>
+        private static string CreateToolOperationId(AgentTurnContext context, string callId)
+            => $"{context.SessionId}:{callId}";
+
+        /// <summary>
+        /// Persists the journal <em>before</em> the round's tools execute, so a crash mid-call leaves a record that the
+        /// call may have happened together with the operation ID a retry must reuse (RFC 0013).
+        /// </summary>
+        private static async ValueTask FlushJournalAsync(
+            ITurnCheckpointSink sink,
+            List<ChatMessage> history,
+            int round,
+            long? promptTokens,
+            long? completionTokens,
+            int toolCallCount,
+            TurnJournal journal,
+            CancellationToken cancellationToken)
+        {
+            var checkpoint = CreateCheckpoint(
+                history, round, promptTokens, completionTokens, toolCallCount, journal: journal);
+            await sink.SaveAsync(checkpoint, cancellationToken).ConfigureAwait(false);
+            journal.MarkCheckpointed();
+        }
+
+        /// <summary>Serializes a journalled result back into the shape a tool result takes in history.</summary>
+        private static object? ToResultPayload(IReadOnlyList<AgentContent>? contentParts, string? resultText)
+            => contentParts is { Count: > 0 } parts
+                ? parts.Select(MapPartToAIContent).ToList()
+                : resultText;
+
+        /// <summary>Records a finished call in the journal so a later resume reuses its result.</summary>
+        private static void RecordJournalCompletion(TurnJournal journal, string callId, object? payload)
+        {
+            if (payload is IReadOnlyList<AIContent> aiContents && aiContents.Count > 0)
+            {
+                var agentParts = aiContents.Select(MapAIContentToAgentPart).ToList();
+                journal.Complete(callId, ToolContentText.Summarize(agentParts), agentParts);
+                return;
+            }
+
+            journal.Complete(callId, payload?.ToString(), contentParts: null);
+        }
+
         private async ValueTask<object?> ExecuteApprovedToolAsync(
             AgentTurnContext context,
             ITool tool,
@@ -789,6 +885,14 @@ public sealed class ChatClientRuntime : IAgentRuntime
             string? result = null;
             object? payload = null;
             Exception? failure = null;
+
+            using var toolInvocation = AgentToolContext.Push(new AgentToolInvocation
+            {
+                RunId = context.SessionId,
+                CallId = callId,
+                ToolName = tool.Name,
+                OperationId = $"{context.SessionId}:{callId}",
+            });
 
             using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
             activity?.SetTag("agent.session_id", context.SessionId);
@@ -1052,6 +1156,26 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 history.Add(new ChatMessage(role, contents));
             }
 
+            // RFC 0013: a call that completed after the last checkpoint but before it could be written is replayed from
+            // the journal instead of being invoked again.
+            if (checkpoint.Journal is { Count: > 0 } journal)
+            {
+                var answered = history
+                    .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
+                    .Select(result => result.CallId)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                foreach (var entry in journal)
+                {
+                    if (entry.State != AgentTurnJournalState.Completed || !answered.Add(entry.CallId))
+                        continue;
+
+                    history.Add(new ChatMessage(
+                        ChatRole.Tool,
+                        [new FunctionResultContent(entry.CallId, ToResultPayload(entry.ContentParts, entry.ResultText))]));
+                }
+            }
+
             return history;
         }
 
@@ -1062,7 +1186,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? completionTokens = null,
             int toolCallCount = 0,
             PendingToolApproval? pendingApproval = null,
-            string? pendingToolCallId = null)
+            string? pendingToolCallId = null,
+            TurnJournal? journal = null)
         {
             var transcript = new List<AgentTurnCheckpointMessage>(history.Count);
             foreach (var msg in history)
@@ -1110,15 +1235,19 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     toolResults));
             }
 
+            // Payload version 2 is the version that carries a tool-call journal. A turn without journal entries keeps
+            // writing version 1, so a 2.0.0 node reading the checkpoint sees exactly the shape it wrote (RFC 0013 §7).
+            var persistJournal = journal is { IsEmpty: false };
             return new AgentTurnCheckpoint(
-                Version: 1,
+                Version: persistJournal ? 2 : 1,
                 CompletedRounds: completedRounds,
                 Transcript: transcript,
                 PendingApproval: pendingApproval,
                 PendingToolCallId: pendingToolCallId,
                 PromptTokens: promptTokens,
                 CompletionTokens: completionTokens,
-                ToolCallCount: toolCallCount);
+                ToolCallCount: toolCallCount,
+                Journal: persistJournal ? journal!.Snapshot : null);
         }
 
         private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)

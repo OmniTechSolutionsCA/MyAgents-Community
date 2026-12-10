@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.0.1**. Every entry marked **Breaking** links to a section of
+Targets **2.1.0**. Every entry marked **Breaking** links to a section of
 [the 2.0 migration guide](docs-src/docs/releases/2.0-migration.md), and `RepositoryHygieneTests` fails when one does not.
+
+### Added
+- **Replay-safe turns (RFC 0013, #52):** a tool call that completed before an interruption is replayed from a journal in the checkpoint instead of being invoked again, and a call that was only started is retried with the **operation id** it recorded, so an external system can deduplicate it. `AgentTurnCheckpoint` gains a `Journal` and writes payload version 2; 2.0.0 checkpoints (version 1, no journal) resume unchanged. The journal is persisted before a round's tools run and again at the round boundary, which shrinks the re-execution window from a whole tool round to one call in flight. `AgentToolContext.Current` exposes the invocation (`RunId`, `CallId`, `OperationId`, `Attempt`) to the tool. Delivery is still at-least-once; what changed is that a completed call is no longer repeated, and an interrupted one is deduplicable.
+- **Notification-based dispatch (RFC 0013 J2):** `AgentRunWorkerOptions.UseNotifications` lets an idle worker wait on `IAgentRunNotificationSource` — implemented by the PostgreSQL backend on top of its existing `LISTEN/NOTIFY` listener — instead of sleeping for `IdlePollInterval`, so a submitted run is claimed within milliseconds. Off by default; a failing listener falls back to polling rather than wedging the worker.
 
 ## [2.0.0] - 2026-12-10
 

@@ -22,6 +22,7 @@ public sealed class PostgresAgentRunBackend :
     IAgentRunControlPlane,
     IAgentRunBatchCatalog,
     IAgentRunBatchController,
+    IAgentRunNotificationSource,
     IAsyncDisposable
 {
     /// <summary>How many full runs a single claim may skip before giving up (all candidates at their scope limit).</summary>
@@ -529,6 +530,12 @@ public sealed class PostgresAgentRunBackend :
     /// P17: the <c>LISTEN</c> is established once and kept open. Listening per call leaves a gap in which a
     /// notification is delivered to nobody, and the caller then waits out the whole timeout.
     /// </remarks>
+    /// <summary>Explicit implementation of the optional worker capability (RFC 0013 J2).</summary>
+    ValueTask<bool> IAgentRunNotificationSource.WaitForRunAvailableAsync(
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+        => WaitForNotificationAsync(timeout, cancellationToken);
+
     public async ValueTask<bool> WaitForNotificationAsync(
         TimeSpan timeout,
         CancellationToken cancellationToken = default)

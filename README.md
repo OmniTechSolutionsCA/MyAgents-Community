@@ -29,8 +29,9 @@ fail-closed tenant isolation, execution budgets, OpenTelemetry control-plane met
 **2.0 is about one lifecycle, on every backend.** In-memory, SQLite and PostgreSQL run backends now
 pass the same conformance suite: the same admission and leased limits per scope and tenant, the same
 deadline, retry and cancellation rules, and fencing so a worker whose lease expired cannot overwrite a
-result. Delivery is at-least-once, so handlers that touch the outside world must be idempotent
-([delivery guarantee](SUPPORT.md#delivery-guarantee)). Databases are stamped with
+result. Tool calls are journalled, so a call that completed before an interruption is not run again and an interrupted
+one is retried with the same operation id — delivery is still at-least-once, so handlers that write outside the tool path
+must be idempotent ([delivery guarantee](SUPPORT.md#delivery-guarantee)). Databases are stamped with
 a schema version, upgrade in place from 1.6.0, and refuse a version the build cannot read
 ([how upgrades work](docs-src/docs/releases/2.0-migration.md)).
 

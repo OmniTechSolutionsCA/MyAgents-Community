@@ -1,0 +1,218 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using MyAgents.Agents;
+using MyAgents.Core;
+using MyAgents.Core.Execution;
+using MyAgents.Core.Tools;
+using MyAgents.Runtime.Chat;
+using NUnit.Framework;
+
+namespace MyAgents.Community.Tests;
+
+/// <summary>
+/// RFC 0013: a tool call that completed before a crash is replayed from the turn journal instead of being invoked
+/// again, and a call that was only started is retried with the operation id it recorded, so an external system can
+/// deduplicate it.
+/// </summary>
+public sealed class ReplaySafeTurnTests
+{
+    [Test]
+    public async Task A_completed_call_is_not_invoked_again_when_the_turn_resumes()
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var sink = new RecordingCheckpointSink();
+
+        // First turn: the model asks for the clock, the tool runs, and the checkpoint that carries the completed
+        // journal is saved. The process then "dies" before the model is asked again.
+        client.EnqueueToolCall("clock");
+        await RunTurnAsync(client, [clock], sink, resume: null);
+
+        Assert.That(clock.Invocations, Is.EqualTo(1), "the tool ran once in the first attempt");
+        var checkpoint = sink.Latest;
+        Assert.That(checkpoint, Is.Not.Null);
+        Assert.That(checkpoint!.Journal, Is.Not.Null.And.Not.Empty, "the checkpoint carries the journal");
+        Assert.That(checkpoint.Journal!.Single().State, Is.EqualTo(AgentTurnJournalState.Completed));
+
+        // Second turn: same session, resumed from that checkpoint, and the model asks for the same call id again.
+        client.EnqueueToolCall("clock");
+        await RunTurnAsync(client, [clock], sink, new TurnResumeState(checkpoint));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1), "the completed call was never re-invoked");
+            Assert.That(client.ToolResultsSeen, Does.Contain("12:00"),
+                "the model still receives the recorded result on the resumed turn");
+        });
+    }
+
+    [Test]
+    public async Task A_started_call_is_retried_with_the_operation_id_it_recorded()
+    {
+        var clock = new CountingTool("clock", "12:00");
+        // A checkpoint written after intent flush but before the call completed: the journal says Started.
+        var interrupted = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "what time is it?")],
+            Journal:
+            [
+                new AgentTurnJournalEntry(
+                    "call-1", "clock", "{}", "session-1:call-1", AgentTurnJournalState.Started),
+            ]);
+
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("clock", callId: "call-1");
+        var sink = new RecordingCheckpointSink();
+        await RunTurnAsync(client, [clock], sink, new TurnResumeState(interrupted));
+
+        var completed = sink.Latest!.Journal!.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1), "an interrupted call is retried");
+            Assert.That(clock.LastOperationId, Is.EqualTo("session-1:call-1"),
+                "the retry carries the operation id recorded before the first attempt, not a new one");
+            Assert.That(completed.OperationId, Is.EqualTo("session-1:call-1"));
+            Assert.That(completed.State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [Test]
+    public void A_checkpoint_written_before_2_1_resumes_with_an_empty_journal()
+    {
+        const string v1Payload = """
+            {"version":1,"completedRounds":1,"transcript":[{"role":"user","text":"hello"}]}
+            """;
+
+        var checkpoint = JsonSerializer.Deserialize<AgentTurnCheckpoint>(
+            v1Payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(checkpoint, Is.Not.Null);
+            Assert.That(checkpoint!.Version, Is.EqualTo(1));
+            Assert.That(checkpoint.Journal, Is.Null.Or.Empty, "a 2.0.0 checkpoint has no journal and needs no migration");
+        });
+    }
+
+    private static async Task<string> RunTurnAsync(
+        IChatClient client,
+        ITool[] tools,
+        ITurnCheckpointSink sink,
+        TurnResumeState? resume)
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(client, Microsoft.Extensions.Options.Options.Create(new ChatClientRuntimeOptions()));
+        var features = new IAgentFeature[] { new ToolsFeature(tools) };
+        var definition = new AgentDefinition("replay-agent", features);
+
+        var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync("session-1", definition);
+        var turn = await session.InvokeAsync(
+            [AgentMessage.FromText("user", "what time is it?")],
+            context =>
+            {
+                context.Capabilities.Set<ITurnCheckpointSink>(sink);
+                if (resume is not null)
+                    context.Capabilities.Set(resume);
+            });
+        return string.Join(" ", turn.Output.Select(message => message.Content));
+    }
+
+    private sealed class CountingTool(string name, string result) : ITool
+    {
+        private int _invocations;
+
+        public string Name => name;
+
+        public string? Description => "Returns a fixed value.";
+
+        public int Invocations => Volatile.Read(ref _invocations);
+
+        public string? LastOperationId { get; private set; }
+
+        public ValueTask<string> InvokeAsync(string jsonArguments, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _invocations);
+            LastOperationId = AgentToolContext.Current?.OperationId;
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class RecordingCheckpointSink : ITurnCheckpointSink
+    {
+        public AgentTurnCheckpoint? Latest { get; private set; }
+
+        public ValueTask SaveAsync(AgentTurnCheckpoint checkpoint, CancellationToken cancellationToken = default)
+        {
+            Latest = checkpoint;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>Replays one tool call, then a final text answer.</summary>
+    private sealed class ScriptedChatClient : IChatClient
+    {
+        private readonly Queue<string> _toolCalls = new();
+        private string _lastCallId = "call-1";
+
+        /// <summary>Tool results the model was given, so a test can assert the journal result was replayed.</summary>
+        public List<string> ToolResultsSeen { get; } = [];
+
+        public void EnqueueToolCall(string toolName, string callId = "call-1")
+        {
+            _lastCallId = callId;
+            _toolCalls.Enqueue(toolName);
+        }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            foreach (var result in messages
+                         .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
+                         .Select(content => content.Result?.ToString() ?? string.Empty))
+            {
+                ToolResultsSeen.Add(result);
+            }
+
+            if (_toolCalls.Count > 0)
+            {
+                var name = _toolCalls.Dequeue();
+                return Task.FromResult(new ChatResponse(new ChatMessage(
+                    ChatRole.Assistant,
+                    [new FunctionCallContent(_lastCallId, name, new Dictionary<string, object?>())])));
+            }
+
+            return Task.FromResult(new ChatResponse(new ChatMessage(
+                ChatRole.Assistant, "The recorded time was accepted.")));
+        }
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var response = await GetResponseAsync(messages, options, cancellationToken);
+            foreach (var message in response.Messages)
+            {
+                foreach (var content in message.Contents)
+                {
+                    yield return content switch
+                    {
+                        FunctionCallContent call => new ChatResponseUpdate(ChatRole.Assistant, [call]),
+                        TextContent text => new ChatResponseUpdate(ChatRole.Assistant, text.Text),
+                        _ => new ChatResponseUpdate(ChatRole.Assistant, " "),
+                    };
+                }
+            }
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+}

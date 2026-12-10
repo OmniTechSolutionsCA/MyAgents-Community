@@ -32,6 +32,14 @@ public sealed class AgentRunWorkerOptions
     public TimeSpan MaximumRetryDelay { get; set; } = TimeSpan.FromMinutes(2);
 
     /// <summary>
+    /// When <see langword="true"/> and the backend implements
+    /// <see cref="MyAgents.Core.Execution.IAgentRunNotificationSource"/>, an idle worker waits for a notification
+    /// instead of sleeping for <see cref="IdlePollInterval"/>, so a submitted run is claimed within milliseconds.
+    /// Defaults to <see langword="false"/>: polling is the behaviour every deployment already has.
+    /// </summary>
+    public bool UseNotifications { get; set; }
+
+    /// <summary>
     /// Optional tenant/scope key restricting this worker to claim runs only for a single scope.
     /// Leave <see langword="null"/> for shared multi-tenant worker pools.
     /// </summary>

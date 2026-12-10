@@ -46,11 +46,18 @@ its place in the feed forever, while fixes follow the support window above.
 
 ## Delivery guarantee
 
-Durable runs are delivered **at least once**: if a worker stops after an external call executes but before the
-checkpoint commits, that call can be repeated. Tools that write to an external system must pass an idempotency key —
-`AgentRunContext.CreateOperationId(...)` builds one — so a repeat is harmless. Journalled recovery of completed calls
-(issue #52) is not part of 2.0; it becomes its own design document unless a concrete workload needs exactly-once side
-effects.
+Durable runs are delivered **at least once**: a run is claimed again after a worker stops, so a handler may execute more
+than once.
+
+**Model tool calls are journalled (2.1.0, RFC 0013).** A tool call that completed before the interruption is replayed
+from the checkpoint's journal and is **not invoked again**. A call that had started but not completed is re-invoked with
+the same **operation id**, so an external system can deduplicate it: read it from `AgentToolContext.Current.OperationId`
+inside the tool, or build your own key with `AgentRunContext.CreateOperationId(...)`. The window in which a side effect
+can be repeated is therefore one call in flight, not a whole tool round.
+
+**What is not promised is exactly-once side effects.** A handler's own work outside the tool path, and a call interrupted
+mid-flight, can still repeat. Any tool that writes to an external system must treat the operation id as its
+deduplication key.
 
 ## Compatibility promises
 

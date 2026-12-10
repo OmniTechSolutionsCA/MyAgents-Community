@@ -76,7 +76,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
 
                 if (lease is null)
                 {
-                    await Task.Delay(_options.IdlePollInterval, stoppingToken).ConfigureAwait(false);
+                    await WaitForWorkAsync(stoppingToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -92,6 +92,33 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 await Task.Delay(_options.IdlePollInterval, stoppingToken).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Idle wait between claim attempts. With notifications enabled (RFC 0013 J2) a backend that can signal work wakes
+    /// the worker immediately; the poll interval stays the floor, so a missed notification costs one poll, not a stall.
+    /// </summary>
+    private async Task WaitForWorkAsync(CancellationToken stoppingToken)
+    {
+        if (_options.UseNotifications && _backend is IAgentRunNotificationSource source)
+        {
+            try
+            {
+                await source.WaitForRunAvailableAsync(_options.IdlePollInterval, stoppingToken).ConfigureAwait(false);
+                return;
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // A broken listener must not wedge the worker: fall back to the poll interval for this iteration.
+                LogNotificationWaitFailed(_logger, exception.GetType().Name);
+            }
+        }
+
+        await Task.Delay(_options.IdlePollInterval, stoppingToken).ConfigureAwait(false);
     }
 
     private async Task ExecuteLeaseAsync(AgentRunLease lease, CancellationToken stoppingToken)
@@ -382,4 +409,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         Level = LogLevel.Warning,
         Message = "Lease renewal failed for run {RunId} with {ExceptionType}; the handler was cancelled.")]
     private static partial void LogLeaseRenewalFailed(ILogger logger, string runId, string exceptionType);
+
+    [LoggerMessage(
+        EventId = 4,
+        Level = LogLevel.Warning,
+        Message = "Waiting for a run notification failed with {ExceptionType}; falling back to polling.")]
+    private static partial void LogNotificationWaitFailed(ILogger logger, string exceptionType);
 }

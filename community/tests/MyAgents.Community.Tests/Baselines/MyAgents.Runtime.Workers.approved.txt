@@ -71,6 +71,7 @@ TYPE class MyAgents.Runtime.Workers.AgentRunWorkerOptions
   PROP System.TimeSpan MaximumRetryDelay { get; set; }
   PROP string ScopeKey { get; set; }
   PROP System.TimeSpan ShutdownGracePeriod { get; set; }
+  PROP bool UseNotifications { get; set; }
   PROP string WorkerId { get; set; }
 TYPE class MyAgents.Runtime.Workers.AgentRunWorkerServiceCollectionExtensions
   METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddMyAgentsRunScheduler(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<MyAgents.Runtime.Workers.AgentRunSchedulerOptions> configure)

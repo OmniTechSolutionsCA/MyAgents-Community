@@ -316,7 +316,13 @@ public sealed class DurableMidTurnCheckpointingTests
         Assert.Multiple(() =>
         {
             Assert.That(round1Calls, Is.EqualTo(1));
-            Assert.That(checkpoints, Has.Count.EqualTo(1), "Expected a committed checkpoint after round 0.");
+            // RFC 0013 writes twice per tool round: the tool-call journal before the tools run, then the round boundary.
+            // What matters here is that the round was committed and that the journal travelled with it.
+            Assert.That(checkpoints, Is.Not.Empty, "Expected a committed checkpoint after round 0.");
+            Assert.That(checkpoints[^1], Does.Contain("\"completedRounds\":1"),
+                "The last committed checkpoint is the round boundary, not only the intent flush.");
+            Assert.That(checkpoints[^1], Does.Contain("journal"),
+                "The committed checkpoint carries the tool-call journal.");
         });
 
         // Worker 2 claims the run with the last committed checkpoint and no resume input

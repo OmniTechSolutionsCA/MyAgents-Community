@@ -18,6 +18,10 @@ namespace MyAgents.Core.Execution;
 /// <param name="PromptTokens">Prompt (input) tokens consumed before this boundary, when reported by the model.</param>
 /// <param name="CompletionTokens">Completion (output) tokens consumed before this boundary, when reported.</param>
 /// <param name="ToolCallCount">Tool calls executed before this boundary.</param>
+/// <param name="Journal">
+/// Tool calls this turn has started or completed since the previous boundary (RFC 0013). Empty for checkpoints written
+/// before 2.1.0, which is exactly the behaviour those checkpoints had.
+/// </param>
 /// <remarks>
 /// The token and tool-call counters carry the turn's budget consumption across a suspension, so a turn resumed after
 /// approval continues from its earlier spend instead of starting again (RFC 0011 W2/D5). Older checkpoints without them
@@ -32,7 +36,8 @@ public sealed record AgentTurnCheckpoint(
     string? PendingToolCallId = null,
     long? PromptTokens = null,
     long? CompletionTokens = null,
-    int ToolCallCount = 0)
+    int ToolCallCount = 0,
+    IReadOnlyList<AgentTurnJournalEntry>? Journal = null)
 {
     /// <summary>
     /// Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget
@@ -45,7 +50,7 @@ public sealed record AgentTurnCheckpoint(
         PendingToolApproval? pendingApproval,
         string? pendingToolCallId)
         : this(version, completedRounds, transcript, pendingApproval, pendingToolCallId,
-            PromptTokens: null, CompletionTokens: null, ToolCallCount: 0)
+            PromptTokens: null, CompletionTokens: null, ToolCallCount: 0, Journal: null)
     {
     }
 
