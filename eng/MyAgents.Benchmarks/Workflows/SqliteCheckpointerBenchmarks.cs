@@ -1,5 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using MyAgents.Core.Workflows;
+using MyAgents.Workflows.Sqlite;
 
 namespace MyAgents.Benchmarks.Workflows;
 

@@ -63,12 +63,13 @@ public sealed class ReleasePipelineWorkflow : IWorkflow<ReleaseWorkflowState>
 ## 2. Running, Checkpointing & Resuming with `WorkflowHost`
 
 `WorkflowHost` executes `IWorkflow<TState>` instances and integrates with `IWorkflowCheckpointer` implementations:
-- **`SqliteCheckpointer`**: Persists snapshots in a local SQLite database table.
+- **`SqliteCheckpointer`** (`MyAgents.Workflows.Sqlite` package): Persists snapshots in a local SQLite database table.
 - **`FileSystemCheckpointer`**: Persists snapshots as JSON files on disk.
 - **`DistributedCacheCheckpointer`**: Persists snapshots in any `IDistributedCache` (Redis, SQL Server, etc.).
 
 ```csharp
 using MyAgents.Core.Workflows;
+using MyAgents.Workflows.Sqlite; // dotnet add package MyAgents.Workflows.Sqlite
 
 var host = new WorkflowHost(sessionFactory)
     .RegisterAgent("release-writer", writerDefinition);

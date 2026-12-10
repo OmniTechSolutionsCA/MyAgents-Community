@@ -1,7 +1,11 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using MyAgents.Core;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Security;
+using MyAgents.Runtime.Chat;
 using MyAgents.Runtime.Workers;
 using MyAgents.Runtime.Workers.Sqlite;
 using MyAgents.Testing;
@@ -164,6 +168,124 @@ public sealed class ControlPlaneTests
         Assert.That(ownReplay!.RunId, Is.Not.EqualTo(subB.RunId));
     }
 
+    [Test]
+    public async Task InMemoryAgentRunBackend_enforces_per_tenant_MaxLeasedRuns_on_ClaimAsync()
+    {
+        var quotas = new InMemoryAgentTenantQuotaProvider(
+            new Dictionary<string, AgentTenantQuota>
+            {
+                ["free"] = new(MaxLeasedRuns: 1),
+                ["enterprise"] = new(MaxLeasedRuns: 2)
+            });
+
+        var backend = new InMemoryAgentRunBackend(
+            timeProvider: null,
+            options: new AgentRunBackendOptions { QuotaProvider = quotas });
+
+        await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: "free"));
+        await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: "free"));
+        await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: "enterprise"));
+        await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: "enterprise"));
+
+        var l1 = await backend.ClaimAsync("w1", TimeSpan.FromMinutes(1));
+        var l2 = await backend.ClaimAsync("w2", TimeSpan.FromMinutes(1));
+        var l3 = await backend.ClaimAsync("w3", TimeSpan.FromMinutes(1));
+        var l4 = await backend.ClaimAsync("w4", TimeSpan.FromMinutes(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(l1?.Request.ScopeKey, Is.EqualTo("free"));
+            Assert.That(l2?.Request.ScopeKey, Is.EqualTo("enterprise"));
+            Assert.That(l3?.Request.ScopeKey, Is.EqualTo("enterprise"));
+            Assert.That(l4, Is.Null, "Second free run must wait while 1 free run is leased.");
+        });
+    }
+
+    [Test]
+    public async Task ControlPlane_supports_CreatedBefore_cursor_and_ReplayBatchAsync()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        var s1 = await backend.SubmitAsync(new AgentRunRequest("h", "{\"n\":1}", ScopeKey: "t1"));
+        var l1 = await backend.ClaimAsync("w1", TimeSpan.FromMinutes(1));
+        await backend.FailAsync(l1!, new AgentRunFailure("e1", "m1", Retryable: false));
+
+        await Task.Delay(15);
+        var s2 = await backend.SubmitAsync(new AgentRunRequest("h", "{\"n\":2}", ScopeKey: "t1"));
+        var l2 = await backend.ClaimAsync("w1", TimeSpan.FromMinutes(1));
+        await backend.FailAsync(l2!, new AgentRunFailure("e2", "m2", Retryable: false));
+
+        var r2 = await backend.GetAsync(s2.RunId);
+        var older = await backend.ListRunsAsync(new AgentRunQuery(ScopeKey: "t1", CreatedBefore: r2!.CreatedAt));
+        Assert.That(older.Select(r => r.RunId), Is.EqualTo(new[] { s1.RunId }));
+
+        var replayed = await backend.ReplayBatchAsync(new AgentRunQuery(ScopeKey: "t1", Status: AgentRunStatus.Failed));
+        Assert.That(replayed.Replayed, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task ChatClientRuntime_applies_tenant_DefaultBudget_automatically()
+    {
+        var accessor = new AsyncLocalAgentTenantContextAccessor();
+        var quotas = new InMemoryAgentTenantQuotaProvider(
+            new Dictionary<string, AgentTenantQuota>
+            {
+                ["tight"] = new(DefaultBudget: new ExecutionBudget(MaxTotalTokens: 10))
+            });
+
+        var chatClient = new StubChatClient(new ChatResponse(new ChatMessage(ChatRole.Assistant, "hello"))
+        {
+            Usage = new UsageDetails { InputTokenCount = 20, OutputTokenCount = 20, TotalTokenCount = 40 }
+        });
+
+        var runtime = new ChatClientRuntime(chatClient, Options.Create(new ChatClientRuntimeOptions
+        {
+            TenantContextAccessor = accessor,
+            TenantQuotaProvider = quotas
+        }));
+
+        await using var sp = new ServiceCollection().BuildServiceProvider();
+        var agent = runtime.CreateAgent(new AgentDefinition("test", []), new AgentAssembly());
+        using (accessor.BeginScope(new AgentTenantContext("tight")))
+        {
+            Assert.ThrowsAsync<ExecutionBudgetExceededException>(async () =>
+                await agent.InvokeAsync(new AgentTurnContext("s1", [new AgentMessage("user", "hi")], new AgentTurnServices(sp))));
+        }
+    }
+
+    private sealed class StubChatClient(ChatResponse response) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(response);
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+        public void Dispose() { }
+    }
+
+    [Test]
+    public async Task AddMyAgentsRunWorker_registers_IAgentTenantContextAccessor_and_IAgentRunControlPlane()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IAgentRunBackend>(new InMemoryAgentRunBackend());
+        services.AddMyAgentsRunWorker();
+
+        await using var provider = services.BuildServiceProvider();
+        Assert.That(provider.GetService<IAgentTenantContextAccessor>(), Is.Not.Null);
+        Assert.That(provider.GetService<IAgentRunControlPlane>(), Is.Not.Null);
+    }
+
     private static async Task VerifyControlPlaneAsync(IAgentRunBackend backend)
     {
         var cp = (IAgentRunControlPlane)backend;
@@ -204,7 +326,7 @@ public sealed class ControlPlaneTests
         Assert.That(replayedRecord!.Status, Is.EqualTo(AgentRunStatus.Queued));
         Assert.That(replayedRecord.Request.InputJson, Is.EqualTo("{\"n\":1}"));
         Assert.That(replayedRecord.Request.ScopeKey, Is.EqualTo("t1"));
-        Assert.That(replayedRecord.Request.IdempotencyKey, Is.Null);
+        Assert.That(replayedRecord.Request.IdempotencyKey, Is.EqualTo(AgentRunReplay.CreateIdempotencyKey(s1.RunId)));
     }
 
     private sealed class DelegateRunHandler(

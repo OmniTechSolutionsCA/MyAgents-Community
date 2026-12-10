@@ -501,6 +501,51 @@ public sealed class AsyncHitlSuspendResumeTests
         }
     }
 
+    /// <summary>B6: expiry follows the injected clock, and the rewritten record reads back with its new status.</summary>
+    [Test]
+    public async Task SqliteAgentRunBackend_ExpireWaitingRunsAsync_uses_the_injected_clock_and_rewrites_the_record()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"myagents-expire-clock-{Guid.NewGuid():N}.db");
+        try
+        {
+            var clock = new ManualClock(DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
+            var backend = new SqliteAgentRunBackend(dbPath, clock);
+
+            var submission = await backend.SubmitAsync(
+                new AgentRunRequest("handler", "{}", Deadline: clock.GetUtcNow().AddMinutes(5)));
+            var lease = await backend.ClaimAsync("worker-1", TimeSpan.FromMinutes(1));
+            Assert.That(lease, Is.Not.Null);
+            Assert.That(await backend.WaitForInputAsync(lease!, "{\"step\":1}", "Needs doctor review"), Is.True);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+
+            // No explicit `now`: the backend must use its TimeProvider rather than the wall clock.
+            Assert.That(await backend.ExpireWaitingRunsAsync(), Is.EqualTo(1));
+
+            var record = await backend.GetAsync(submission.RunId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(record!.Status, Is.EqualTo(AgentRunStatus.DeadlineExceeded));
+                Assert.That(record.CheckpointJson, Is.EqualTo("{\"step\":1}"),
+                    "The rewrite must preserve the rest of the record.");
+            });
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    private sealed class ManualClock(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan delta) => _now = _now.Add(delta);
+    }
+
     private static AgentRunContext CreateRunContext(
         string runId,
         string inputJson,

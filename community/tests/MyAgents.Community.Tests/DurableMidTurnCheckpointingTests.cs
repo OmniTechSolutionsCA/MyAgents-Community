@@ -122,6 +122,79 @@ public sealed class DurableMidTurnCheckpointingTests
         Assert.That(turnResult?.Output[0].Content, Is.EqualTo("All steps completed."));
     }
 
+    /// <summary>
+    /// W2/D5: a suspended turn keeps its tool-call count in the checkpoint, and the approval call it executes on resume
+    /// counts against the same budget, so a resume cannot buy a fresh allowance.
+    /// </summary>
+    [Test]
+    public async Task Suspended_turn_resumes_with_its_budget_counters_and_the_approved_call_counts()
+    {
+        var safeCalls = 0;
+        var gatedCalls = 0;
+        var nextCalls = 0;
+
+        var chatClient = new ScriptedChatClient(
+            // Round 0: a normal tool.
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("budget-call-1", "safe_step", new Dictionary<string, object?>())])),
+            // Round 1: the gated tool, which suspends the turn.
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("budget-call-2", "gated_step", new Dictionary<string, object?>())])),
+            // Round 2 (after resume): one more tool than the remaining budget allows.
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                [new FunctionCallContent("budget-call-3", "next_step", new Dictionary<string, object?>())])));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddSingleton<IToolApprovalPolicy>(new GateNamedToolPolicy("gated_step"));
+        services.AddMyAgentsChatRuntime(opts =>
+        {
+            opts.DefaultExecutionBudget = new ExecutionBudget(MaxToolCalls: 2);
+        });
+
+        await using var provider = services.BuildServiceProvider();
+        var sessionFactory = provider.GetRequiredService<IAgentSessionFactory>();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() => { safeCalls++; return "safe"; }, name: "safe_step", description: "Safe step")
+            .AddFunction(() => { gatedCalls++; return "gated"; }, name: "gated_step", description: "Gated step")
+            .AddFunction(() => { nextCalls++; return "next"; }, name: "next_step", description: "Next step");
+
+        var handler = CreateHandler(sessionFactory, new AgentDefinition("budget-resume-agent", [tools]));
+        var checkpoints = new List<string>();
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run the steps")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        var suspended = await handler.ExecuteAsync(
+            CreateRunContext("run-budget-1", inputJson, checkpointJson: null, resumeInputJson: null, checkpoints));
+        Assert.That(suspended.Disposition, Is.EqualTo(AgentRunHandlerDisposition.WaitingForInput));
+
+        var persisted = JsonSerializer.Deserialize(suspended.CheckpointJson!, GetTypeInfo<ChatAgentRunCheckpoint>());
+        Assert.That(persisted!.TurnCheckpoint!.ToolCallCount, Is.EqualTo(1),
+            "The executed tool call must be recorded in the checkpoint.");
+
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DecidedAt: DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumeJson = JsonSerializer.Serialize(decision, GetTypeInfo<ToolApprovalDecision>());
+
+        var exception = Assert.ThrowsAsync<ExecutionBudgetExceededException>(async () =>
+            await handler.ExecuteAsync(CreateRunContext(
+                "run-budget-1", inputJson, suspended.CheckpointJson, resumeJson, checkpoints)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(safeCalls, Is.EqualTo(1));
+            Assert.That(gatedCalls, Is.EqualTo(1), "The approved call runs exactly once on resume.");
+            Assert.That(nextCalls, Is.EqualTo(0), "The over-budget call must not execute.");
+            Assert.That(exception!.Kind, Is.EqualTo(ExecutionBudgetKind.ToolCalls));
+            Assert.That(exception.Observed, Is.EqualTo(3),
+                "1 call before suspension + 1 approved call + 1 attempted call exceeds the budget of 2.");
+        });
+    }
+
     [Test]
     public async Task ChatAgentRunHandler_exact_rejection_resume_feeds_structured_rejection_to_model()
     {

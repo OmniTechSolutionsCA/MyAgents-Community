@@ -2,7 +2,7 @@ TYPE class MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
   METHOD Microsoft.Extensions.Hosting.IHostApplicationBuilder AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder builder, string connectionName, System.Action<MyAgents.Aspire.MyAgentsAspireOptions> configure)
 TYPE class MyAgents.Aspire.MyAgentsAspireOptions
   CTOR MyAgentsAspireOptions()
-  PROP MyAgents.Core.Execution.AgentRunBackendOptions Backend { get; }
+  PROP MyAgents.Core.Execution.AgentRunBackendOptions Backend { get; set; }
   PROP string ConfigurationSectionName { get; set; }
   PROP System.Action<MyAgents.Runtime.Chat.ChatClientRuntimeOptions> ConfigureChatRuntime { get; set; }
   PROP System.Action<MyAgents.Runtime.Workers.AgentRunSchedulerOptions> ConfigureScheduler { get; set; }
@@ -17,3 +17,4 @@ TYPE class MyAgents.Aspire.MyAgentsAspireOptions
   PROP bool EnableWorker { get; set; }
   PROP bool EnsureSchemaOnStartup { get; set; }
   PROP System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Execution.AgentRunRecord> RecordTypeInfo { get; set; }
+  METHOD void Validate()

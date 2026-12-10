@@ -14,6 +14,23 @@ must not be added.
 5. If making changes to hot execution paths, run the relevant benchmarks to verify
    no regressions in latency or allocations.
 
+## Versioning and compatibility
+
+The full policy lives in
+[docs-src/docs/releases/support-and-versioning.md](docs-src/docs/releases/support-and-versioning.md). In short:
+
+- A **breaking** change is a removed or changed public API, changed default behaviour a caller can observe, or a data
+  format older code cannot read. It needs a major version, a `**Breaking:**` entry in `CHANGELOG.md`, and a section in the
+  current migration guide (`docs-src/docs/releases/<major>.0-migration.md`). The changelog entry links to that section.
+- Additions are minor; fixes that do not change documented behaviour are patches. `Unreleased_version_bump_matches_its_changes`
+  fails when the declared target version does not match the changes in the Unreleased section.
+- `dotnet pack` validates every package against the last published release. When a break is intentional, add an entry to
+  that package's `CompatibilitySuppressions.xml` with a comment naming the reason and the migration anchor;
+  `Compatibility_suppressions_name_a_migration_note` fails when an entry has no note.
+- `AssemblyVersion` stays `1.0.0.0`. Never bump it: package upgrades must not require binding redirects.
+- Deprecate before removing: mark the API `[Obsolete]` with a replacement for at least one minor release, unless the
+  release notes explain why that was impossible.
+
 ## Local validation
 
 Install the .NET 10 SDK and PowerShell 7, then run these commands from the
@@ -26,9 +43,58 @@ dotnet test MyAgents.Community.slnx --no-build -c Release
 dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages
 ```
 
-Run these checks locally before submitting a pull request. The Community
+`dotnet pack` runs package validation, so a public API break against the last published release fails here. Run these checks locally before submitting a pull request. The Community
 validation workflow is also configured to run against the sanitized export on
 Windows, Linux, and macOS when GitHub Actions is enabled.
+
+### Load and soak
+
+The load suite is a release gate, not a pull-request check, so it lives behind its own category and workflow. Run it
+before a release, or when changing claim, lease, checkpoint or pagination paths:
+
+```powershell
+# Load, control plane and crash recovery (Docker required, about two minutes)
+dotnet test community/tests/MyAgents.Community.LoadTests -c Release --filter "TestCategory=Load&FullyQualifiedName!~Soak"
+
+# The thirty-minute soak
+dotnet test community/tests/MyAgents.Community.LoadTests -c Release --filter "FullyQualifiedName~SoakTests"
+```
+
+Thresholds live in `LoadBudgets.cs`; the current numbers, the runner they were measured on, and the rules the suite
+enforces are in `docs-src/docs/performance/load-and-soak.md`. Two allocation-budget tests in the regular suite
+(`StreamingAllocationBudgetTests`) guard the per-chunk cost of streaming, which is the one path where a regression is
+both invisible in tests and expensive in production.
+
+## Releasing
+
+Releases are cut from a tag; the workflow does the rest. The sequence below is what 2.0.0 followed, and the hygiene
+tests enforce most of it.
+
+1. **Rehearse the upgrade against the previous release.** `pwsh eng/release/rehearse-upgrade.ps1` creates a database
+   with the *published* previous packages and runs the current build against it. Paste the output into the tracking
+   issue. It fails if any run's state, output or scope is lost, or if a run left queued or waiting cannot be claimed.
+2. **Apply the release commit.** Move `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and leave a new `Unreleased`
+   section stating the next `Targets **X.Y.(Z+1)**`; update `<Version>`, `<FileVersion>` and `<InformationalVersion>` in
+   `Directory.Build.props`; update the template pins, `docs-src/docs/getting-started/packages.md`, the `myagents-support`
+   metadata block in `SUPPORT.md`, and the release-line tables in `README.md`, `SUPPORT.md`, `SECURITY.md` and
+   `docs-src/docs/releases/support-and-versioning.md`. The hygiene tests name exactly what still disagrees.
+3. **Verify locally:** Release build with 0 warnings, the full suite, the coverage gate
+   (`-p:CollectCoverage=true` then `python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml`), the load
+   suite three times, and `dotnet pack` with package validation.
+4. **Dry-run the release workflow:** `workflow_dispatch` on `publish-nuget.yml` with `publish` unchecked. It runs the
+   same tests, coverage floors, pack, reproducibility check, SBOM and attestation, and uploads artifacts without
+   touching NuGet.org. Confirm `vars.NUGET_USER` and the NuGet trusted-publisher policy still point at this repository
+   and this workflow file.
+5. **Merge to `main`, then tag:** `git tag -a vX.Y.Z -m "MyAgents Community X.Y.Z" && git push origin vX.Y.Z`. The
+   workflow refuses a tag that is not `v<Version>`.
+6. **After the publish:** confirm every package and symbol package is on NuGet.org, `gh attestation verify` passes for
+   one package, the SBOM is attached, and the GitHub Release notes equal the changelog section. Then raise
+   `PackageValidationBaselineVersion` in `Directory.Build.targets` to the version just published, and close the
+   tracking issue with the load and coverage numbers.
+
+**Tags are immutable.** Never move or delete a tag to fix a bad release: unlist the affected version and publish a patch
+release. A failed workflow run before publishing is safe to re-run; `--skip-duplicate` makes re-runs idempotent after a
+partial publish.
 
 ## Running Benchmarks
 

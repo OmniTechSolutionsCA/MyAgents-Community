@@ -1,7 +1,7 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "OmniTechSolutionsCA",
-  "classifications": [ "AI", "Agents", "Console" ],
+  "classifications": [ "AI", "Agents", "Console", "Aspire" ],
   "identity": "MyAgents.Templates.Agent.CSharp",
   "name": "MyAgents Agent App",
   "shortName": "myagents-agent",
@@ -10,5 +10,66 @@
     "type": "project"
   },
   "sourceName": "MyAgentsApp",
-  "preferNameDirectory": true
+  "preferNameDirectory": true,
+  "symbols": {
+    "backend": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "inmemory",
+      "description": "Durable run backend to scaffold. 'inmemory' creates a console app without durable runs; 'sqlite' and 'postgres' create a Generic Host worker.",
+      "choices": [
+        { "choice": "inmemory", "description": "Console app with no durable run backend (local development)" },
+        { "choice": "sqlite", "description": "Generic Host worker with the single-machine durable SQLite backend" },
+        { "choice": "postgres", "description": "Generic Host worker with the multi-node durable PostgreSQL backend" }
+      ]
+    },
+    "aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Create an ASP.NET Core app wired with AddMyAgentsAspire() and the tenant-isolated control-plane endpoints. Implies PostgreSQL and overrides --backend."
+    },
+    "withSchedules": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Add durable UTC cron scheduling (AddMyAgentsRunScheduler) with a sample schedule. With the in-memory backend, schedules are stored in SQLite because they must be durable."
+    },
+    "isConsole": {
+      "type": "computed",
+      "value": "(!aspire && backend == \"inmemory\" && !withSchedules)"
+    },
+    "isWorker": {
+      "type": "computed",
+      "value": "(!aspire && (backend != \"inmemory\" || withSchedules))"
+    },
+    "useSqlite": {
+      "type": "computed",
+      "value": "(!aspire && (backend == \"sqlite\" || (backend == \"inmemory\" && withSchedules)))"
+    },
+    "usePostgres": {
+      "type": "computed",
+      "value": "(!aspire && backend == \"postgres\")"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(isConsole)",
+          "exclude": [ "Program.Worker.cs", "Program.Web.cs", "AgentTurnRunHandler.cs" ]
+        },
+        {
+          "condition": "(isWorker)",
+          "exclude": [ "Program.cs", "Program.Web.cs" ],
+          "rename": { "Program.Worker.cs": "Program.cs" }
+        },
+        {
+          "condition": "(aspire)",
+          "exclude": [ "Program.cs", "Program.Worker.cs" ],
+          "rename": { "Program.Web.cs": "Program.cs" }
+        }
+      ]
+    }
+  ]
 }

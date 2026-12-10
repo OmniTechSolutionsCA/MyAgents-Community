@@ -18,7 +18,7 @@
     <PackageId>$(AssemblyName)</PackageId>
     <Description>MyAgents — A .NET agent orchestration framework built on Microsoft.Extensions.AI.</Description>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <RepositoryUrl>https://github.com/OmniTechSolutionsCA/MyAgents-Community</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/OmniTechSolutionsCA/MyAgents-Community</PackageProjectUrl>
@@ -26,10 +26,19 @@
     <PackageIcon>myagents-icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>ai;agents;llm;orchestration;dotnet</PackageTags>
-    <Version>1.6.0</Version>
+    <Version>2.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.6.0.0</FileVersion>
-    <InformationalVersion>1.6.0</InformationalVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <InformationalVersion>2.0.0</InformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    RFC 0012 R1: validate the public API and assembly identity of every published package against the last published
+    release (1.6.0). A change fails the build unless it is recorded in the package's CompatibilitySuppressions.xml with
+    a reason and a migration note. Packages that did not exist in 1.6.0 opt out of the baseline.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
   <!-- SourceLink / reproducible builds (built into the .NET SDK; these flags just enable them) -->

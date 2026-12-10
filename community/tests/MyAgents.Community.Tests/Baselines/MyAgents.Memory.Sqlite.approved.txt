@@ -1,0 +1,13 @@
+TYPE class MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions
+  METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection services, string connectionStringOrFilePath)
+TYPE class MyAgents.Memory.Sqlite.SqliteMemoryStore
+  CTOR SqliteMemoryStore(string connectionStringOrFilePath, Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>> embedder)
+  METHOD System.IDisposable Subscribe(System.Action<MyAgents.Core.Memory.MemoryStoreChangedEvent> listener)
+  METHOD System.Threading.Tasks.ValueTask ClearAsync(string ns, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask DeleteAsync(string ns, string key, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SetAsync(MyAgents.Core.Memory.MemoryEntry entry, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SetBatchAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.Memory.MemoryEntry> entries, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Memory.MemoryEntry> GetAsync(string ns, string key, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Memory.MemoryEntry>> SearchAsync(string ns, string query, int maxResults, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Memory.VectorSearchResult>> VectorSearchAsync(string ns, string query, int maxResults, float minScore, System.Collections.Generic.IReadOnlyDictionary<string, string> metadataFilters, System.Threading.CancellationToken cancellationToken)
+  METHOD void Dispose()

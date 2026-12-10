@@ -1,5 +1,6 @@
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Security;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Runtime.Chat;
@@ -43,6 +44,12 @@ public sealed class ChatClientRuntimeOptions
     /// model can correct itself. When <see langword="true"/>, the turn fails instead.
     /// </summary>
     public bool TerminateOnUnknownTool { get; set; }
+
+    /// <summary>Optional ambient tenant context accessor used to resolve per-tenant default budgets.</summary>
+    public IAgentTenantContextAccessor? TenantContextAccessor { get; set; }
+
+    /// <summary>Optional per-tenant quota provider used to resolve <see cref="AgentTenantQuota.DefaultBudget"/>.</summary>
+    public IAgentTenantQuotaProvider? TenantQuotaProvider { get; set; }
 
     /// <summary>
     /// The number of consecutive tool rounds in which every call failed before the turn aborts

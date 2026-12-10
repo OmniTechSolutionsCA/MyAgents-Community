@@ -27,6 +27,8 @@ TestResults/
 *.coverage
 *.coveragexml
 coverage/
+# ...except the coverage gate itself (RFC 0012 R7): floors and the checker are source, not output.
+!eng/coverage/
 
 # Benchmark output
 BenchmarkDotNet.Artifacts/

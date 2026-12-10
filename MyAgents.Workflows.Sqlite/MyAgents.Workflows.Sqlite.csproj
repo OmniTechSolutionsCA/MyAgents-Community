@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DisablePackageValidationBaseline>true</DisablePackageValidationBaseline>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>MyAgents.Workflows.Sqlite</PackageId>
+    <Description>SQLite workflow checkpointer for MyAgents Community — durable, WAL-backed workflow snapshots in a local SQLite file. Kept out of MyAgents.Core so Core stays provider-neutral.</Description>
+    <PackageTags>sqlite;workflows;checkpoint;myagents;ai;agents</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyAgents.Core\MyAgents.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+</Project>

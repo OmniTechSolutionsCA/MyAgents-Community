@@ -1,0 +1,6 @@
+TYPE class MyAgents.Workflows.Sqlite.SqliteCheckpointer
+  CTOR SqliteCheckpointer(string databasePath, string tableName)
+  METHOD System.Threading.Tasks.ValueTask DeleteAsync(string sessionId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SaveAsync(MyAgents.Core.Workflows.WorkflowSnapshot snapshot, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Workflows.WorkflowSnapshot> LoadAsync(string sessionId, System.Threading.CancellationToken cancellationToken)
+  METHOD void Dispose()

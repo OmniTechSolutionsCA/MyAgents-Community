@@ -18,6 +18,13 @@ public sealed class AgentRunWorkerOptions
     /// <summary>Heartbeat interval. Must be shorter than <see cref="LeaseDuration"/>.</summary>
     public TimeSpan LeaseRenewalInterval { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Time allowed to persist a handler result once host shutdown has begun. The result is written rather than
+    /// discarded, so a run that finished during shutdown does not execute again after its lease expires.
+    /// Defaults to five seconds.
+    /// </summary>
+    public TimeSpan ShutdownGracePeriod { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <summary>Base delay for retryable handler failures. Defaults to two seconds.</summary>
     public TimeSpan BaseRetryDelay { get; set; } = TimeSpan.FromSeconds(2);
 

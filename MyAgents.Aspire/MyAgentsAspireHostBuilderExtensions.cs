@@ -3,10 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using MyAgents.Core;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Security;
 using MyAgents.Runtime.Chat;
 using MyAgents.Runtime.Workers;
 using MyAgents.Runtime.Workers.Postgres;
@@ -40,10 +42,21 @@ public static class MyAgentsAspireHostBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionName);
 
+        // A1: a second call must not duplicate registrations or leak another data source.
+        if (builder.Services.Any(static descriptor => descriptor.ServiceType == typeof(AspireRegistrationMarker)))
+            return builder;
+
         var options = new MyAgentsAspireOptions();
-        BindFromConfiguration(builder.Configuration.GetSection(options.ConfigurationSectionName), options);
+        var defaultSectionName = options.ConfigurationSectionName;
+
+        // A1: run the caller's delegate first so it can choose the configuration section, then let configuration fill
+        // in values, then re-apply the delegate only when it moved the section (otherwise it runs exactly once).
         configure?.Invoke(options);
-        options.Backend.Validate();
+        BindFromConfiguration(builder.Configuration.GetSection(options.ConfigurationSectionName), options);
+        if (!string.Equals(options.ConfigurationSectionName, defaultSectionName, StringComparison.Ordinal))
+            configure?.Invoke(options);
+
+        options.Validate();
 
         var connectionString = builder.Configuration.GetConnectionString(connectionName);
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -55,33 +68,38 @@ public static class MyAgentsAspireHostBuilderExtensions
         var recordTypeInfo = options.RecordTypeInfo
             ?? (JsonTypeInfo<AgentRunRecord>)s_defaultJsonOptions.GetTypeInfo(typeof(AgentRunRecord));
 
-        var dataSource = NpgsqlDataSource.Create(connectionString);
-        builder.Services.AddSingleton(dataSource);
-        builder.Services.AddSingleton(sp =>
+        builder.Services.AddSingleton(new AspireRegistrationMarker());
+
+        // A1: the provider owns the data source, so it is disposed with the container. Registering a factory (rather
+        // than an instance) also avoids creating one in a host that is never built.
+        builder.Services.TryAddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        builder.Services.TryAddSingleton(sp =>
             new PostgresAgentRunBackend(
-                dataSource,
+                sp.GetRequiredService<NpgsqlDataSource>(),
                 recordTypeInfo,
                 sp.GetService<TimeProvider>(),
                 options.Backend));
-        builder.Services.AddSingleton<IAgentRunBackend>(sp => sp.GetRequiredService<PostgresAgentRunBackend>());
+        builder.Services.TryAddSingleton<IAgentRunBackend>(sp => sp.GetRequiredService<PostgresAgentRunBackend>());
+        builder.Services.TryAddSingleton<IAgentRunControlPlane>(sp => sp.GetRequiredService<PostgresAgentRunBackend>());
+        builder.Services.TryAddSingleton<IAgentTenantContextAccessor, AsyncLocalAgentTenantContextAccessor>();
 
-        builder.Services.AddSingleton(sp =>
+        builder.Services.TryAddSingleton(sp =>
             new PostgresAgentScheduleStore(
-                dataSource,
+                sp.GetRequiredService<NpgsqlDataSource>(),
                 sp.GetService<TimeProvider>()));
-        builder.Services.AddSingleton<IAgentScheduleStore>(sp => sp.GetRequiredService<PostgresAgentScheduleStore>());
+        builder.Services.TryAddSingleton<IAgentScheduleStore>(sp => sp.GetRequiredService<PostgresAgentScheduleStore>());
 
         if (options.EnableSessionApprovals)
         {
-            builder.Services.AddSingleton(_ => new PostgresSessionApprovalMemory(dataSource));
-            builder.Services.AddSingleton<ISessionApprovalMemory>(sp => sp.GetRequiredService<PostgresSessionApprovalMemory>());
+            builder.Services.TryAddSingleton(sp => new PostgresSessionApprovalMemory(sp.GetRequiredService<NpgsqlDataSource>()));
+            builder.Services.TryAddSingleton<ISessionApprovalMemory>(sp => sp.GetRequiredService<PostgresSessionApprovalMemory>());
         }
 
         if (options.EnableDistributedRateLimiting)
         {
             var rpm = options.DistributedRateLimitRequestsPerMinute;
-            builder.Services.AddSingleton(_ => new PostgresModelRateLimiter(dataSource, rpm));
-            builder.Services.AddSingleton<IModelRateLimiter>(sp => sp.GetRequiredService<PostgresModelRateLimiter>());
+            builder.Services.TryAddSingleton(sp => new PostgresModelRateLimiter(sp.GetRequiredService<NpgsqlDataSource>(), rpm));
+            builder.Services.TryAddSingleton<IModelRateLimiter>(sp => sp.GetRequiredService<PostgresModelRateLimiter>());
         }
 
         if (options.EnableChatRuntime)
@@ -106,8 +124,10 @@ public static class MyAgentsAspireHostBuilderExtensions
 
         if (options.EnableHealthChecks)
         {
+            // A1: the check resolves the container-owned data source instead of capturing an unowned instance.
+            builder.Services.TryAddSingleton<PostgresConnectivityHealthCheck>();
             builder.Services.AddHealthChecks()
-                .AddCheck("myagents-postgres", new PostgresConnectivityHealthCheck(dataSource));
+                .AddCheck<PostgresConnectivityHealthCheck>("myagents-postgres");
         }
 
         if (options.EnableTelemetry)
@@ -125,25 +145,47 @@ public static class MyAgentsAspireHostBuilderExtensions
         if (!section.Exists())
             return;
 
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableWorker)], out var enableWorker))
-            options.EnableWorker = enableWorker;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableScheduler)], out var enableScheduler))
-            options.EnableScheduler = enableScheduler;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableSessionApprovals)], out var enableApprovals))
-            options.EnableSessionApprovals = enableApprovals;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableDistributedRateLimiting)], out var enableRateLimit))
-            options.EnableDistributedRateLimiting = enableRateLimit;
-        if (int.TryParse(section[nameof(MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute)], NumberStyles.Integer, CultureInfo.InvariantCulture, out var rpm))
-            options.DistributedRateLimitRequestsPerMinute = rpm;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableChatRuntime)], out var enableChat))
-            options.EnableChatRuntime = enableChat;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnsureSchemaOnStartup)], out var ensureSchema))
-            options.EnsureSchemaOnStartup = ensureSchema;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableHealthChecks)], out var enableHealth))
-            options.EnableHealthChecks = enableHealth;
-        if (bool.TryParse(section[nameof(MyAgentsAspireOptions.EnableTelemetry)], out var enableTelemetry))
-            options.EnableTelemetry = enableTelemetry;
+        options.EnableWorker = ReadBool(section, nameof(MyAgentsAspireOptions.EnableWorker), options.EnableWorker);
+        options.EnableScheduler = ReadBool(section, nameof(MyAgentsAspireOptions.EnableScheduler), options.EnableScheduler);
+        options.EnableSessionApprovals = ReadBool(section, nameof(MyAgentsAspireOptions.EnableSessionApprovals), options.EnableSessionApprovals);
+        options.EnableDistributedRateLimiting = ReadBool(section, nameof(MyAgentsAspireOptions.EnableDistributedRateLimiting), options.EnableDistributedRateLimiting);
+        options.DistributedRateLimitRequestsPerMinute = ReadInt(
+            section,
+            nameof(MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute),
+            options.DistributedRateLimitRequestsPerMinute);
+        options.EnableChatRuntime = ReadBool(section, nameof(MyAgentsAspireOptions.EnableChatRuntime), options.EnableChatRuntime);
+        options.EnsureSchemaOnStartup = ReadBool(section, nameof(MyAgentsAspireOptions.EnsureSchemaOnStartup), options.EnsureSchemaOnStartup);
+        options.EnableHealthChecks = ReadBool(section, nameof(MyAgentsAspireOptions.EnableHealthChecks), options.EnableHealthChecks);
+        options.EnableTelemetry = ReadBool(section, nameof(MyAgentsAspireOptions.EnableTelemetry), options.EnableTelemetry);
     }
+
+    /// <summary>A1: an unparsable value fails startup instead of silently keeping the default.</summary>
+    private static bool ReadBool(IConfigurationSection section, string key, bool fallback)
+    {
+        var raw = section[key];
+        if (string.IsNullOrWhiteSpace(raw))
+            return fallback;
+
+        return bool.TryParse(raw, out var value)
+            ? value
+            : throw new InvalidOperationException(
+                $"Configuration value '{section.Path}:{key}' must be 'true' or 'false', but was '{raw}'.");
+    }
+
+    private static int ReadInt(IConfigurationSection section, string key, int fallback)
+    {
+        var raw = section[key];
+        if (string.IsNullOrWhiteSpace(raw))
+            return fallback;
+
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : throw new InvalidOperationException(
+                $"Configuration value '{section.Path}:{key}' must be an integer, but was '{raw}'.");
+    }
+
+    /// <summary>Marks a host as already configured, so a repeated <c>AddMyAgentsAspire</c> call is a no-op.</summary>
+    private sealed class AspireRegistrationMarker;
 
     private sealed class PostgresSchemaInitializerService(
         PostgresAgentRunBackend runBackend,

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using NUnit.Framework;
 
@@ -76,35 +75,8 @@ public sealed class TemplateScaffoldingTests
         }
     }
 
-    private static string FindRepoRoot()
-    {
-        var current = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (current is not null)
-        {
-            if (File.Exists(Path.Combine(current.FullName, "MyAgents.Community.slnx")))
-                return current.FullName;
-            current = current.Parent;
-        }
+    private static string FindRepoRoot() => TemplateTestSupport.FindRepoRoot();
 
-        throw new InvalidOperationException("Could not locate MyAgents.Community.slnx from test directory.");
-    }
-
-    private static async Task<(int ExitCode, string Output)> RunDotnetAsync(string arguments, string workingDirectory)
-    {
-        var startInfo = new ProcessStartInfo("dotnet", arguments)
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Failed to start dotnet process.");
-        var stdout = await process.StandardOutput.ReadToEndAsync();
-        var stderr = await process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        return (process.ExitCode, stdout + Environment.NewLine + stderr);
-    }
+    private static Task<(int ExitCode, string Output)> RunDotnetAsync(string arguments, string workingDirectory) =>
+        TemplateTestSupport.RunDotnetAsync(arguments, workingDirectory);
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.VectorData;
 using MyAgents.Core;
 using MyAgents.Core.Memory;
 using MyAgents.Memory;
+using MyAgents.Memory.Sqlite;
 using NUnit.Framework;
 
 namespace MyAgents.Community.Tests;

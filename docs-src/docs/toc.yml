@@ -44,6 +44,8 @@
       href: execution/scoped-worker-claiming.md
     - name: .NET Aspire Integration (RFC 0008)
       href: execution/aspire-integration.md
+    - name: Multi-Tenant Control Plane (RFC 0009)
+      href: execution/multi-tenant-control-plane.md
 - name: Memory & RAG
   items:
     - name: Hybrid RAG & Vector Stores
@@ -74,3 +76,15 @@
   items:
     - name: Unit Testing Agents & Runs
       href: testing/testing-agents.md
+- name: Performance
+  items:
+    - name: Load and Soak Baselines
+      href: performance/load-and-soak.md
+    - name: Coverage Gate
+      href: performance/coverage-gate.md
+- name: Releases
+  items:
+    - name: Support & Versioning
+      href: releases/support-and-versioning.md
+    - name: Migrating to 2.0
+      href: releases/2.0-migration.md

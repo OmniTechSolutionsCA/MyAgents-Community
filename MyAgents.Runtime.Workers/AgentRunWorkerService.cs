@@ -151,15 +151,31 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 : null;
 
             var result = await handler.ExecuteAsync(context, executionCancellation.Token).ConfigureAwait(false);
-            if (stoppingToken.IsCancellationRequested ||
-                (RunWorkerStopReason)Volatile.Read(ref stopReason) == RunWorkerStopReason.LeaseLost)
+
+            var reasonAfterRun = (RunWorkerStopReason)Volatile.Read(ref stopReason);
+            if (reasonAfterRun == RunWorkerStopReason.LeaseLost)
+                return;
+
+            // W5/D3: a handler that already produced a result persists it, even once host shutdown has begun, using a
+            // short grace period instead of the stopping token. Only a run whose handler never finished is left to
+            // lease expiry.
+            using var persistCancellation = new CancellationTokenSource(_options.ShutdownGracePeriod);
+            var persistToken = persistCancellation.Token;
+
+            // W4: execution cancelled by the run's deadline is a deadline failure, never a success.
+            if (IsDeadlineElapsed(lease))
             {
+                await _backend.FailAsync(
+                    lease,
+                    new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
+                    persistToken).ConfigureAwait(false);
                 return;
             }
 
-            if (executionCancellation.IsCancellationRequested)
+            if (reasonAfterRun == RunWorkerStopReason.CancellationRequested)
             {
-                await _backend.CompleteAsync(lease, cancellationToken: stoppingToken).ConfigureAwait(false);
+                // The backend turns an acknowledged cancellation into Cancelled for the run.
+                await _backend.CompleteAsync(lease, cancellationToken: persistToken).ConfigureAwait(false);
                 return;
             }
 
@@ -169,7 +185,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             switch (result.Disposition)
             {
                 case AgentRunHandlerDisposition.Completed:
-                    await _backend.CompleteAsync(lease, result.OutputJson, stoppingToken).ConfigureAwait(false);
+                    await _backend.CompleteAsync(lease, result.OutputJson, persistToken).ConfigureAwait(false);
                     MyAgentsTelemetry.RunsCompleted.Add(1, handlerTag);
                     MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
@@ -180,7 +196,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                         lease,
                         result.CheckpointJson,
                         result.PendingInputDescription,
-                        stoppingToken).ConfigureAwait(false);
+                        persistToken).ConfigureAwait(false);
                     MyAgentsTelemetry.RunsWaitingForInput.Add(1, handlerTag);
                     MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
@@ -190,7 +206,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // Leave the lease to expire so another worker can recover it after shutdown.
+            // The host is stopping before the handler produced a result; leave the lease to expire so another worker
+            // can recover and re-execute the run.
         }
         catch (OperationCanceledException)
         {
@@ -204,9 +221,29 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 return;
             }
 
-            await _backend.FailAsync(
+            if (IsDeadlineElapsed(lease))
+            {
+                // W4: the deadline cancelled execution, so record the outcome the deadline implies.
+                await _backend.FailAsync(
+                    lease,
+                    new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
+                    CancellationToken.None).ConfigureAwait(false);
+                return;
+            }
+
+            // W3: a handler that cancels itself (an HttpClient timeout, for example) has not produced a permanent
+            // failure; it goes through the retry policy like any other handler fault.
+            LogRunHandlerFailed(
+                _logger,
+                lease.Request.HandlerId,
+                lease.RunId,
+                lease.Attempt,
+                nameof(OperationCanceledException));
+
+            await _backend.RetryAsync(
                 lease,
-                new AgentRunFailure("execution_cancelled", "Run execution was cancelled.", Retryable: false),
+                new AgentRunFailure("handler_cancelled", "The run handler cancelled its own execution.", Retryable: true),
+                ComputeRetryDelay(lease.Attempt),
                 CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -282,6 +319,13 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         }
     }
 
+    /// <summary>
+    /// True when the run's deadline has elapsed. The worker cancels execution with <c>CancelAfter(remaining)</c>, so a
+    /// cancellation observed at or after the deadline belongs to the deadline, not to the handler.
+    /// </summary>
+    private static bool IsDeadlineElapsed(AgentRunLease lease) =>
+        lease.Request.Deadline is { } deadline && deadline <= DateTimeOffset.UtcNow;
+
     private TimeSpan ComputeRetryDelay(int attempt)
     {
         var exponent = Math.Clamp(attempt - 1, 0, 30);
@@ -304,6 +348,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.LeaseRenewalInterval, TimeSpan.Zero);
         if (options.LeaseRenewalInterval >= options.LeaseDuration)
             throw new ArgumentException("Lease renewal interval must be shorter than the lease duration.", nameof(options));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.ShutdownGracePeriod, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.BaseRetryDelay, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.MaximumRetryDelay, options.BaseRetryDelay);
     }

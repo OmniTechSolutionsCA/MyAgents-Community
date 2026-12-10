@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using MyAgents.Core.Execution;
+using MyAgents.Sqlite.Internal;
 
 namespace MyAgents.Runtime.Workers.Sqlite;
 
@@ -256,15 +257,45 @@ public sealed class SqliteAgentScheduleStore : IAgentScheduleStore
         return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
     }
 
+    /// <summary>The component name this store owns in the <c>myagents_schema</c> table.</summary>
+    internal const string SchemaComponent = "schedules";
+
     private void InitializeDatabase()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
+
+        using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA busy_timeout = 30000;
+                """;
+            pragma.ExecuteNonQuery();
+        }
+
+        using (var transaction = connection.BeginTransaction(deferred: false))
+        {
+            SqliteSchemaVersion.Ensure(
+                connection,
+                transaction,
+                SchemaComponent,
+                currentVersion: 1,
+                minimumCompatibleVersion: 1,
+                "agent_schedules",
+                ApplySchemaStep);
+            transaction.Commit();
+        }
+    }
+
+    private static void ApplySchemaStep(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        if (version != 1)
+            throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown schedule schema version.");
+
         using var command = connection.CreateCommand();
-        command.CommandText =
-            """
-            PRAGMA journal_mode = WAL;
-            PRAGMA busy_timeout = 30000;
+        command.Transaction = transaction;
+        command.CommandText = """
             CREATE TABLE IF NOT EXISTS agent_schedules (
                 schedule_id TEXT PRIMARY KEY NOT NULL,
                 cron_expression TEXT NOT NULL,

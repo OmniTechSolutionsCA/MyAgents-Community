@@ -1,0 +1,65 @@
+namespace MyAgents.Community.LoadTests;
+
+/// <summary>
+/// Every threshold the load and soak suites gate on, in one place. Raising a ceiling is a reviewed change to this
+/// file, not a rerun until the numbers look better (RFC 0012 R6).
+/// </summary>
+internal static class LoadBudgets
+{
+    /// <summary>Scopes in the load scenario: multi-tenancy is exercised, not one hot queue.</summary>
+    public static int Scopes => ReadInt("MYAGENTS_LOAD_SCOPES", 50);
+
+    /// <summary>Runs submitted per scope in the load scenario.</summary>
+    public static int RunsPerScope => ReadInt("MYAGENTS_LOAD_RUNS_PER_SCOPE", 200);
+
+    /// <summary>Concurrent handler executions per worker host (RFC 0012 R6).</summary>
+    public const int MaxConcurrentRuns = 8;
+
+    /// <summary>Leased runs allowed per scope; the load run asserts this is never exceeded.</summary>
+    public const int MaxLeasedRunsPerScope = 4;
+
+    /// <summary>
+    /// Soak duration. Five minutes is the release gate; a longer window is available on demand
+    /// (<c>workflow_dispatch</c> with <c>MYAGENTS_SOAK_MINUTES=30</c>) when a leak is suspected.
+    /// </summary>
+    public static TimeSpan SoakDuration =>
+        TimeSpan.FromMinutes(ReadInt("MYAGENTS_SOAK_MINUTES", 5));
+
+    /// <summary>Runs submitted per second during the soak.</summary>
+    public static int SoakRunsPerSecond => ReadInt("MYAGENTS_SOAK_RUNS_PER_SECOND", 20);
+
+    public static TimeSpan SubmitP95 => TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_SUBMIT_P95_MS", 150));
+
+    public static TimeSpan ClaimP95 => TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_CLAIM_P95_MS", 150));
+
+    /// <summary>Cost of a poll that finds no work; an idle queue must not scan anything.</summary>
+    public static TimeSpan IdlePollP95 => TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_IDLE_POLL_P95_MS", 25));
+
+    public static TimeSpan CompleteP95 => TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_COMPLETE_P95_MS", 150));
+
+    public static TimeSpan ControlPlanePageP95 => TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_PAGE_P95_MS", 250));
+
+    /// <summary>
+    /// A claim must not get more expensive as the backlog grows. The suite measures the same operation at two queue
+    /// depths in one run; a path that scans or sorts the queue fails on this ratio before any latency ceiling.
+    /// </summary>
+    public const double ClaimDepthRatio = 3.0;
+
+    /// <summary>Depth of the shallow probe queue.</summary>
+    public const int ClaimDepthLow = 200;
+
+    /// <summary>Depth of the deep probe queue: ten times the shallow one, so a linear path is obvious.</summary>
+    public const int ClaimDepthHigh = 2_000;
+
+    /// <summary>Managed heap growth allowed in the second half of a soak over the first half.</summary>
+    public const double SoakHeapGrowthFactor = 2.0;
+
+    /// <summary>Absolute heap headroom added to the soak allowance, so noise on a small heap does not fail it.</summary>
+    public const long SoakHeapHeadroomBytes = 64L * 1024 * 1024;
+
+    private static int ReadInt(string name, int fallback)
+    {
+        var raw = Environment.GetEnvironmentVariable(name);
+        return int.TryParse(raw, out var value) && value > 0 ? value : fallback;
+    }
+}

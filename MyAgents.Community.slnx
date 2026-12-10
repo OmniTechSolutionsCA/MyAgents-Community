@@ -6,16 +6,22 @@
   <Project Path="MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj" />
   <Project Path="MyAgents.Runtime.Workers.Postgres/MyAgents.Runtime.Workers.Postgres.csproj" />
   <Project Path="MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj" />
+  <Project Path="MyAgents.Workflows.Sqlite/MyAgents.Workflows.Sqlite.csproj" />
   <Project Path="MyAgents.Memory.Postgres/MyAgents.Memory.Postgres.csproj" />
   <Project Path="MyAgents.Memory/MyAgents.Memory.csproj" />
+  <Project Path="MyAgents.Memory.Sqlite/MyAgents.Memory.Sqlite.csproj" />
   <Project Path="MyAgents.Mcp/MyAgents.Mcp.csproj" />
   <Project Path="MyAgents.Testing/MyAgents.Testing.csproj" />
   <Project Path="MyAgents.Aspire/MyAgents.Aspire.csproj" />
+  <Project Path="MyAgents.AspNetCore/MyAgents.AspNetCore.csproj" />
   <Project Path="MyAgents.Templates/MyAgents.Templates.csproj" />
   <Project Path="community/tests/MyAgents.Community.Tests/MyAgents.Community.Tests.csproj" />
+  <Project Path="community/tests/MyAgents.Community.LoadTests/MyAgents.Community.LoadTests.csproj" />
   <Project Path="community/samples/ChatWithTools/ChatWithTools.csproj" />
   <Project Path="community/samples/DurableAgentRuns/DurableAgentRuns.csproj" />
   <Project Path="community/samples/NativeAotTools/NativeAotTools.csproj" />
   <Project Path="community/samples/SelfHostedPostgres/SelfHostedPostgres.csproj" />
+  <Project Path="community/samples/AspireAgents/AspireAgents.csproj" />
   <Project Path="eng/MyAgents.Benchmarks/MyAgents.Benchmarks.csproj" />
+  <Project Path="eng/PublicApiSnapshotTool/PublicApiSnapshotTool.csproj" />
 </Solution>

@@ -16,17 +16,17 @@ if (!File.Exists(assemblyPath))
 }
 
 var outputPath = Path.GetFullPath(args[1]);
-var assemblyDirectory = Path.GetDirectoryName(assemblyPath)!;
-AssemblyLoadContext.Default.Resolving += (_, assemblyName) =>
+var loadContext = new TargetDirectoryLoadContext(assemblyPath);
+string content;
+try
 {
-    var dependencyPath = Path.Combine(assemblyDirectory, $"{assemblyName.Name}.dll");
-    return File.Exists(dependencyPath)
-        ? AssemblyLoadContext.Default.LoadFromAssemblyPath(dependencyPath)
-        : null;
-};
+    content = Generate(loadContext.LoadFromAssemblyPath(assemblyPath));
+}
+finally
+{
+    loadContext.Unload();
+}
 
-var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
-var content = Generate(assembly);
 await File.WriteAllTextAsync(outputPath, content);
 return 0;
 
@@ -132,4 +132,67 @@ static string FormatTypeName(Type type)
     }
 
     return type.FullName ?? type.Name;
+}
+
+/// <summary>
+/// Loads the target and its dependencies in isolation, preferring the target's own directory, so a target built against
+/// newer package versions than the tool's runtime (for example <c>System.Diagnostics.DiagnosticSource</c>) still loads.
+/// Assemblies that are not in the target directory come from the installed shared frameworks (for example
+/// <c>Microsoft.AspNetCore.App</c> for packages with an ASP.NET Core framework reference), then from the tool's runtime.
+/// </summary>
+internal sealed class TargetDirectoryLoadContext(string targetAssemblyPath)
+    : AssemblyLoadContext(nameof(TargetDirectoryLoadContext), isCollectible: true)
+{
+    private readonly string[] _probeDirectories = [Path.GetDirectoryName(targetAssemblyPath)!, .. SharedFrameworkDirectories()];
+
+    protected override Assembly? Load(AssemblyName assemblyName)
+    {
+        foreach (var directory in _probeDirectories)
+        {
+            var path = Path.Combine(directory, $"{assemblyName.Name}.dll");
+            if (File.Exists(path))
+            {
+                // Core framework assemblies must stay in the default context so type identity (typeof(bool), ...) holds.
+                return directory == _probeDirectories[0] || Default.Assemblies.All(a => a.GetName().Name != assemblyName.Name)
+                    ? LoadFromAssemblyPath(path)
+                    : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Sibling shared frameworks of the running runtime, matching its version (or the newest of its major).</summary>
+    private static IEnumerable<string> SharedFrameworkDirectories()
+    {
+        var runtimeDirectory = new DirectoryInfo(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory());
+        var version = runtimeDirectory.Name;
+        var major = version.Split('.')[0] + ".";
+        var sharedRoot = runtimeDirectory.Parent?.Parent;
+        if (sharedRoot is null)
+            yield break;
+
+        foreach (var framework in sharedRoot.EnumerateDirectories())
+        {
+            if (framework.Name == runtimeDirectory.Parent!.Name)
+                continue;
+
+            var exact = Path.Combine(framework.FullName, version);
+            if (Directory.Exists(exact))
+            {
+                yield return exact;
+                continue;
+            }
+
+            var newest = framework.EnumerateDirectories()
+                .Where(d => d.Name.StartsWith(major, StringComparison.Ordinal))
+                .Select(d => (Directory: d.FullName, Version: Version.TryParse(d.Name.Split('-')[0], out var v) ? v : null))
+                .Where(d => d.Version is not null)
+                .OrderByDescending(d => d.Version)
+                .Select(d => d.Directory)
+                .FirstOrDefault();
+            if (newest is not null)
+                yield return newest;
+        }
+    }
 }

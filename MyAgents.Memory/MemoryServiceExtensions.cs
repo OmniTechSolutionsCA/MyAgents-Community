@@ -268,30 +268,6 @@ public static class MemoryServiceExtensions
     }
 
     /// <summary>
-    /// Registers a durable SQLite-backed <see cref="SqliteMemoryStore"/> as both <see cref="IMemoryStore"/>
-    /// and <see cref="IVectorMemoryStore"/>, along with hybrid memory retrieval.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="connectionStringOrFilePath">SQLite database file path or connection string.</param>
-    public static IServiceCollection AddSqliteMemoryStore(
-        this IServiceCollection services,
-        string connectionStringOrFilePath)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionStringOrFilePath);
-
-        services.TryAddSingleton<SqliteMemoryStore>(sp =>
-            new SqliteMemoryStore(
-                connectionStringOrFilePath,
-                sp.GetService<IEmbeddingGenerator<string, Embedding<float>>>()));
-        services.TryAddSingleton<IMemoryStore>(sp => sp.GetRequiredService<SqliteMemoryStore>());
-        services.TryAddSingleton<IVectorMemoryStore>(sp => sp.GetRequiredService<SqliteMemoryStore>());
-        services.AddHybridMemoryRetrieval();
-
-        return services;
-    }
-
-    /// <summary>
     /// Registers a <see cref="VectorDataMemoryStore"/> backed by a <see cref="VectorStoreCollection{TKey, TRecord}"/>
     /// as both <see cref="IMemoryStore"/> and <see cref="IVectorMemoryStore"/>, along with hybrid memory retrieval.
     /// </summary>

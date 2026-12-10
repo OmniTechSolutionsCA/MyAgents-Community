@@ -6,8 +6,9 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using MyAgents.Core.Memory;
+using MyAgents.Sqlite.Internal;
 
-namespace MyAgents.Memory;
+namespace MyAgents.Memory.Sqlite;
 
 /// <summary>
 /// Durable SQLite-backed implementation of <see cref="IVectorMemoryStore"/> and <see cref="IMemoryStoreChangeNotifier"/>.
@@ -104,8 +105,12 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
             Embedding = normalizedEmbedding,
         };
 
-        PersistBatch([record]);
-        collection.Entries[entry.Key] = record;
+        // S2: the row and the cache entry move together, so a concurrent Clear cannot leave them disagreeing.
+        lock (_dbLock)
+        {
+            PersistBatch([record]);
+            collection.Entries[entry.Key] = record;
+        }
 
         var storedEntry = record.ToEntry();
         Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Set, storedEntry.Namespace, storedEntry.Key, storedEntry));
@@ -182,16 +187,26 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
             };
         }
 
-        PersistBatch(records);
+        var changed = new MemoryStoreChangedEvent[records.Length];
 
-        for (var i = 0; i < records.Length; i++)
+        // S2: persist and re-index atomically; listeners are notified outside the lock.
+        lock (_dbLock)
         {
-            var record = records[i];
-            var collection = _collections.GetOrAdd(record.Namespace, static _ => new NamespaceCollection());
-            collection.Entries[record.Key] = record;
-            var storedEntry = record.ToEntry();
-            Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Set, storedEntry.Namespace, storedEntry.Key, storedEntry));
+            PersistBatch(records);
+
+            for (var i = 0; i < records.Length; i++)
+            {
+                var record = records[i];
+                var collection = _collections.GetOrAdd(record.Namespace, static _ => new NamespaceCollection());
+                collection.Entries[record.Key] = record;
+                var storedEntry = record.ToEntry();
+                changed[i] = new MemoryStoreChangedEvent(
+                    MemoryStoreChangeKind.Set, storedEntry.Namespace, storedEntry.Key, storedEntry);
+            }
         }
+
+        foreach (var change in changed)
+            Notify(change);
     }
 
     /// <inheritdoc />
@@ -264,20 +279,24 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
-        if (_collections.TryGetValue(ns, out var collection) && collection.Entries.TryRemove(key, out _))
-        {
-            lock (_dbLock)
-            {
-                using var conn = OpenConnection();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "DELETE FROM memory_entries WHERE namespace = $ns AND key = $key;";
-                cmd.Parameters.AddWithValue("$ns", ns);
-                cmd.Parameters.AddWithValue("$key", key);
-                cmd.ExecuteNonQuery();
-            }
+        var removed = false;
 
-            Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Delete, ns, key));
+        // S2: the cache entry and the row are removed in one critical section.
+        lock (_dbLock)
+        {
+            using var conn = OpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM memory_entries WHERE namespace = $ns AND key = $key;";
+            cmd.Parameters.AddWithValue("$ns", ns);
+            cmd.Parameters.AddWithValue("$key", key);
+            cmd.ExecuteNonQuery();
+
+            if (_collections.TryGetValue(ns, out var collection))
+                removed = collection.Entries.TryRemove(key, out _);
         }
+
+        if (removed)
+            Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Delete, ns, key));
 
         return default;
     }
@@ -288,8 +307,7 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
 
-        _collections.TryRemove(ns, out _);
-
+        // S2: clear the rows and the cached namespace in one critical section.
         lock (_dbLock)
         {
             using var conn = OpenConnection();
@@ -297,6 +315,8 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
             cmd.CommandText = "DELETE FROM memory_entries WHERE namespace = $ns;";
             cmd.Parameters.AddWithValue("$ns", ns);
             cmd.ExecuteNonQuery();
+
+            _collections.TryRemove(ns, out _);
         }
 
         Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Clear, ns));
@@ -315,6 +335,10 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
+
+        // S3: asking for no results is not an error.
+        if (maxResults <= 0)
+            return Array.Empty<VectorSearchResult>();
 
         if (_embedder is null ||
             !_collections.TryGetValue(ns, out var collection) ||
@@ -389,6 +413,30 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         _keepAliveConnection?.Dispose();
     }
 
+    /// <summary>The component name this store owns in the <c>myagents_schema</c> table.</summary>
+    internal const string SchemaComponent = "memory";
+
+    private static void ApplySchemaStep(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        if (version != 1)
+            throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown memory schema version.");
+
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS memory_entries (
+                namespace TEXT NOT NULL COLLATE NOCASE,
+                key TEXT NOT NULL,
+                content TEXT NOT NULL,
+                metadata_json TEXT NULL,
+                created_at TEXT NOT NULL,
+                embedding_blob BLOB NULL,
+                PRIMARY KEY (namespace, key)
+            );
+            """;
+        cmd.ExecuteNonQuery();
+    }
+
     private void InitializeSchemaAndHydrateCache()
     {
         lock (_dbLock)
@@ -399,17 +447,21 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
                 pragmaCmd.CommandText = """
                     PRAGMA journal_mode = WAL;
                     PRAGMA synchronous = NORMAL;
-                    CREATE TABLE IF NOT EXISTS memory_entries (
-                        namespace TEXT NOT NULL COLLATE NOCASE,
-                        key TEXT NOT NULL,
-                        content TEXT NOT NULL,
-                        metadata_json TEXT NULL,
-                        created_at TEXT NOT NULL,
-                        embedding_blob BLOB NULL,
-                        PRIMARY KEY (namespace, key)
-                    );
                     """;
                 pragmaCmd.ExecuteNonQuery();
+            }
+
+            using (var transaction = conn.BeginTransaction(deferred: false))
+            {
+                SqliteSchemaVersion.Ensure(
+                    conn,
+                    transaction,
+                    SchemaComponent,
+                    currentVersion: 1,
+                    minimumCompatibleVersion: 1,
+                    "memory_entries",
+                    ApplySchemaStep);
+                transaction.Commit();
             }
 
             using var selectCmd = conn.CreateCommand();
@@ -501,7 +553,16 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
             if (input.Contains(":memory:", StringComparison.OrdinalIgnoreCase) ||
                 input.Contains("Mode=Memory", StringComparison.OrdinalIgnoreCase))
             {
+                // S1: every connection to "Data Source=:memory:" opens its own private database, so the store would
+                // write to one database and read from another. Give the store a single shared-cache instance instead.
+                var inMemory = new SqliteConnectionStringBuilder(input)
+                {
+                    DataSource = $"myagents_mem_{Guid.NewGuid():N}",
+                    Mode = SqliteOpenMode.Memory,
+                    Cache = SqliteCacheMode.Shared,
+                };
                 requiresKeepAlive = true;
+                return inMemory.ToString();
             }
             return input;
         }

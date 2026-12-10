@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    RFC 0012 R8 / D3: the "real 1.6.0 database" half of the upgrade rehearsal. This project pins the *published* 1.6.0
+    packages on purpose, and is deliberately not in the solution: the solution builds 2.0.0, and mixing a published
+    1.6.0 reference into it would be a lie about what ships. `eng/release/rehearse-upgrade.ps1` runs it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <!-- A release tool that pins an old package: keep the repository analyzer policy off this project only. -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <RunAnalyzers>false</RunAnalyzers>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <NoWarn>$(NoWarn);CA1062;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MyAgents.Runtime.Workers.Postgres" VersionOverride="1.6.0" />
+  </ItemGroup>
+</Project>

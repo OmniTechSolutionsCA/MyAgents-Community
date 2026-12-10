@@ -11,6 +11,6 @@ builder.AddMyAgentsAspire("myagents-db", options =>
 {
     options.EnableWorker = true;
     options.EnableScheduler = true;
-    options.Backend.MaxLeasedRunsPerScope = 4;
+    options.Backend = new() { MaxLeasedRunsPerScope = 4 };
 });
 ```

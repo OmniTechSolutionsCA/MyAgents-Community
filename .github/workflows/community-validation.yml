@@ -41,13 +41,31 @@ jobs:
       - name: Build Release
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
 
-      - name: Test Release (with Docker)
+      # The ubuntu leg is the coverage run: it already has Docker, so the PostgreSQL backends are measured there and
+      # the instrumented run replaces a second pass instead of adding one (RFC 0012 R7).
+      - name: Test Release with coverage (with Docker)
         if: matrix.os == 'ubuntu-latest'
-        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --logger "trx;LogFileName=community.trx"
+        run: >
+          dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
+          --filter "TestCategory!=Load" --logger "trx;LogFileName=community.trx"
+          -p:CollectCoverage=true
+
+      - name: Enforce coverage floors
+        if: matrix.os == 'ubuntu-latest'
+        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: artifacts/coverage/coverage.xml
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Test Release (without Linux Docker)
         if: matrix.os != 'ubuntu-latest'
-        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker" --logger "trx;LogFileName=community.trx"
+        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load" --logger "trx;LogFileName=community.trx"
 
       - name: Pack Community libraries
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages

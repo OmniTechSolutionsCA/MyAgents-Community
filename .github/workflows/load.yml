@@ -1,0 +1,70 @@
+name: Load and soak
+
+# RFC 0012 R6: the release load gate. Kept out of the pull-request path (community-validation runs
+# `TestCategory!=Load`) because a full run costs most of an hour, and run here weekly so a regression
+# between releases is caught before the release commit rather than after it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      soak_minutes:
+        description: Soak duration in minutes
+        required: false
+        default: '5'
+  push:
+    tags: ['v*']
+  schedule:
+    - cron: '17 3 * * 1'
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: Load and soak (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore MyAgents.Community.slnx
+
+      - name: Build Release
+        run: dotnet build MyAgents.Community.slnx --no-restore -c Release
+
+      - name: Load, control plane and crash recovery
+        env:
+          MYAGENTS_LOAD_ARTIFACT_DIR: artifacts/load
+        run: >
+          dotnet test community/tests/MyAgents.Community.LoadTests --no-build -c Release
+          --filter "TestCategory=Load&FullyQualifiedName!~Soak"
+          --logger "trx;LogFileName=load.trx"
+
+      - name: Soak
+        env:
+          MYAGENTS_LOAD_ARTIFACT_DIR: artifacts/load
+          MYAGENTS_SOAK_MINUTES: ${{ inputs.soak_minutes || '5' }}
+        run: >
+          dotnet test community/tests/MyAgents.Community.LoadTests --no-build -c Release
+          --filter "FullyQualifiedName~SoakTests"
+          --logger "trx;LogFileName=soak.trx"
+
+      - name: Upload numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-and-soak-numbers
+          path: |
+            artifacts/load/*.json
+            **/TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 90

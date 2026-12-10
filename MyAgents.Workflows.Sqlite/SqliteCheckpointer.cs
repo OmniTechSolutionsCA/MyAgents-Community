@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using MyAgents.Core.Workflows;
 
-namespace MyAgents.Core.Workflows;
+namespace MyAgents.Workflows.Sqlite;
 
 /// <summary>
 /// SQLite-backed implementation of <see cref="IWorkflowCheckpointer"/>.
@@ -15,12 +18,13 @@ namespace MyAgents.Core.Workflows;
 /// - state_json (TEXT)
 /// - created_at (TEXT - ISO8601)
 /// </remarks>
-public sealed class SqliteCheckpointer : IWorkflowCheckpointer, IDisposable
+public sealed partial class SqliteCheckpointer : IWorkflowCheckpointer, IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly string _tableName;
     private bool _disposed;
+    private int _disposeState;
 
     private readonly SqliteCommand _saveCommand;
     private readonly SqliteParameter _saveSessionId;
@@ -37,41 +41,69 @@ public sealed class SqliteCheckpointer : IWorkflowCheckpointer, IDisposable
 
     /// <param name="databasePath">Path to the SQLite database file.</param>
     /// <param name="tableName">Table name for snapshots (default: "workflow_snapshots").</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="tableName"/> is not a simple identifier. The table name is part of the DDL, so it is validated
+    /// rather than interpolated blindly (RFC 0011 S4).
+    /// </exception>
     public SqliteCheckpointer(string databasePath, string tableName = "workflow_snapshots")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
+        if (!IdentifierPattern().IsMatch(tableName))
+        {
+            throw new ArgumentException(
+                $"Table name '{tableName}' is not a valid identifier: use letters, digits and underscores, starting with a letter or underscore.",
+                nameof(tableName));
+        }
 
-        _connection = new SqliteConnection($"Data Source={databasePath}");
-        _connection.Open();
         _tableName = tableName;
 
-        InitializeTable();
+        // Build the connection string instead of concatenating it, so a path containing ';' or '=' cannot inject
+        // connection-string keywords.
+        _connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.GetFullPath(databasePath),
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Pooling = true,
+        }.ToString());
 
-        _saveCommand = _connection.CreateCommand();
-        _saveCommand.CommandText = $"""
-            INSERT OR REPLACE INTO {_tableName} (session_id, workflow_id, state_version, state_json, created_at)
-            VALUES (@session_id, @workflow_id, @state_version, @state_json, @created_at)
-            """;
-        _saveSessionId = _saveCommand.Parameters.Add("@session_id", SqliteType.Text);
-        _saveWorkflowId = _saveCommand.Parameters.Add("@workflow_id", SqliteType.Text);
-        _saveStateVersion = _saveCommand.Parameters.Add("@state_version", SqliteType.Integer);
-        _saveStateJson = _saveCommand.Parameters.Add("@state_json", SqliteType.Text);
-        _saveCreatedAt = _saveCommand.Parameters.Add("@created_at", SqliteType.Text);
-        _saveCommand.Prepare();
+        try
+        {
+            _connection.Open();
+            InitializeTable();
 
-        _loadCommand = _connection.CreateCommand();
-        _loadCommand.CommandText = $"""
-            SELECT session_id, workflow_id, state_version, state_json, created_at
-            FROM {_tableName}
-            WHERE session_id = @session_id
-            """;
-        _loadSessionId = _loadCommand.Parameters.Add("@session_id", SqliteType.Text);
-        _loadCommand.Prepare();
+            _saveCommand = _connection.CreateCommand();
+            _saveCommand.CommandText = $"""
+                INSERT OR REPLACE INTO {_tableName} (session_id, workflow_id, state_version, state_json, created_at)
+                VALUES (@session_id, @workflow_id, @state_version, @state_json, @created_at)
+                """;
+            _saveSessionId = _saveCommand.Parameters.Add("@session_id", SqliteType.Text);
+            _saveWorkflowId = _saveCommand.Parameters.Add("@workflow_id", SqliteType.Text);
+            _saveStateVersion = _saveCommand.Parameters.Add("@state_version", SqliteType.Integer);
+            _saveStateJson = _saveCommand.Parameters.Add("@state_json", SqliteType.Text);
+            _saveCreatedAt = _saveCommand.Parameters.Add("@created_at", SqliteType.Text);
+            _saveCommand.Prepare();
 
-        _deleteCommand = _connection.CreateCommand();
-        _deleteCommand.CommandText = $"DELETE FROM {_tableName} WHERE session_id = @session_id";
-        _deleteSessionId = _deleteCommand.Parameters.Add("@session_id", SqliteType.Text);
-        _deleteCommand.Prepare();
+            _loadCommand = _connection.CreateCommand();
+            _loadCommand.CommandText = $"""
+                SELECT session_id, workflow_id, state_version, state_json, created_at
+                FROM {_tableName}
+                WHERE session_id = @session_id
+                """;
+            _loadSessionId = _loadCommand.Parameters.Add("@session_id", SqliteType.Text);
+            _loadCommand.Prepare();
+
+            _deleteCommand = _connection.CreateCommand();
+            _deleteCommand.CommandText = $"DELETE FROM {_tableName} WHERE session_id = @session_id";
+            _deleteSessionId = _deleteCommand.Parameters.Add("@session_id", SqliteType.Text);
+            _deleteCommand.Prepare();
+        }
+        catch
+        {
+            // S4: a failed setup must not leak an open connection.
+            _connection.Dispose();
+            throw;
+        }
     }
 
     private void InitializeTable()
@@ -159,15 +191,33 @@ public sealed class SqliteCheckpointer : IWorkflowCheckpointer, IDisposable
         }
     }
 
+    /// <summary>
+    /// Waits for in-flight operations before releasing the connection, so a concurrent save cannot use disposed
+    /// commands or semaphore (RFC 0011 S4).
+    /// </summary>
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        _saveCommand.Dispose();
-        _loadCommand.Dispose();
-        _deleteCommand.Dispose();
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
+            return;
+
+        _gate.Wait();
+        try
+        {
+            _disposed = true;
+            _saveCommand.Dispose();
+            _loadCommand.Dispose();
+            _deleteCommand.Dispose();
+            _connection.Close();
+            _connection.Dispose();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
         _gate.Dispose();
-        _connection.Close();
-        _connection.Dispose();
     }
+
+    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,63}$", RegexOptions.CultureInvariant)]
+    private static partial Regex IdentifierPattern();
 }

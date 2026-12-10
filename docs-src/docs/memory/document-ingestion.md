@@ -19,6 +19,7 @@ Use `AddDocumentIngestion` to register `IDocumentIngestor`, `IDocumentReader`, `
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Memory;
+using MyAgents.Memory.Sqlite; // AddSqliteMemoryStore (MyAgents.Memory.Sqlite package)
 
 var services = new ServiceCollection();
 services.AddSqliteMemoryStore("knowledge.db");
