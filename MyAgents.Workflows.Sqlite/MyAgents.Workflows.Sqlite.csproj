@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <DisablePackageValidationBaseline>true</DisablePackageValidationBaseline>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>MyAgents.Workflows.Sqlite</PackageId>
     <Description>SQLite workflow checkpointer for MyAgents Community — durable, WAL-backed workflow snapshots in a local SQLite file. Kept out of MyAgents.Core so Core stays provider-neutral.</Description>

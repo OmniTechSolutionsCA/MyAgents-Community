@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <DisablePackageValidationBaseline>true</DisablePackageValidationBaseline>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>MyAgents.Memory.Sqlite</PackageId>
     <Description>SQLite memory store for MyAgents Community — durable, WAL-backed entries, metadata and embeddings with in-memory SIMD vector search. Kept out of MyAgents.Memory so the memory abstractions stay provider-neutral.</Description>

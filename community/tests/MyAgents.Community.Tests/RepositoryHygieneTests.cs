@@ -321,8 +321,8 @@ public sealed class RepositoryHygieneTests
                            !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToArray();
 
-        Assert.That(suppressionFiles, Is.Not.Empty,
-            "Package validation is enabled, so the intentional breaks must be recorded in a suppression file.");
+        // Suppressions exist only while a break is newer than the baseline. A 2.0.0 baseline has none, and that is a
+        // valid state; when one appears it must still point at a migration note.
 
         foreach (var path in suppressionFiles)
         {

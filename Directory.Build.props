@@ -34,8 +34,9 @@
 
   <!--
     RFC 0012 R1: validate the public API and assembly identity of every published package against the last published
-    release (1.6.0). A change fails the build unless it is recorded in the package's CompatibilitySuppressions.xml with
-    a reason and a migration note. Packages that did not exist in 1.6.0 opt out of the baseline.
+    release (2.0.0). A change fails the build unless it is recorded in the package's CompatibilitySuppressions.xml with
+    a reason and a migration note; the 1.6.0 baselines' two suppressions were removed when the baseline moved to 2.0.0,
+    because the breaks they described had become part of the baseline.
   -->
   <PropertyGroup Condition="'$(IsPackable)' != 'false'">
     <EnablePackageValidation>true</EnablePackageValidation>

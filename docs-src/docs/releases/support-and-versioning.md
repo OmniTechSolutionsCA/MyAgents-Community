@@ -96,7 +96,7 @@ The rules above are not conventions; they fail the build:
 
 | Rule | Enforced by |
 | :--- | :--- |
-| A public API or behaviour change against the last published release is caught | `EnablePackageValidation` + `PackageValidationBaselineVersion` on `dotnet pack` |
+| A public API or behaviour change against the last published release is caught | `EnablePackageValidation` + `PackageValidationBaselineVersion` on `dotnet pack` (baseline `2.0.0` since the release; every packable package is validated, with no opt-outs) |
 | An intentional break is recorded, with a reason and a migration note | `Compatibility_suppressions_name_a_migration_note` |
 | A break is announced | `Every_breaking_change_links_to_a_migration_note` (both directions) |
 | The next version number matches the kind of change | `Unreleased_version_bump_matches_its_changes` (breaking → major, additions → minor, fixes → patch) |

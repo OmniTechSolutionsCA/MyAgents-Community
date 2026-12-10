@@ -1,10 +1,10 @@
 <Project>
   <!--
-    RFC 0012 R1: every published package is validated against the last published release (1.6.0). This lives in
+    RFC 0012 R1: every published package is validated against the last published release (2.0.0). This lives in
     Directory.Build.targets because it runs after the project body, so a project can opt out of the baseline by setting
-    DisablePackageValidationBaseline (used by packages that do not exist in 1.6.0).
+    DisablePackageValidationBaseline (used by packages that did not exist in the baseline).
   -->
   <PropertyGroup Condition="'$(IsPackable)' != 'false' and '$(DisablePackageValidationBaseline)' != 'true'">
-    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == ''">1.6.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == ''">2.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 </Project>
