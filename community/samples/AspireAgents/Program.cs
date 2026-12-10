@@ -1,4 +1,6 @@
+using System.Text.Json;
 using MyAgents.Aspire;
+using MyAgents.AspNetCore;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Security;
 
@@ -43,7 +45,9 @@ internal sealed class EchoTenantRunHandler(IAgentTenantContextAccessor tenantAcc
         CancellationToken cancellationToken = default)
     {
         var tenant = tenantAccessor.Current?.TenantId ?? "default";
-        var output = $"{{\"tenant\":\"{tenant}\",\"runId\":\"{context.Lease.RunId}\"}}";
+
+        // Serialize instead of interpolating: a tenant or run ID containing a quote must not corrupt the payload.
+        var output = JsonSerializer.Serialize(new { tenant, runId = context.Lease.RunId });
         return ValueTask.FromResult(AgentRunHandlerResult.Completed(output));
     }
 }

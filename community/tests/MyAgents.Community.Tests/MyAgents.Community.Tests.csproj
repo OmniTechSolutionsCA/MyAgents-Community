@@ -15,11 +15,14 @@
     <ProjectReference Include="../../../MyAgents.Agents/MyAgents.Agents.csproj" />
     <ProjectReference Include="../../../MyAgents.Runtime.Chat/MyAgents.Runtime.Chat.csproj" />
     <ProjectReference Include="../../../MyAgents.Memory/MyAgents.Memory.csproj" />
+    <ProjectReference Include="../../../MyAgents.Memory.Sqlite/MyAgents.Memory.Sqlite.csproj" />
     <ProjectReference Include="../../../MyAgents.Mcp/MyAgents.Mcp.csproj" />
     <ProjectReference Include="../../../MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj" />
     <ProjectReference Include="../../../MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj" />
+    <ProjectReference Include="../../../MyAgents.Workflows.Sqlite/MyAgents.Workflows.Sqlite.csproj" />
     <ProjectReference Include="../../../MyAgents.Testing/MyAgents.Testing.csproj" />
     <ProjectReference Include="../../../MyAgents.Aspire/MyAgents.Aspire.csproj" />
+    <ProjectReference Include="../../../MyAgents.AspNetCore/MyAgents.AspNetCore.csproj" />
     <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers.Postgres\MyAgents.Runtime.Workers.Postgres.csproj" />
     <ProjectReference Include="..\..\..\MyAgents.Memory.Postgres\MyAgents.Memory.Postgres.csproj" />
   </ItemGroup>
@@ -27,7 +30,9 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.msbuild" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="Testcontainers.PostgreSql" />
@@ -35,4 +40,11 @@
   <ItemGroup>
     <None Include="Baselines/*.approved.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- RFC 0012 R7: what is measured and where the report lands. CI only passes -p:CollectCoverage=true, so the
+       scope cannot drift between workflows. -->
+  <PropertyGroup Condition="'$(CollectCoverage)' == 'true'">
+    <CoverletOutputFormat>cobertura</CoverletOutputFormat>
+    <CoverletOutput>$(MSBuildThisFileDirectory)..\..\..\artifacts\coverage\coverage.xml</CoverletOutput>
+    <Include>[MyAgents.Core]*,[MyAgents.Runtime.Workers]*,[MyAgents.Runtime.Workers.Postgres]*</Include>
+  </PropertyGroup>
 </Project>

@@ -11,7 +11,13 @@ namespace MyAgents.Core.Execution;
 /// </remarks>
 public interface IAgentRunBackend
 {
-    /// <summary>Submits a run. Matching scoped idempotency keys return the existing run.</summary>
+    /// <summary>
+    /// Submits a run. An <see cref="AgentRunRequest.IdempotencyKey"/> deduplicates within the request's
+    /// <see cref="AgentRunRequest.ScopeKey"/> only: resubmitting the same request (see
+    /// <see cref="AgentRunIdempotency.IsSameRequest"/>) returns the existing run with
+    /// <see cref="AgentRunSubmission.WasDeduplicated"/> set, and reusing the key for a different request throws
+    /// <see cref="AgentRunIdempotencyConflictException"/>. Idempotency is checked before admission limits.
+    /// </summary>
     ValueTask<AgentRunSubmission> SubmitAsync(
         AgentRunRequest request,
         CancellationToken cancellationToken = default);

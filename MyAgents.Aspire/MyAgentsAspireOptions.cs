@@ -38,8 +38,15 @@ public sealed class MyAgentsAspireOptions
     /// <summary>Subscribes OpenTelemetry tracing and metrics to <c>MyAgentsTelemetry</c>. Defaults to <see langword="true"/>.</summary>
     public bool EnableTelemetry { get; set; } = true;
 
-    /// <summary>Per-scope admission and lease concurrency limits for <c>PostgresAgentRunBackend</c>.</summary>
-    public AgentRunBackendOptions Backend { get; } = new();
+    /// <summary>
+    /// Per-scope admission and lease concurrency limits for <c>PostgresAgentRunBackend</c>. Assign a new instance, for
+    /// example <c>options.Backend = new() { MaxLeasedRunsPerScope = 4 }</c>.
+    /// </summary>
+    public AgentRunBackendOptions Backend
+    {
+        get;
+        set => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = new();
 
     /// <summary>Optional callback to configure <see cref="AgentRunWorkerOptions"/>.</summary>
     public Action<AgentRunWorkerOptions>? ConfigureWorker { get; set; }

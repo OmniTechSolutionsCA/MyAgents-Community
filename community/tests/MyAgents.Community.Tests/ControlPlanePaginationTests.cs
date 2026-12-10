@@ -125,6 +125,60 @@ public sealed class ControlPlanePaginationTests
     }
 
     /// <summary>
+    /// RFC 0010 §6.3 (R7): .NET timestamps carry 100 ns ticks but PostgreSQL <c>timestamptz</c> stores microseconds.
+    /// Runs created within the same microsecond, exact ties, and runs one tick apart must still page losslessly, and the
+    /// <see cref="AgentRunRecord.CreatedAt"/> handed back as a cursor must round-trip exactly.
+    /// </summary>
+    [TestCase(1)]
+    [TestCase(2)]
+    [Category("Docker")]
+    public async Task Postgres_keyset_cursor_is_lossless_with_sub_microsecond_timestamps(int pageSize)
+    {
+        PostgreSqlContainer container;
+        try
+        {
+            container = new PostgreSqlBuilder("postgres:16-alpine").Build();
+            await container.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Assert.Ignore($"Docker is not available for Testcontainers: {ex.Message}");
+            return;
+        }
+
+        await using (container)
+        {
+            var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+            var typeInfo = (JsonTypeInfo<AgentRunRecord>)jsonOptions.GetTypeInfo(typeof(AgentRunRecord));
+            var clock = new ManualTimeProvider(T0);
+            await using var backend = new PostgresAgentRunBackend(container.GetConnectionString(), typeInfo, clock);
+            await backend.EnsureSchemaAsync();
+
+            // Tick offsets (100 ns each): sub-microsecond neighbours (1, 3, 7), an exact tie (7, 7),
+            // a microsecond boundary (9 -> 10 -> 11), and a 1-tick gap across it.
+            long[] tickOffsets = [0, 1, 3, 7, 7, 9, 10, 11, 25, 25, 26];
+            var submitted = new List<string>();
+            foreach (var offset in tickOffsets)
+            {
+                clock.Set(T0.AddTicks(offset));
+                submitted.Add((await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: Scope))).RunId);
+            }
+
+            var paged = await PageAllAsync(backend, pageSize);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(paged.Select(r => r.RunId), Is.Unique);
+                Assert.That(paged.Select(r => r.RunId), Is.EquivalentTo(submitted));
+                Assert.That(paged.Select(r => r.CreatedAt), Is.Ordered.Descending,
+                    "Record timestamps must agree with the database order used by the cursor.");
+                Assert.That(paged.Select(r => r.CreatedAt.UtcTicks % TimeSpan.TicksPerMicrosecond), Is.All.Zero,
+                    "CreatedAt is normalized to timestamptz precision so cursor values round-trip exactly.");
+            });
+        }
+    }
+
+    /// <summary>
     /// Seeds 5 runs at <see cref="T0"/>, 3 runs at T0+1min (all tied within their timestamp), plus one run for a
     /// different scope. Returns the expected listing for <see cref="Scope"/> in canonical order.
     /// </summary>
@@ -190,5 +244,7 @@ public sealed class ControlPlanePaginationTests
         public override DateTimeOffset GetUtcNow() => _utcNow;
 
         public void Advance(TimeSpan delta) => _utcNow += delta;
+
+        public void Set(DateTimeOffset utcNow) => _utcNow = utcNow;
     }
 }

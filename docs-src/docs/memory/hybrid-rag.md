@@ -26,15 +26,16 @@ flowchart TD
 
 ## 1. Choosing a Memory Store
 
-`MyAgents.Memory` ships with three `IVectorMemoryStore` implementations that all support `IMemoryStoreChangeNotifier` (automatically keeping the `BM25Index` synchronized on writes and deletes) and SHA-256 content-hash deduplication:
+MyAgents ships three `IVectorMemoryStore` implementations that all support `IMemoryStoreChangeNotifier` (automatically keeping the `BM25Index` synchronized on writes and deletes) and SHA-256 content-hash deduplication:
 
-### Option A: Durable SQLite Vector Store (`SqliteMemoryStore`)
+### Option A: Durable SQLite Vector Store (`SqliteMemoryStore`, `MyAgents.Memory.Sqlite` package)
 Persists entries, JSON metadata, and binary float embeddings in WAL-mode SQLite while executing SIMD `TensorPrimitives.Dot` similarity in memory:
 
 ```csharp
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Memory;
+using MyAgents.Memory.Sqlite; // dotnet add package MyAgents.Memory.Sqlite
 
 var services = new ServiceCollection();
 services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(embeddingGenerator);

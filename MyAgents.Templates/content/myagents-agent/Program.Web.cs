@@ -2,6 +2,7 @@
 using System.Text.Json;
 #endif
 using Microsoft.Extensions.AI;
+using MyAgents.AspNetCore;
 using MyAgents.Aspire;
 using MyAgents.Core.Execution;
 

@@ -28,7 +28,7 @@ public sealed class SqliteAgentRunBackendTests
         Assert.That(duplicate.WasDeduplicated, Is.True);
         Assert.That(restored!.Request.InputJson, Is.EqualTo(request.InputJson));
         Assert.That(restored.Status, Is.EqualTo(AgentRunStatus.Queued));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        Assert.ThrowsAsync<AgentRunIdempotencyConflictException>(async () =>
             await backend.SubmitAsync(request with { InputJson = "{\"value\":8}" }));
     }
 

@@ -7,8 +7,12 @@ namespace MyAgents.Community.Tests;
 /// RFC 0010 §5.1 (R1) and §5.2 (R2): <c>dotnet new myagents-agent</c> options must be accepted under their
 /// documented kebab-case names and must generate real wiring that builds rather than commented-out code.
 /// </summary>
+/// <remarks>
+/// Every variant is generated once, sequentially, in <see cref="InstallTemplateAndGenerateVariants"/> (the template
+/// engine's hive is not safe for concurrent writers); the expensive SDK builds then run in parallel.
+/// </remarks>
 [TestFixture]
-[NonParallelizable]
+[Parallelizable(ParallelScope.Children)]
 public sealed class TemplateOptionsTests
 {
     private const string ConsoleSdk = "Microsoft.NET.Sdk";
@@ -16,14 +20,16 @@ public sealed class TemplateOptionsTests
 
     private const string Hosting = "Microsoft.Extensions.Hosting";
 
+    // System.Text.Json is pinned explicitly: the transitive 11.0.0 is affected by CVE-2026-128145 (RFC 0012 R5).
     private static readonly string[] s_basePackages =
-        ["MyAgents.Core", "MyAgents.Agents", "MyAgents.Runtime.Chat", "MyAgents.Generators"];
+        ["MyAgents.Core", "MyAgents.Agents", "MyAgents.Runtime.Chat", "MyAgents.Generators", "System.Text.Json"];
 
+    private readonly Dictionary<string, (int ExitCode, string Output)> _generated = new(StringComparer.Ordinal);
     private string _tempRoot = null!;
     private string _hiveDir = null!;
 
     [OneTimeSetUp]
-    public async Task InstallTemplateIntoIsolatedHive()
+    public async Task InstallTemplateAndGenerateVariants()
     {
         _tempRoot = Path.Combine(Path.GetTempPath(), $"myagents-tpl-opts-{Guid.NewGuid():N}");
         _hiveDir = Path.Combine(_tempRoot, "hive");
@@ -33,6 +39,15 @@ public sealed class TemplateOptionsTests
             $"new install \"{TemplateTestSupport.TemplateDirectory}\" --debug:custom-hive \"{_hiveDir}\"",
             _tempRoot);
         Assert.That(install.ExitCode, Is.EqualTo(0), $"dotnet new install failed:\n{install.Output}");
+
+        foreach (var variant in OptionMatrix())
+        {
+            var name = (string)variant.Arguments[0]!;
+            var projectName = $"Gen{name}";
+            _generated[name] = await NewAsync(projectName, Path.Combine(_tempRoot, projectName), (string)variant.Arguments[1]!);
+        }
+
+        _generated["Flags"] = await NewAsync("Flags", Path.Combine(_tempRoot, "Flags"), "--backend sqlite --aspire --with-schedules");
     }
 
     [OneTimeTearDown]
@@ -67,10 +82,9 @@ public sealed class TemplateOptionsTests
     }
 
     [Test]
-    public async Task Documented_kebab_case_flags_are_accepted()
+    public void Documented_kebab_case_flags_are_accepted()
     {
-        var output = Path.Combine(_tempRoot, "Flags");
-        var result = await NewAsync("Flags", output, "--backend sqlite --aspire --with-schedules");
+        var result = _generated["Flags"];
 
         Assert.That(result.ExitCode, Is.EqualTo(0), result.Output);
     }
@@ -88,9 +102,9 @@ public sealed class TemplateOptionsTests
             Hosting, "MyAgents.Runtime.Workers", "MyAgents.Runtime.Workers.Sqlite");
         yield return Case("PostgresSchedules", "--backend postgres --with-schedules", ConsoleSdk, kind: "worker",
             Hosting, "MyAgents.Runtime.Workers", "MyAgents.Runtime.Workers.Postgres");
-        yield return Case("Aspire", "--aspire", WebSdk, kind: "web", "MyAgents.Aspire");
-        yield return Case("AspireSchedules", "--aspire --with-schedules", WebSdk, kind: "web", "MyAgents.Aspire");
-        yield return Case("AspireOverridesSqlite", "--backend sqlite --aspire", WebSdk, kind: "web", "MyAgents.Aspire");
+        yield return Case("Aspire", "--aspire", WebSdk, kind: "web", "MyAgents.Aspire", "MyAgents.AspNetCore");
+        yield return Case("AspireSchedules", "--aspire --with-schedules", WebSdk, kind: "web", "MyAgents.Aspire", "MyAgents.AspNetCore");
+        yield return Case("AspireOverridesSqlite", "--backend sqlite --aspire", WebSdk, kind: "web", "MyAgents.Aspire", "MyAgents.AspNetCore");
 
         static TestCaseData Case(string name, string args, string sdk, string kind, params string[] extraPackages) =>
             new TestCaseData(name, args, sdk, kind, extraPackages).SetName($"Template_option_{name}_builds_with_real_wiring");
@@ -106,7 +120,7 @@ public sealed class TemplateOptionsTests
     {
         var projectName = $"Gen{name}";
         var output = Path.Combine(_tempRoot, projectName);
-        var result = await NewAsync(projectName, output, args);
+        var result = _generated[name];
         Assert.That(result.ExitCode, Is.EqualTo(0), result.Output);
 
         var csproj = Path.Combine(output, $"{projectName}.csproj");

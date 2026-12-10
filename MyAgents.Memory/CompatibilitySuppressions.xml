@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RFC 0012 R1: intentional breaks against the last published release (1.6.0). Every entry names the reason and the
+  migration note a consumer should read. Entries are reviewed per release; an entry without a reason is a defect.
+  Diagnostic IDs: https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids
+-->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!--
+    Intended: SqliteMemoryStore ships from MyAgents.Memory.Sqlite from 2.0.0 (CHANGELOG: "SqliteMemoryStore moved";
+    migration: docs-src/docs/releases/2.0-migration.md#myagents-memory-sqlite-package-move).
+    Removing it is what takes Microsoft.Data.Sqlite out of MyAgents.Memory.
+  -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MyAgents.Memory.SqliteMemoryStore</Target>
+    <Left>lib/net10.0/MyAgents.Memory.dll</Left>
+    <Right>lib/net10.0/MyAgents.Memory.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!--
+    Intended: the registration helper moves with the store to MyAgents.Memory.Sqlite
+    (migration: docs-src/docs/releases/2.0-migration.md#myagents-memory-sqlite-package-move).
+  -->
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MyAgents.Memory.MemoryServiceExtensions.AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)</Target>
+    <Left>lib/net10.0/MyAgents.Memory.dll</Left>
+    <Right>lib/net10.0/MyAgents.Memory.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

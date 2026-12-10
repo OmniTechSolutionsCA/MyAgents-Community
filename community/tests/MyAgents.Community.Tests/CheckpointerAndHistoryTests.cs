@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
 using MyAgents.Core.Workflows;
+using MyAgents.Workflows.Sqlite;
 using NUnit.Framework;
 
 namespace MyAgents.Community.Tests;

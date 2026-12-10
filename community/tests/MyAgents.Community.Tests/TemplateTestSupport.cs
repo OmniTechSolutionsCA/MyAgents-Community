@@ -94,7 +94,9 @@ internal static class TemplateTestSupport
     /// </summary>
     /// <remarks>
     /// <c>BuildProjectReferences=false</c> reuses the repository's existing build output for the current test
-    /// configuration instead of rebuilding the solution from inside its own test run.
+    /// configuration instead of rebuilding the solution from inside its own test run. <c>RestoreRecursive=false</c>
+    /// keeps restore from rewriting the referenced projects' <c>obj</c> assets, so several generated projects can build
+    /// concurrently without racing on shared files.
     /// </remarks>
     public static async Task<(int ExitCode, string Output)> BuildGeneratedProjectAsync(string csprojPath)
     {
@@ -113,12 +115,12 @@ internal static class TemplateTestSupport
 
         return await RunDotnetAsync(
             $"build \"{csprojPath}\" -c {CurrentConfiguration()} -nologo -nodeReuse:false -p:UseSharedCompilation=false " +
-            "-p:BuildProjectReferences=false -p:TreatWarningsAsErrors=true",
+            "-p:BuildProjectReferences=false -p:RestoreRecursive=false -p:TreatWarningsAsErrors=true",
             Path.GetDirectoryName(csprojPath)!);
     }
 
     /// <summary>The build configuration of the running test assembly (<c>bin/{Configuration}/{tfm}</c>).</summary>
-    private static string CurrentConfiguration() =>
+    public static string CurrentConfiguration() =>
         new DirectoryInfo(TestContext.CurrentContext.TestDirectory).Parent?.Name
         ?? throw new InvalidOperationException("Could not determine the test build configuration.");
 }

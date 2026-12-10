@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http;
 
-namespace MyAgents.Aspire;
+namespace MyAgents.AspNetCore;
 
 /// <summary>
-/// Tenant-isolation options for <see cref="MyAgentsAspireEndpointRouteBuilderExtensions.MapMyAgentsControlPlane"/>.
+/// Tenant-isolation options for <see cref="MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane"/>.
 /// </summary>
 /// <remarks>
 /// When a tenant is resolved for a request, every endpoint runs through a fail-closed

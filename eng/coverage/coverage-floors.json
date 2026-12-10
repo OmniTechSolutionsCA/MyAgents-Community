@@ -1,0 +1,8 @@
+{
+  "lineRateFloors": {
+    "aggregate": 79.0,
+    "MyAgents.Core": 75.0,
+    "MyAgents.Runtime.Workers": 78.0,
+    "MyAgents.Runtime.Workers.Postgres": 88.0
+  }
+}

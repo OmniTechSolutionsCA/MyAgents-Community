@@ -17,19 +17,26 @@ public interface IAgentRunControlPlane
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replays a terminal <see cref="AgentRunStatus.Failed"/>, <see cref="AgentRunStatus.Cancelled"/>,
-    /// or <see cref="AgentRunStatus.DeadlineExceeded"/> run by submitting a new queued run with the same payload and scope.
-    /// Returns <see langword="null"/> if the run does not exist or is not in a replayable terminal failure state.
+    /// Idempotently replays a terminal <see cref="AgentRunStatus.Failed"/>, <see cref="AgentRunStatus.Cancelled"/>,
+    /// or <see cref="AgentRunStatus.DeadlineExceeded"/> run by submitting <see cref="AgentRunReplay.CreateRequest"/>
+    /// (same payload and scope, idempotency key <c>replay:{runId}</c>). Replaying the same run again returns the existing
+    /// replay with <see cref="AgentRunSubmission.WasDeduplicated"/> set. To retry a replay that itself failed, replay the
+    /// replay run.
+    /// Returns <see langword="null"/> if the run does not exist or is not in a replayable terminal state.
     /// </summary>
     ValueTask<AgentRunSubmission?> ReplayAsync(
         string runId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replays all replayable terminal (<see cref="AgentRunStatus.Failed"/>, <see cref="AgentRunStatus.Cancelled"/>,
-    /// or <see cref="AgentRunStatus.DeadlineExceeded"/>) runs matching <paramref name="filter"/> up to <see cref="AgentRunQuery.Limit"/>.
+    /// Idempotently replays up to <see cref="AgentRunQuery.Limit"/> replayable runs matching <paramref name="filter"/>,
+    /// newest first. Non-replayable runs are skipped before the limit applies. When the result's
+    /// <see cref="AgentRunReplayBatchResult.NextPage"/> is not <see langword="null"/>, call again with it to continue.
+    /// Admission rejection stops the batch and is reported in <see cref="AgentRunReplayBatchResult.AdmissionRejection"/>
+    /// instead of being thrown, so already-replayed runs are never lost.
     /// </summary>
-    ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+    /// <remarks>Implementations should delegate to <see cref="AgentRunReplay.ReplayBatchAsync"/>.</remarks>
+    ValueTask<AgentRunReplayBatchResult> ReplayBatchAsync(
         AgentRunQuery filter,
         CancellationToken cancellationToken = default);
 }

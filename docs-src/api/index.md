@@ -19,7 +19,9 @@ Browse the complete public API reference generated directly from the MyAgents Co
 | **`MyAgents.Runtime.Chat`** | `MyAgents.Runtime.Chat` | `ChatClientRuntime`, `ChatClientRuntimeOptions`, and `AddMyAgentsChatRuntime`. |
 | **`MyAgents.Runtime.Workers`** | `MyAgents.Runtime.Workers` | `AgentRunWorkerService`, batch submitters/reporters/controllers, and `WorkflowAgentRunHandler<TState>`. |
 | **`MyAgents.Runtime.Workers.Sqlite`** | `MyAgents.Runtime.Workers.Sqlite` | `SqliteAgentRunBackend` for transactional single-node durable runs. |
-| **`MyAgents.Memory`** | `MyAgents.Memory` | `HybridMemoryRetriever`, `BM25Index`, `SqliteMemoryStore`, `VectorMemoryStore`, `VectorDataMemoryStore`, `DefaultDocumentIngestor`, and `EpisodicMemoryStore`. |
+| **`MyAgents.Memory`** | `MyAgents.Memory` | `HybridMemoryRetriever`, `BM25Index`, `VectorMemoryStore`, `VectorDataMemoryStore`, `DefaultDocumentIngestor`, and `EpisodicMemoryStore`. |
+| **`MyAgents.Memory.Sqlite`** | `MyAgents.Memory.Sqlite` | `SqliteMemoryStore` and `AddSqliteMemoryStore`. |
+| **`MyAgents.Workflows.Sqlite`** | `MyAgents.Workflows.Sqlite` | `SqliteCheckpointer`. |
 | **`MyAgents.Mcp`** | `MyAgents.Mcp` | `McpFeature`, `McpMultiServerFeature`, `McpHotReloadFeature`, `DynamicToolCatalog`, and `McpSkillDiscoveryService`. |
 | **`MyAgents.Testing`** | `MyAgents.Testing` | `InMemoryAgent`, `FakeAgentSession`, `InMemoryAgentRuntime`, and `InMemoryAgentRunBackend`. |
 | **`MyAgents.Generators`** | `MyAgents.Generators` | `AgentToolGenerator` Roslyn incremental source generator. |

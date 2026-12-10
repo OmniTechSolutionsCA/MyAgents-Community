@@ -5,12 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Security;
 
-namespace MyAgents.Aspire;
+namespace MyAgents.AspNetCore;
 
 /// <summary>
 /// ASP.NET Core Minimal API endpoint extensions for exposing the MyAgents durable run control plane.
 /// </summary>
-public static class MyAgentsAspireEndpointRouteBuilderExtensions
+public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
 {
     /// <summary>
     /// Maps tenant-isolated Minimal API endpoints for submitting, inspecting, cancelling, resuming, and replaying durable agent runs.
@@ -79,6 +79,8 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
             {
                 if (ScopeMismatch(scope, scopeKey) is { } forbidden)
                     return forbidden;
+                if (UndefinedStatus(status) is { } invalidStatus)
+                    return invalidStatus;
 
                 var query = new AgentRunQuery(
                     ScopeKey: scopeKey,
@@ -125,10 +127,15 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
             {
                 if (ScopeMismatch(scope, filter.ScopeKey) is { } forbidden)
                     return forbidden;
+                if (UndefinedStatus(filter.Status) is { } invalidStatus)
+                    return invalidStatus;
 
                 filter.Validate();
-                var submissions = await scope.ControlPlane.ReplayBatchAsync(filter, cancellationToken).ConfigureAwait(false);
-                return Results.Accepted(value: submissions);
+                var result = await scope.ControlPlane.ReplayBatchAsync(filter, cancellationToken).ConfigureAwait(false);
+                // Admission stops the batch without losing what was already replayed: 429 still carries the result.
+                return result.AdmissionRejection is null
+                    ? Results.Accepted(value: result)
+                    : Results.Json(result, statusCode: StatusCodes.Status429TooManyRequests);
             }));
 
         group.MapPost("/runs/{runId}/cancel", (
@@ -152,6 +159,19 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
                 if (string.IsNullOrWhiteSpace(resumeJson))
                     return Results.BadRequest("Resume payload must be non-empty JSON.");
 
+                // H2: a malformed payload is the caller's error, not a run that burns its retry attempts.
+                try
+                {
+                    using var _ = System.Text.Json.JsonDocument.Parse(resumeJson);
+                }
+                catch (System.Text.Json.JsonException exception)
+                {
+                    return Results.Problem(
+                        title: "Invalid request",
+                        detail: $"Resume payload is not valid JSON: {exception.Message}",
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
+
                 var resumed = await scope.Backend.ResumeAsync(runId, resumeJson, cancellationToken).ConfigureAwait(false);
                 return resumed ? Results.Ok() : Results.NotFound();
             }));
@@ -164,7 +184,30 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
         MyAgentsControlPlaneEndpointOptions options,
         Func<ControlPlaneScope, Task<IResult>> action)
     {
-        if (ResolveScope(httpContext, options) is not { } scope)
+        ControlPlaneScope? scope;
+        try
+        {
+            // H1: tenant resolution (including a throwing TenantResolver) is part of the guarded region, so an invalid
+            // tenant is a 400/403 instead of an unhandled 500 on every endpoint.
+            scope = ResolveScope(httpContext, options);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.Problem(
+                title: "Invalid tenant",
+                detail: ex.Message,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Forbidden(ex.Message);
+        }
+        catch (NotSupportedException ex)
+        {
+            return ControlPlaneNotSupported(ex);
+        }
+
+        if (scope is null)
         {
             return Forbidden(
                 "No tenant could be resolved for this request. Configure MyAgentsControlPlaneEndpointOptions.TenantResolver " +
@@ -175,12 +218,23 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
         {
             return await action(scope).ConfigureAwait(false);
         }
+        catch (NotSupportedException ex)
+        {
+            return ControlPlaneNotSupported(ex);
+        }
         catch (AgentRunAdmissionRejectedException ex)
         {
             return Results.Problem(
                 title: "Run admission rejected",
                 detail: ex.Message,
                 statusCode: StatusCodes.Status429TooManyRequests);
+        }
+        catch (AgentRunIdempotencyConflictException ex)
+        {
+            return Results.Problem(
+                title: "Idempotency key conflict",
+                detail: ex.Message,
+                statusCode: StatusCodes.Status409Conflict);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -210,10 +264,25 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
             return new ControlPlaneScope(scoped, scoped, tenantId);
         }
 
-        return options.AllowUnscopedAccess
-            ? new ControlPlaneScope(backend, services.GetRequiredService<IAgentRunControlPlane>(), TenantId: null)
-            : null;
+        if (!options.AllowUnscopedAccess)
+            return null;
+
+        return new ControlPlaneScope(
+            backend,
+            services.GetService<IAgentRunControlPlane>() ?? throw new NotSupportedException(
+                $"The registered IAgentRunBackend ('{backend.GetType().Name}') does not implement " +
+                $"{nameof(IAgentRunControlPlane)}, so run listing, queue depths and replay are unavailable."),
+            TenantId: null);
     }
+
+    /// <summary>H4: <c>status=42</c> binds to an undefined enum; report it as a bad request.</summary>
+    private static IResult? UndefinedStatus(AgentRunStatus? status) =>
+        status is { } value && !Enum.IsDefined(value)
+            ? Results.Problem(
+                title: "Invalid request",
+                detail: $"Status '{System.Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)}' is not a valid AgentRunStatus.",
+                statusCode: StatusCodes.Status400BadRequest)
+            : null;
 
     private static IResult? ScopeMismatch(ControlPlaneScope scope, string? requestedScopeKey) =>
         scope.TenantId is not null &&
@@ -221,6 +290,13 @@ public static class MyAgentsAspireEndpointRouteBuilderExtensions
         !string.Equals(requestedScopeKey, scope.TenantId, StringComparison.Ordinal)
             ? Forbidden($"Scope '{requestedScopeKey}' does not match the caller's tenant.")
             : null;
+
+    /// <summary>H3: a backend without a control plane cannot list, report depths or replay.</summary>
+    private static IResult ControlPlaneNotSupported(Exception exception) =>
+        Results.Problem(
+            title: "Control plane not supported",
+            detail: exception.Message,
+            statusCode: StatusCodes.Status501NotImplemented);
 
     private static IResult Forbidden(string detail) =>
         Results.Problem(

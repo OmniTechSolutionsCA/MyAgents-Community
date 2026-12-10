@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MyAgents.AspNetCore;
 using MyAgents.Aspire;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Security;
@@ -36,7 +38,7 @@ public sealed class AspireControlPlaneEndpointTests
     }
 
     [Test]
-    public void MyAgentsAspireOptions_Validate_rejects_invalid_backend_limits_eagerly()
+    public void AddMyAgentsAspire_rejects_invalid_backend_limits_eagerly()
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -46,12 +48,101 @@ public sealed class AspireControlPlaneEndpointTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             builder.AddMyAgentsAspire("agentsdb", opts =>
-            {
-                opts.Backend.GetType(); // ensure non-null
-                opts.EnableDistributedRateLimiting = false;
-                // Validate Backend directly with invalid limit
-                new AgentRunBackendOptions { MaxOutstandingRunsPerScope = 0 }.Validate();
-            }));
+                opts.Backend = new AgentRunBackendOptions { MaxOutstandingRunsPerScope = 0 }));
+    }
+
+    /// <summary>A1: an unparsable configuration value fails startup instead of silently keeping the default.</summary>
+    [Test]
+    public void AddMyAgentsAspire_rejects_unparsable_configuration_values()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:agentsdb"] = "Host=localhost;Database=test;Username=postgres;Password=postgres",
+            ["MyAgents:Aspire:EnableWorker"] = "yes",
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddMyAgentsAspire("agentsdb"));
+
+        Assert.That(exception!.Message, Does.Contain("EnableWorker"));
+    }
+
+    /// <summary>A1: the configure callback can move the configuration section, and it is then bound from there.</summary>
+    [Test]
+    public void AddMyAgentsAspire_binds_the_section_named_by_configure()
+    {
+        var configureCalls = 0;
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:agentsdb"] = "Host=localhost;Database=test;Username=postgres;Password=postgres",
+            ["Custom:Agents:EnableWorker"] = "false",
+            ["MyAgents:Aspire:EnableWorker"] = "true",
+        });
+
+        builder.AddMyAgentsAspire("agentsdb", options =>
+        {
+            configureCalls++;
+            options.ConfigurationSectionName = "Custom:Agents";
+        });
+
+        var workerRegistered = builder.Services.Any(descriptor =>
+            descriptor.ServiceType == typeof(IHostedService) &&
+            descriptor.ImplementationType?.Name.Contains("AgentRunWorker", StringComparison.Ordinal) == true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configureCalls, Is.EqualTo(2), "The delegate re-runs only because it moved the section.");
+            Assert.That(workerRegistered, Is.False, "The custom section disables the worker.");
+        });
+    }
+
+    /// <summary>A1: calling the method twice must not duplicate registrations or create a second data source.</summary>
+    [Test]
+    public void AddMyAgentsAspire_is_idempotent()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:agentsdb"] = "Host=localhost;Database=test;Username=postgres;Password=postgres",
+        });
+
+        builder.AddMyAgentsAspire("agentsdb");
+        var afterFirst = builder.Services.Count;
+        builder.AddMyAgentsAspire("agentsdb");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(builder.Services.Count, Is.EqualTo(afterFirst),
+                "A repeated call must not add registrations.");
+            Assert.That(
+                builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IAgentRunBackend)),
+                Is.EqualTo(1));
+            Assert.That(
+                builder.Services.Count(descriptor => descriptor.ServiceType == typeof(Npgsql.NpgsqlDataSource)),
+                Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AddMyAgentsAspire_applies_configured_backend_limits()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:agentsdb"] = "Host=localhost;Database=test;Username=postgres;Password=postgres"
+        });
+        var configured = new AgentRunBackendOptions { MaxLeasedRunsPerScope = 4, MaxOutstandingRunsPerScope = 100 };
+        MyAgentsAspireOptions? captured = null;
+
+        builder.AddMyAgentsAspire("agentsdb", opts =>
+        {
+            opts.Backend = configured;
+            captured = opts;
+        });
+
+        Assert.That(captured!.Backend, Is.SameAs(configured));
+        Assert.Throws<ArgumentNullException>(() => captured.Backend = null!);
     }
 
     [Test]
@@ -126,8 +217,8 @@ public sealed class AspireControlPlaneEndpointTests
             "/myagents/runs/replay-batch",
             new AgentRunQuery(ScopeKey: "acme", Status: AgentRunStatus.Cancelled, Limit: 1));
         Assert.That(batchResp.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
-        var batchSubmissions = await batchResp.Content.ReadFromJsonAsync<AgentRunSubmission[]>();
-        Assert.That(batchSubmissions, Has.Length.EqualTo(1));
+        var batchResult = await batchResp.Content.ReadFromJsonAsync<AgentRunReplayBatchResult>();
+        Assert.That(batchResult!.Replayed, Has.Count.EqualTo(1));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -235,7 +326,7 @@ public sealed class AspireControlPlaneEndpointTests
         var depths = await (await host.SendAsync(HttpMethod.Get, "/myagents/runs/depths", "a")).Content.ReadFromJsonAsync<AgentScopeQueueDepth[]>();
 
         var replayBatch = await host.SendAsync(HttpMethod.Post, "/myagents/runs/replay-batch", "a", JsonContent.Create(new AgentRunQuery(Status: AgentRunStatus.Failed)));
-        var replayed = await replayBatch.Content.ReadFromJsonAsync<AgentRunSubmission[]>();
+        var replayed = (await replayBatch.Content.ReadFromJsonAsync<AgentRunReplayBatchResult>())!.Replayed;
 
         await Assert.MultipleAsync(async () =>
         {
@@ -244,10 +335,36 @@ public sealed class AspireControlPlaneEndpointTests
             Assert.That(depths!.Select(d => d.ScopeKey), Is.All.EqualTo("a"));
 
             Assert.That(replayBatch.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
-            Assert.That(replayed, Has.Length.EqualTo(1));
-            Assert.That((await backend.GetAsync(replayed![0].RunId))!.Request.ScopeKey, Is.EqualTo("a"));
+            Assert.That(replayed.Select(r => r.SourceRunId), Is.EqualTo(new[] { failedA }));
+            Assert.That((await backend.GetAsync(replayed[0].Submission.RunId))!.Request.ScopeKey, Is.EqualTo("a"));
             var bRuns = await backend.ListRunsAsync(new AgentRunQuery(ScopeKey: "b"));
             Assert.That(bRuns, Has.Count.EqualTo(1), "Tenant b's failed run must not be replayed.");
+        });
+    }
+
+    /// <summary>RFC 0010 §6.10 (R14): a reused idempotency key with a different request is 409, not a 500 or a dedup.</summary>
+    [Test]
+    public async Task Submit_returns_409_when_an_idempotency_key_is_reused_for_a_different_request()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartAsync(backend, HeaderTenantResolver);
+
+        var first = await host.SendAsync(HttpMethod.Post, "/myagents/runs", "a",
+            JsonContent.Create(new AgentRunRequest("h", "{\"n\":1}", IdempotencyKey: "k")));
+        var repeat = await host.SendAsync(HttpMethod.Post, "/myagents/runs", "a",
+            JsonContent.Create(new AgentRunRequest("h", "{\"n\":1}", IdempotencyKey: "k")));
+        var conflict = await host.SendAsync(HttpMethod.Post, "/myagents/runs", "a",
+            JsonContent.Create(new AgentRunRequest("h", "{\"n\":2}", IdempotencyKey: "k")));
+        var otherTenant = await host.SendAsync(HttpMethod.Post, "/myagents/runs", "b",
+            JsonContent.Create(new AgentRunRequest("h", "{\"n\":2}", IdempotencyKey: "k")));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That((await repeat.Content.ReadFromJsonAsync<AgentRunSubmission>())!.WasDeduplicated, Is.True);
+            Assert.That(conflict.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(conflict.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+            Assert.That(otherTenant.StatusCode, Is.EqualTo(HttpStatusCode.Accepted), "keys are per tenant");
         });
     }
 
@@ -353,6 +470,66 @@ public sealed class AspireControlPlaneEndpointTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
+    [Test]
+    public async Task Replay_batch_endpoint_rejects_limit_above_MaxLimit_with_400()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartAsync(backend, HeaderTenantResolver);
+
+        var response = await host.SendAsync(HttpMethod.Post, "/myagents/runs/replay-batch", "a",
+            JsonContent.Create(new AgentRunQuery(Limit: AgentRunQuery.MaxLimit + 1)));
+        var list = await host.SendAsync(HttpMethod.Get, $"/myagents/runs?limit={AgentRunQuery.MaxLimit + 1}", "a");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Replay_batch_endpoint_is_idempotent_across_calls()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        var failed = await SubmitAndFailAsync(backend, "a");
+        await using var host = await ControlPlaneHost.StartAsync(backend, HeaderTenantResolver);
+        var filter = JsonContent.Create(new AgentRunQuery(Status: AgentRunStatus.Failed));
+
+        var first = await (await host.SendAsync(HttpMethod.Post, "/myagents/runs/replay-batch", "a", filter)).Content.ReadFromJsonAsync<AgentRunReplayBatchResult>();
+        var second = await (await host.SendAsync(HttpMethod.Post, "/myagents/runs/replay-batch", "a", JsonContent.Create(new AgentRunQuery(Status: AgentRunStatus.Failed)))).Content.ReadFromJsonAsync<AgentRunReplayBatchResult>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first!.Replayed.Single().SourceRunId, Is.EqualTo(failed));
+            Assert.That(first.Replayed.Single().Submission.WasDeduplicated, Is.False);
+            Assert.That(second!.Replayed.Single().Submission.RunId, Is.EqualTo(first.Replayed.Single().Submission.RunId));
+            Assert.That(second.Replayed.Single().Submission.WasDeduplicated, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Replay_batch_endpoint_returns_429_with_partial_result_when_admission_stops_it()
+    {
+        // Seed three failed runs with no limit, then cap the scope at one outstanding run.
+        var quotas = new MutableQuotaProvider();
+        var backend = new InMemoryAgentRunBackend(timeProvider: null, options: new AgentRunBackendOptions { QuotaProvider = quotas });
+        var failed = new List<string>();
+        for (var i = 0; i < 3; i++)
+            failed.Add(await SubmitAndFailAsync(backend, "a"));
+        quotas.MaxOutstanding = 1;
+
+        await using var host = await ControlPlaneHost.StartAsync(backend, HeaderTenantResolver);
+        var response = await host.SendAsync(HttpMethod.Post, "/myagents/runs/replay-batch", "a",
+            JsonContent.Create(new AgentRunQuery(Status: AgentRunStatus.Failed)));
+        var result = await response.Content.ReadFromJsonAsync<AgentRunReplayBatchResult>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+            Assert.That(result!.Replayed.Select(r => r.SourceRunId), Is.EqualTo(new[] { failed[2] }), "Newest source first; one admitted.");
+            Assert.That(result.AdmissionRejection, Is.Not.Null.And.Not.Empty);
+            Assert.That(result.NextPage, Is.Not.Null);
+            Assert.That(result.NextPage!.ScopeKey, Is.EqualTo("a"));
+        });
+    }
+
     private static void HeaderTenantResolver(MyAgentsControlPlaneEndpointOptions options) =>
         options.TenantResolver = ctx => ctx.Request.Headers[TenantHeader].FirstOrDefault();
 
@@ -363,6 +540,92 @@ public sealed class AspireControlPlaneEndpointTests
         Assert.That(lease?.RunId, Is.EqualTo(submission.RunId), "Seed precondition: only one queued run at a time.");
         await backend.FailAsync(lease!, new AgentRunFailure("seed", "seeded failure", Retryable: false));
         return submission.RunId;
+    }
+
+    private sealed class MutableQuotaProvider : IAgentTenantQuotaProvider
+    {
+        public int? MaxOutstanding { get; set; }
+
+        public ValueTask<AgentTenantQuota?> GetQuotaAsync(string scopeKey, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<AgentTenantQuota?>(new AgentTenantQuota(MaxOutstandingRuns: MaxOutstanding));
+    }
+
+    /// <summary>H1: a tenant ID the context rejects is a 400, not an unhandled 500 on every endpoint.</summary>
+    [Test]
+    public async Task Invalid_tenant_id_returns_400_instead_of_500()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartAsync(backend, opts => opts.TenantResolver = _ => "bad:tenant");
+
+        var response = await host.SendAsync(HttpMethod.Get, "/myagents/runs", tenant: null);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    /// <summary>H1: a throwing tenant resolver is reported as a request error, not an unhandled 500.</summary>
+    [Test]
+    public async Task Throwing_tenant_resolver_returns_400_instead_of_500()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartAsync(backend, opts =>
+            opts.TenantResolver = _ => throw new ArgumentException("The tenant header is malformed.", "X-Tenant-Id"));
+
+        var response = await host.SendAsync(HttpMethod.Get, "/myagents/runs", tenant: null);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    /// <summary>H2: a malformed resume payload is a 400 and never reaches the run.</summary>
+    [Test]
+    public async Task Malformed_resume_payload_returns_400_and_leaves_the_run_waiting()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        var submission = await backend.SubmitAsync(new AgentRunRequest("h", "{}", ScopeKey: "a"));
+        var lease = await backend.ClaimAsync("w1", TimeSpan.FromMinutes(1));
+        Assert.That(lease, Is.Not.Null);
+        Assert.That(await backend.WaitForInputAsync(lease!, "{}", "approval required"), Is.True);
+
+        await using var host = await ControlPlaneHost.StartAsync(
+            backend,
+            opts => opts.TenantResolver = context => context.Request.Headers[TenantHeader].FirstOrDefault());
+
+        using var malformed = new StringContent("{not json");
+        var response = await host.SendAsync(HttpMethod.Post, $"/myagents/runs/{submission.RunId}/resume", "a", malformed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(backend.GetAsync(submission.RunId).AsTask().Result!.Status,
+                Is.EqualTo(AgentRunStatus.WaitingForInput));
+        });
+    }
+
+    /// <summary>H4: <c>status=42</c> is a bad request, not an undefined enum.</summary>
+    [Test]
+    public async Task Undefined_status_filter_returns_400()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartAsync(
+            backend,
+            opts => opts.TenantResolver = context => context.Request.Headers[TenantHeader].FirstOrDefault());
+
+        var response = await host.SendAsync(HttpMethod.Get, "/myagents/runs?status=42", "a");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    /// <summary>H3: a backend without a control plane answers 501 instead of throwing a 500.</summary>
+    [Test]
+    public async Task Backend_without_a_control_plane_returns_501()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartBackendOnlyAsync(
+            backend,
+            opts => opts.AllowUnscopedAccess = true);
+
+        var response = await host.SendAsync(HttpMethod.Get, "/myagents/runs", tenant: null);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
@@ -386,11 +649,25 @@ public sealed class AspireControlPlaneEndpointTests
             InMemoryAgentRunBackend backend,
             Action<MyAgentsControlPlaneEndpointOptions>? configure,
             bool useAmbientTenantMiddleware = false)
+            => await StartCoreAsync(backend, configure, useAmbientTenantMiddleware, registerControlPlane: true);
+
+        /// <summary>Starts a host whose backend has no <see cref="IAgentRunControlPlane"/> (H3).</summary>
+        public static async Task<ControlPlaneHost> StartBackendOnlyAsync(
+            IAgentRunBackend backend,
+            Action<MyAgentsControlPlaneEndpointOptions>? configure)
+            => await StartCoreAsync(backend, configure, useAmbientTenantMiddleware: false, registerControlPlane: false);
+
+        private static async Task<ControlPlaneHost> StartCoreAsync(
+            IAgentRunBackend backend,
+            Action<MyAgentsControlPlaneEndpointOptions>? configure,
+            bool useAmbientTenantMiddleware,
+            bool registerControlPlane)
         {
             var builder = WebApplication.CreateBuilder();
-            builder.WebHost.UseUrls("http://127.0.0.1:0");
-            builder.Services.AddSingleton<IAgentRunBackend>(backend);
-            builder.Services.AddSingleton<IAgentRunControlPlane>(backend);
+            builder.WebHost.UseTestServer();
+            builder.Services.AddSingleton(backend);
+            if (registerControlPlane)
+                builder.Services.AddSingleton(backend as IAgentRunControlPlane ?? throw new InvalidOperationException("The test backend must implement the control plane."));
             builder.Services.AddSingleton<IAgentTenantContextAccessor, AsyncLocalAgentTenantContextAccessor>();
 
             var app = builder.Build();
@@ -414,7 +691,7 @@ public sealed class AspireControlPlaneEndpointTests
             app.MapMyAgentsControlPlane("/myagents", configure);
             await app.StartAsync();
 
-            var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+            var client = app.GetTestClient();
             return new ControlPlaneHost(app, client);
         }
 

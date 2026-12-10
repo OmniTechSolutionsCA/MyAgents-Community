@@ -27,7 +27,7 @@ public sealed class AgentRunBackendTests
         Assert.That(duplicate.RunId, Is.EqualTo(first.RunId));
         Assert.That(duplicate.WasDeduplicated, Is.True);
         Assert.That(otherScope.RunId, Is.Not.EqualTo(first.RunId));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        Assert.ThrowsAsync<AgentRunIdempotencyConflictException>(async () =>
             await backend.SubmitAsync(request with { InputJson = "{\"item\":2}" }));
     }
 

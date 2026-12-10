@@ -3,6 +3,7 @@ using MyAgents.Core.Memory;
 using MyAgents.Core.Security;
 using MyAgents.Memory;
 using MyAgents.Runtime.Workers.Sqlite;
+using MyAgents.Testing;
 using NUnit.Framework;
 
 namespace MyAgents.Community.Tests;
@@ -147,4 +148,32 @@ public sealed class TenantIsolationTests
                 "Tenant B must be claimed once Tenant A hits MaxLeasedRunsPerScope.");
         });
     }
+    /// <summary>B5/D1: a tenant-scoped backend can only see and cancel its own batches.</summary>
+    [Test]
+    public async Task Tenant_backend_batches_are_scoped_to_its_tenant()
+    {
+        var inner = new InMemoryAgentRunBackend();
+        var tenantA = new TenantScopedRunBackend(inner, "tenant-a");
+        var tenantB = new TenantScopedRunBackend(inner, "tenant-b");
+
+        var runA = await tenantA.SubmitAsync(new AgentRunRequest("h", "{}", BatchId: "batch-1"));
+        var runB = await tenantB.SubmitAsync(new AgentRunRequest("h", "{}", BatchId: "batch-1"));
+
+        var catalogB = (IAgentRunBatchCatalog)tenantB;
+        var controllerA = (IAgentRunBatchController)tenantA;
+
+        var visibleToB = await catalogB.GetBatchRunsAsync("batch-1");
+        Assert.That(visibleToB.Select(record => record.RunId), Is.EqualTo(new[] { runB.RunId }),
+            "Tenant b's batch view must contain only its own run.");
+        Assert.That(await controllerA.CancelBatchAsync("batch-1"), Is.EqualTo(1));
+        Assert.That((await inner.GetAsync(runB.RunId))!.Status, Is.EqualTo(AgentRunStatus.Queued),
+            "Tenant a's batch cancel must not reach tenant b's run.");
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await catalogB.GetBatchRunsAsync("batch-1", "tenant-a"));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await controllerA.CancelBatchAsync("batch-1", "tenant-b"));
+        Assert.That(runA.RunId, Is.Not.EqualTo(runB.RunId));
+    }
+
 }

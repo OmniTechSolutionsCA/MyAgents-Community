@@ -219,7 +219,7 @@ public sealed class ControlPlaneTests
         Assert.That(older.Select(r => r.RunId), Is.EqualTo(new[] { s1.RunId }));
 
         var replayed = await backend.ReplayBatchAsync(new AgentRunQuery(ScopeKey: "t1", Status: AgentRunStatus.Failed));
-        Assert.That(replayed, Has.Count.EqualTo(2));
+        Assert.That(replayed.Replayed, Has.Count.EqualTo(2));
     }
 
     [Test]
@@ -326,7 +326,7 @@ public sealed class ControlPlaneTests
         Assert.That(replayedRecord!.Status, Is.EqualTo(AgentRunStatus.Queued));
         Assert.That(replayedRecord.Request.InputJson, Is.EqualTo("{\"n\":1}"));
         Assert.That(replayedRecord.Request.ScopeKey, Is.EqualTo("t1"));
-        Assert.That(replayedRecord.Request.IdempotencyKey, Is.Null);
+        Assert.That(replayedRecord.Request.IdempotencyKey, Is.EqualTo(AgentRunReplay.CreateIdempotencyKey(s1.RunId)));
     }
 
     private sealed class DelegateRunHandler(

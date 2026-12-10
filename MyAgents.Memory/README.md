@@ -25,8 +25,8 @@ citation augmentation for MyAgents Community.
   (`OnCitationsEvaluated` and `AppendCitationReferences`).
 - **Durable Vector Snapshots, SQLite Store & `Microsoft.Extensions.VectorData` Bridge (`VectorMemoryStore`, `SqliteMemoryStore`, `VectorDataMemoryStore`)**:
   `VectorMemoryStore` supports `SaveSnapshotAsync` / `LoadSnapshotAsync` and `SaveToFileAsync` /
-  `LoadFromFileAsync` for JSON snapshot persistence; `SqliteMemoryStore` (`AddSqliteMemoryStore`)
-  provides transactional WAL-mode SQLite persistence of entries, JSON metadata, and binary float embeddings
+  `LoadFromFileAsync` for JSON snapshot persistence; `SqliteMemoryStore` (`AddSqliteMemoryStore`, in the separate
+  `MyAgents.Memory.Sqlite` package so this package carries no SQLite dependency) provides transactional WAL-mode SQLite persistence of entries, JSON metadata, and binary float embeddings
   alongside an in-memory cache for microsecond SIMD dot-product search; and `VectorDataMemoryStore`
   (`AddVectorDataMemoryStore`, `VectorDataMemoryRecord`) bridges any `Microsoft.Extensions.VectorData`
   `VectorStoreCollection<string, VectorDataMemoryRecord>` to `IVectorMemoryStore` and `IMemoryStoreChangeNotifier`

@@ -46,14 +46,7 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
             var idempotencyKey = GetIdempotencyKey(request);
             if (idempotencyKey is not null && _idempotencyKeys.TryGetValue(idempotencyKey, out var existingRunId))
             {
-                var existing = _runs[existingRunId];
-                if (!SameIdempotentRequest(existing.Request, request))
-                {
-                    throw new InvalidOperationException(
-                        "The idempotency key is already associated with a different run request.");
-                }
-
-                return new AgentRunSubmission(existingRunId, WasDeduplicated: true);
+                return AgentRunIdempotency.Deduplicate(existingRunId, _runs[existingRunId].Request, request);
             }
 
             if (effectiveOutstandingLimit is { } limit &&
@@ -134,42 +127,31 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         AgentRunRequest? replayRequest;
         lock (_sync)
         {
-            if (!_runs.TryGetValue(runId, out var run) ||
-                run.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
-            {
+            if (!_runs.TryGetValue(runId, out var run) || !AgentRunReplay.IsReplayable(run.Status))
                 return null;
-            }
 
-            replayRequest = run.Request with { IdempotencyKey = null };
+            replayRequest = AgentRunReplay.CreateRequest(run.ToRecord(), _timeProvider.GetUtcNow());
         }
 
         return await SubmitAsync(replayRequest, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+    public ValueTask<AgentRunReplayBatchResult> ReplayBatchAsync(
         AgentRunQuery filter,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        var candidates = await ListRunsAsync(filter, cancellationToken).ConfigureAwait(false);
-        var submissions = new List<AgentRunSubmission>();
-        foreach (var record in candidates)
-        {
-            if (record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
-                continue;
-
-            var replayed = await ReplayAsync(record.RunId, cancellationToken).ConfigureAwait(false);
-            if (replayed is not null)
-                submissions.Add(replayed);
-        }
-
-        return submissions;
-    }
+        CancellationToken cancellationToken = default) =>
+        AgentRunReplay.ReplayBatchAsync(this, this, filter, _timeProvider.GetUtcNow, cancellationToken);
 
     /// <inheritdoc />
     public ValueTask<IReadOnlyList<AgentRunRecord>> GetBatchRunsAsync(
         string batchId,
+        CancellationToken cancellationToken = default)
+        => GetBatchRunsAsync(batchId, scopeKey: null, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<AgentRunRecord>> GetBatchRunsAsync(
+        string batchId,
+        string? scopeKey,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -179,6 +161,8 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         {
             IReadOnlyList<AgentRunRecord> records = _runs.Values
                 .Where(run => string.Equals(run.Request.BatchId, batchId, StringComparison.Ordinal))
+                .Where(run => scopeKey is null ||
+                    string.Equals(run.Request.ScopeKey ?? string.Empty, scopeKey, StringComparison.Ordinal))
                 .OrderBy(static run => run.CreatedAt)
                 .ThenBy(static run => run.RunId, StringComparer.Ordinal)
                 .Select(static run => run.ToRecord())
@@ -190,6 +174,13 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
     /// <inheritdoc />
     public ValueTask<int> CancelBatchAsync(
         string batchId,
+        CancellationToken cancellationToken = default)
+        => CancelBatchAsync(batchId, scopeKey: null, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<int> CancelBatchAsync(
+        string batchId,
+        string? scopeKey,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -203,6 +194,11 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
             {
                 if (!string.Equals(run.Request.BatchId, batchId, StringComparison.Ordinal) || IsTerminal(run.Status))
                     continue;
+                if (scopeKey is not null &&
+                    !string.Equals(run.Request.ScopeKey ?? string.Empty, scopeKey, StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
                 if (run.Status == AgentRunStatus.Leased)
                 {
@@ -237,35 +233,76 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
     }
 
     /// <inheritdoc />
+    public ValueTask<AgentRunLease?> ClaimAsync(
+        string workerId,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken = default)
+        => ClaimAsync(workerId, leaseDuration, filter: null, cancellationToken);
+
+    /// <inheritdoc />
     public async ValueTask<AgentRunLease?> ClaimAsync(
         string workerId,
         TimeSpan leaseDuration,
+        AgentRunClaimFilter? filter,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(workerId);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(leaseDuration, TimeSpan.Zero);
 
-        Dictionary<string, int?>? scopeLimits = null;
-        if (_options.QuotaProvider is not null)
+        Dictionary<string, int?>? scopeLimits;
+
+        // B4: quota resolution is async, so it happens outside the lock. Re-snapshot if a scope appeared meanwhile
+        // instead of measuring it against the global limit.
+        while (true)
         {
-            string[] scopes;
-            lock (_sync)
+            scopeLimits = null;
+            if (_options.QuotaProvider is not null)
             {
-                scopes = _runs.Values
-                    .Where(static run => run.Request.ScopeKey is not null && !IsTerminal(run.Status))
-                    .Select(static run => run.Request.ScopeKey!)
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
+                string[] scopes;
+                lock (_sync)
+                {
+                    scopes = _runs.Values
+                        .Where(static run => run.Request.ScopeKey is not null && !IsTerminal(run.Status))
+                        .Select(static run => run.Request.ScopeKey!)
+                        .Distinct(StringComparer.Ordinal)
+                        .ToArray();
+                }
+
+                scopeLimits = new Dictionary<string, int?>(StringComparer.Ordinal);
+                foreach (var scope in scopes)
+                {
+                    scopeLimits[scope] = await _options.ResolveMaxLeasedRunsAsync(scope, cancellationToken).ConfigureAwait(false);
+                }
             }
 
-            scopeLimits = new Dictionary<string, int?>(StringComparer.Ordinal);
-            foreach (var scope in scopes)
-            {
-                scopeLimits[scope] = await _options.ResolveMaxLeasedRunsAsync(scope, cancellationToken).ConfigureAwait(false);
-            }
+            var claimed = TryClaim(workerId, leaseDuration, filter, scopeLimits);
+            if (claimed is not null)
+                return claimed;
+            if (scopeLimits is not null && HasUnresolvedScope(scopeLimits))
+                continue;
+            return null;
         }
+    }
 
+    /// <summary>True when a scoped, nonterminal run is missing from a quota snapshot taken before the lock.</summary>
+    private bool HasUnresolvedScope(Dictionary<string, int?> scopeLimits)
+    {
+        lock (_sync)
+        {
+            return _runs.Values.Any(run =>
+                run.Request.ScopeKey is { } scope &&
+                !IsTerminal(run.Status) &&
+                !scopeLimits.ContainsKey(scope));
+        }
+    }
+
+    private AgentRunLease? TryClaim(
+        string workerId,
+        TimeSpan leaseDuration,
+        AgentRunClaimFilter? filter,
+        Dictionary<string, int?>? scopeLimits)
+    {
         lock (_sync)
         {
             var now = _timeProvider.GetUtcNow();
@@ -289,11 +326,7 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
                 }
             }
 
-            var candidate = _runs.Values
-                .Where(static run => run.Status == AgentRunStatus.Queued)
-                .Where(run => IsBelowEffectiveMaxLeasedRuns(run, scopeLimits))
-                .OrderBy(static run => run.CreatedAt)
-                .FirstOrDefault();
+            var candidate = FindClaimCandidate(scopeLimits, filter);
 
             if (candidate is null)
                 return null;
@@ -324,18 +357,61 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
                string.CompareOrdinal(run.RunId, query.CreatedBeforeRunId) < 0;
     }
 
-    private bool IsBelowEffectiveMaxLeasedRuns(MutableRun run, Dictionary<string, int?>? scopeLimits)
+    /// <summary>
+    /// Returns the oldest queued run whose scope is below its leased-run limit, counting leases per scope once
+    /// (O(n) per claim rather than O(n) per candidate).
+    /// </summary>
+    private MutableRun? FindClaimCandidate(Dictionary<string, int?>? scopeLimits, AgentRunClaimFilter? filter)
     {
-        int? limit = run.Request.ScopeKey is not null && scopeLimits is not null && scopeLimits.TryGetValue(run.Request.ScopeKey, out var resolved)
-            ? resolved
-            : _options.MaxLeasedRunsPerScope;
+        var hasLimits = _options.MaxLeasedRunsPerScope is not null || scopeLimits is { Count: > 0 };
+        Dictionary<string, int>? leasedByScope = null;
+        var leasedWithoutScope = 0;
+        if (hasLimits)
+        {
+            leasedByScope = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var run in _runs.Values)
+            {
+                if (run.Status != AgentRunStatus.Leased)
+                    continue;
+                if (run.Request.ScopeKey is { } scope)
+                    leasedByScope[scope] = leasedByScope.GetValueOrDefault(scope) + 1;
+                else
+                    leasedWithoutScope++;
+            }
+        }
 
-        if (limit is not { } maxLeased)
-            return true;
+        var handlerFilter = filter?.HandlerIds is { Count: > 0 } handlerIds ? handlerIds : null;
 
-        return _runs.Values.Count(existing =>
-            SameScope(existing.Request.ScopeKey, run.Request.ScopeKey) &&
-            existing.Status == AgentRunStatus.Leased) < maxLeased;
+        MutableRun? candidate = null;
+        foreach (var run in _runs.Values)
+        {
+            if (run.Status != AgentRunStatus.Queued || (candidate is not null && run.CreatedAt >= candidate.CreatedAt))
+                continue;
+
+            // B1: a worker only claims runs for the handlers and the scope it serves.
+            if (handlerFilter is not null && !handlerFilter.Contains(run.Request.HandlerId, StringComparer.Ordinal))
+                continue;
+            if (filter?.ScopeKey is { } requiredScope &&
+                !string.Equals(run.Request.ScopeKey, requiredScope, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (leasedByScope is not null)
+            {
+                var scope = run.Request.ScopeKey;
+                int? limit = scope is not null && scopeLimits is not null && scopeLimits.TryGetValue(scope, out var resolved)
+                    ? resolved
+                    : _options.MaxLeasedRunsPerScope;
+                var leased = scope is null ? leasedWithoutScope : leasedByScope.GetValueOrDefault(scope);
+                if (limit is { } maxLeased && leased >= maxLeased)
+                    continue;
+            }
+
+            candidate = run;
+        }
+
+        return candidate;
     }
 
     /// <inheritdoc />
@@ -643,22 +719,6 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
 
     private static bool SameScope(string? first, string? second)
         => string.Equals(first, second, StringComparison.Ordinal);
-
-    private bool IsBelowMaxLeasedRunsPerScope(MutableRun candidate)
-    {
-        if (_options.MaxLeasedRunsPerScope is not { } limit)
-            return true;
-
-        return _runs.Values.Count(active => active.Status == AgentRunStatus.Leased &&
-            SameScope(active.Request.ScopeKey, candidate.Request.ScopeKey)) < limit;
-    }
-
-    private static bool SameIdempotentRequest(AgentRunRequest existing, AgentRunRequest requested)
-        => string.Equals(existing.HandlerId, requested.HandlerId, StringComparison.Ordinal) &&
-            string.Equals(existing.InputJson, requested.InputJson, StringComparison.Ordinal) &&
-            string.Equals(existing.ScopeKey, requested.ScopeKey, StringComparison.Ordinal) &&
-            string.Equals(existing.BatchId, requested.BatchId, StringComparison.Ordinal) &&
-            string.Equals(existing.CaseId, requested.CaseId, StringComparison.Ordinal);
 
     private static bool IsPastDeadline(MutableRun run, DateTimeOffset now)
         => run.Request.Deadline is { } deadline && deadline <= now;

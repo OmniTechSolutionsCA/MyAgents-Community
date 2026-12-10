@@ -4,6 +4,7 @@ using MyAgents.Core;
 using MyAgents.Core.Memory;
 using MyAgents.Core.Tools;
 using MyAgents.Core.Workflows;
+using MyAgents.Workflows.Sqlite;
 using MyAgents.Memory;
 using NUnit.Framework;
 

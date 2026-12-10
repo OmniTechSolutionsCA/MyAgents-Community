@@ -6,5 +6,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\MyAgents.Aspire\MyAgents.Aspire.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.AspNetCore\MyAgents.AspNetCore.csproj" />
   </ItemGroup>
 </Project>

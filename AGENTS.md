@@ -16,8 +16,10 @@ Use one independently meaningful top-level type per file. The file name must mat
 - `MyAgents.Runtime.Chat` — In-process `IChatClient` turn execution, tool loop, streaming, checkpointer, and multi-model routing.
 - `MyAgents.Runtime.Workers` — Optional Generic Host worker and workflow adapter for durable agent runs.
 - `MyAgents.Runtime.Workers.Sqlite` — Optional single-machine SQLite backend for durable agent runs.
+- `MyAgents.Workflows.Sqlite` — Optional SQLite `SqliteCheckpointer` for checkpointed workflows (kept out of Core).
 - `MyAgents.Agents` — Built-in agent features, guardrails, observability, and web search capabilities.
 - `MyAgents.Memory` — Memory abstractions, hybrid retrieval, and vector/in-memory stores.
+- `MyAgents.Memory.Sqlite` — Optional SQLite `SqliteMemoryStore` (kept out of `MyAgents.Memory`).
 - `MyAgents.Mcp` — Model Context Protocol (`.NET` MCP) tool, prompt, and resource adapters.
 - `MyAgents.Testing` — Deterministic test doubles and assertions for testing agents without live model providers.
 - `community/tests/MyAgents.Community.Tests` — NUnit test suite for the Community distribution.

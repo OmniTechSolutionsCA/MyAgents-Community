@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using MyAgents.Core;
+using MyAgents.Postgres.Internal;
 using Npgsql;
 
 namespace MyAgents.Runtime.Workers.Postgres;
@@ -31,9 +32,30 @@ public sealed class PostgresSessionApprovalMemory : ISessionApprovalMemory, IAsy
     }
 
     /// <summary>Ensures the <c>session_approval_grants</c> table exists.</summary>
+    internal const string SchemaComponent = "approvals";
+
+    /// <summary>The schema version this build writes.</summary>
+    internal const int CurrentSchemaVersion = 1;
+
+    /// <summary>The oldest database version this build can read.</summary>
+    internal const int MinimumCompatibleSchemaVersion = 1;
+
+    /// <inheritdoc />
     public async ValueTask EnsureSchemaAsync(CancellationToken cancellationToken = default)
     {
-        await using var cmd = _dataSource.CreateCommand("""
+        await PostgresSchemaLock.ExecuteAsync(
+            _dataSource,
+            async (connection, transaction, token) =>
+            {
+                await PostgresSchemaVersion.EnsureAsync(
+                    connection,
+                    transaction,
+                    SchemaComponent,
+                    CurrentSchemaVersion,
+                    MinimumCompatibleSchemaVersion,
+                    "session_approval_grants",
+                    static version => version == 1
+                        ? """
             CREATE TABLE IF NOT EXISTS session_approval_grants (
                 session_id TEXT NOT NULL,
                 scope INTEGER NOT NULL,
@@ -46,8 +68,11 @@ public sealed class PostgresSessionApprovalMemory : ISessionApprovalMemory, IAsy
                 modified_arguments_json TEXT NULL,
                 PRIMARY KEY (session_id, scope, tool_name, arguments_hash)
             );
-            """);
-        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            """
+                        : throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown approvals schema version."),
+                    token).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

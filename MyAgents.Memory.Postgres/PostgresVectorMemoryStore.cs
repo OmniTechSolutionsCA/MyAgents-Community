@@ -1,9 +1,10 @@
 using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using System.Text.Json;
+using System.Text;
 using Microsoft.Extensions.AI;
 using MyAgents.Core.Memory;
+using MyAgents.Postgres.Internal;
 using Npgsql;
 
 namespace MyAgents.Memory.Postgres;
@@ -37,9 +38,30 @@ public sealed class PostgresVectorMemoryStore : IVectorMemoryStore, IAsyncDispos
     }
 
     /// <summary>Ensures the <c>vector</c> extension, <c>memory_entries</c> table, and HNSW/GIN indexes exist.</summary>
+    internal const string SchemaComponent = "memory";
+
+    /// <summary>The schema version this build writes.</summary>
+    internal const int CurrentSchemaVersion = 1;
+
+    /// <summary>The oldest database version this build can read.</summary>
+    internal const int MinimumCompatibleSchemaVersion = 1;
+
+    /// <inheritdoc />
     public async ValueTask EnsureSchemaAsync(CancellationToken cancellationToken = default)
     {
-        await using var cmd = _dataSource.CreateCommand($"""
+        await PostgresSchemaLock.ExecuteAsync(
+            _dataSource,
+            async (connection, transaction, token) =>
+            {
+                await PostgresSchemaVersion.EnsureAsync(
+                    connection,
+                    transaction,
+                    SchemaComponent,
+                    CurrentSchemaVersion,
+                    MinimumCompatibleSchemaVersion,
+                    "memory_entries",
+                    version => version == 1
+                        ? $"""
             CREATE EXTENSION IF NOT EXISTS vector;
             CREATE TABLE IF NOT EXISTS memory_entries (
                 ns TEXT NOT NULL,
@@ -55,8 +77,11 @@ public sealed class PostgresVectorMemoryStore : IVectorMemoryStore, IAsyncDispos
                 ON memory_entries USING hnsw (embedding vector_cosine_ops);
             CREATE INDEX IF NOT EXISTS ix_memory_entries_search_vector
                 ON memory_entries USING gin (search_vector);
-            """);
-        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            """
+                        : throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown memory schema version."),
+                    token).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

@@ -10,9 +10,9 @@
 [![PR checks](https://img.shields.io/badge/PR%20checks-view-24292f?logo=github)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/pulls)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](#getting-started)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Release: 1.6.0](https://img.shields.io/badge/release-1.6.0-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
+[![Release: 2.0.0](https://img.shields.io/badge/release-2.0.0-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
 [![NuGet](https://img.shields.io/nuget/v/MyAgents.Core?label=NuGet&logo=nuget)](https://www.nuget.org/packages/MyAgents.Core/)
-[![Status: General Availability](https://img.shields.io/badge/status-GA%201.6.0-brightgreen)](#project-status)
+[![Status: General Availability](https://img.shields.io/badge/status-GA%202.0.0-brightgreen)](#project-status)
 
 **Explore:** [Documentation Site](https://omnitechsolutionsca.github.io/MyAgents-Community/) · [Quick start](#getting-started) · [Capabilities](#capabilities) ·
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
@@ -109,8 +109,10 @@ session to your provider and applies the configured tool policy.
 | [MyAgents.Runtime.Chat](MyAgents.Runtime.Chat/README.md) | In-process chat and tool execution over any `IChatClient` provider. |
 | [MyAgents.Runtime.Workers](MyAgents.Runtime.Workers/README.md) | Optional Generic Host worker for durable agent runs, fan-out/fan-in, and workflow/chat handlers. |
 | [MyAgents.Runtime.Workers.Sqlite](MyAgents.Runtime.Workers.Sqlite/README.md) | Single-machine SQLite persistence adapter for durable agent runs and session approvals. |
+| [MyAgents.Workflows.Sqlite](MyAgents.Workflows.Sqlite/README.md) | SQLite `SqliteCheckpointer` for checkpointed workflows (kept out of Core so Core stays provider-neutral). |
 | [MyAgents.Runtime.Workers.Postgres](MyAgents.Runtime.Workers.Postgres/README.md) | Multi-node PostgreSQL persistence (`SKIP LOCKED`, `LISTEN/NOTIFY`), session approvals, and distributed RPM rate limiting. |
-| [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and SQLite / VectorData persistence. |
+| [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and VectorData persistence. |
+| [MyAgents.Memory.Sqlite](MyAgents.Memory.Sqlite/README.md) | Durable SQLite `SqliteMemoryStore` (`AddSqliteMemoryStore`). |
 | [MyAgents.Memory.Postgres](MyAgents.Memory.Postgres/README.md) | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical memory store. |
 | [MyAgents.Mcp](MyAgents.Mcp/README.md) | Model Context Protocol client adapters (tools, prompts, resources, hot reload) and server exposure for an agent's own tools. |
 | [MyAgents.Testing](MyAgents.Testing/README.md) | Deterministic test doubles for agents and runtimes. |
@@ -236,10 +238,16 @@ is maintained separately from this Community repository.
 
 ## Project status
 
-MyAgents Community is at **General Availability (GA) 1.4.0** with full semantic versioning
-and backward-compatibility commitments. All packages are published to
-[NuGet.org](https://www.nuget.org/profiles/OmniTechSolutionsCA) with symbol packages
-(`snupkg`), Source Link, and deterministic builds.
+The current release line is **`2.x`**, published as **2.0.0** and generally available. **`1.x`** (last published 1.6.0)
+receives security fixes for twelve months after the 2.0.0 GA and then moves to unsupported. Both follow the support
+policy in
+[Support & Versioning](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/support-and-versioning.html),
+which states the support window, deprecation rules and data-format guarantees.
+
+All packages are published to [NuGet.org](https://www.nuget.org/profiles/OmniTechSolutionsCA) with symbol packages
+(`snupkg`), Source Link, and deterministic builds. Breaking changes are listed in the
+[2.0 migration guide](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/2.0-migration.html) and
+linked from every `**Breaking:**` entry in [CHANGELOG.md](CHANGELOG.md).
 
 ### Build and test checks
 

@@ -11,23 +11,26 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MyAgents.Core" Version="1.6.0" />
-    <PackageReference Include="MyAgents.Agents" Version="1.6.0" />
-    <PackageReference Include="MyAgents.Runtime.Chat" Version="1.6.0" />
-    <PackageReference Include="MyAgents.Generators" Version="1.6.0" />
+    <PackageReference Include="MyAgents.Core" Version="2.0.0" />
+    <PackageReference Include="MyAgents.Agents" Version="2.0.0" />
+    <PackageReference Include="MyAgents.Runtime.Chat" Version="2.0.0" />
+    <PackageReference Include="MyAgents.Generators" Version="2.0.0" />
+    <!-- Pinned above the transitive resolution: 11.0.0 is affected by CVE-2026-128145, fixed in 11.0.1. -->
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <!--#if (isWorker) -->
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
     <!--#endif -->
     <!--#if (useSqlite) -->
-    <PackageReference Include="MyAgents.Runtime.Workers" Version="1.6.0" />
-    <PackageReference Include="MyAgents.Runtime.Workers.Sqlite" Version="1.6.0" />
+    <PackageReference Include="MyAgents.Runtime.Workers" Version="2.0.0" />
+    <PackageReference Include="MyAgents.Runtime.Workers.Sqlite" Version="2.0.0" />
     <!--#endif -->
     <!--#if (usePostgres) -->
-    <PackageReference Include="MyAgents.Runtime.Workers" Version="1.6.0" />
-    <PackageReference Include="MyAgents.Runtime.Workers.Postgres" Version="1.6.0" />
+    <PackageReference Include="MyAgents.Runtime.Workers" Version="2.0.0" />
+    <PackageReference Include="MyAgents.Runtime.Workers.Postgres" Version="2.0.0" />
     <!--#endif -->
     <!--#if (aspire) -->
-    <PackageReference Include="MyAgents.Aspire" Version="1.6.0" />
+    <PackageReference Include="MyAgents.Aspire" Version="2.0.0" />
+    <PackageReference Include="MyAgents.AspNetCore" Version="2.0.0" />
     <!--#endif -->
   </ItemGroup>
 </Project>

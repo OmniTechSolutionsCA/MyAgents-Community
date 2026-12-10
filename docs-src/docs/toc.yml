@@ -76,3 +76,15 @@
   items:
     - name: Unit Testing Agents & Runs
       href: testing/testing-agents.md
+- name: Performance
+  items:
+    - name: Load and Soak Baselines
+      href: performance/load-and-soak.md
+    - name: Coverage Gate
+      href: performance/coverage-gate.md
+- name: Releases
+  items:
+    - name: Support & Versioning
+      href: releases/support-and-versioning.md
+    - name: Migrating to 2.0
+      href: releases/2.0-migration.md

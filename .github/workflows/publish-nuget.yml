@@ -1,44 +1,89 @@
 name: Publish NuGet packages
 
-# Publishes the MyAgents Community packages to NuGet.org using Trusted Publishing
-# (OIDC) — no stored API key. The NuGet.org publishing policy must match:
-#   Package Owner:   OmniTechSolutionsCA
-#   CI/CD Provider:  GitHub Actions
+# Publishes the MyAgents Community packages from a version tag, with evidence:
+#   * the tag must match <Version> in Directory.Build.props
+#   * the full test suite and package validation must pass
+#   * the build must be reproducible (rebuild and compare)
+#   * an SPDX SBOM is generated and attached to the GitHub Release
+#   * provenance is attested for every package
+#   * packages are pushed with NuGet trusted publishing (OIDC), not a stored API key
+#
+# The NuGet.org publishing policy must match:
+#   Package Owner:    OmniTechSolutionsCA
+#   CI/CD Provider:   GitHub Actions
 #   Repository Owner: OmniTechSolutionsCA
-#   Repository:      MyAgents-Community
-#   Workflow File:   publish-nuget.yml
-# The NuGet account running this must have 2FA enabled.
+#   Repository:       MyAgents-Community
+#   Workflow File:    publish-nuget.yml
+#
+# A manual run (workflow_dispatch) exercises the same pipeline but only pushes when `publish` is checked, so a release
+# can be rehearsed without touching NuGet.org.
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Push to NuGet.org and create the GitHub Release (otherwise pack, validate, attest only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: publish-nuget
+  group: publish-nuget-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
 
 jobs:
   publish:
-    name: Test, pack, and push to NuGet.org
+    name: Verify, pack, attest, publish
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      DOTNET_NOLOGO: "1"
+    timeout-minutes: 45
     permissions:
-      contents: read
-      id-token: write # Required for NuGet trusted publishing (OIDC exchange).
+      contents: write       # create the GitHub Release
+      id-token: write       # NuGet trusted publishing and provenance signing
+      attestations: write   # build provenance attestation
 
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+
+      - name: Resolve the version and verify the tag
+        id: release
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' Directory.Build.props | head -1)
+          if [ -z "$version" ]; then
+            echo "::error::Directory.Build.props has no <Version> element."
+            exit 1
+          fi
+
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="v${version}"
+          fi
+
+          if [ "$tag" != "v${version}" ]; then
+            echo "::error::Tag ${tag} does not match the repository version ${version}. Bump Directory.Build.props, commit, and tag again."
+            exit 1
+          fi
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${version} from ${tag}."
 
       - name: Restore
         run: dotnet restore MyAgents.Community.slnx
@@ -46,22 +91,79 @@ jobs:
       - name: Build Release
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
 
-      - name: Test Release
-        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --logger "trx;LogFileName=publish.trx"
+      # Load and soak are the release load gate (RFC 0012 R6) and run in load.yml, not on the publish path.
+      # The coverage floors (RFC 0012 R7) are enforced here too, so a tag cannot publish below them.
+      - name: Test Release with coverage (with Docker)
+        run: >
+          dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
+          --filter "TestCategory!=Load" --logger "trx;LogFileName=publish.trx"
+          -p:CollectCoverage=true
 
-      - name: Pack (with symbol packages)
+      - name: Enforce coverage floors
+        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+
+      - name: Pack (package validation and symbol packages)
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages
 
-      - name: List packages to publish
-        run: ls -la artifacts/packages
+      - name: Verify the build is reproducible
+        run: |
+          set -euo pipefail
+          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild -o artifacts/reproducible
+          failures=0
+          for rebuilt in artifacts/reproducible/*.dll; do
+            name="$(basename "$rebuilt")"
+            original="$(find . -path "*/bin/Release/net10.0/${name}" -print -quit)"
+            if [ -z "$original" ]; then
+              continue
+            fi
+            if ! cmp -s "$rebuilt" "$original"; then
+              echo "::error::${name} differs between two builds of the same commit; the build is not reproducible."
+              failures=$((failures + 1))
+            fi
+          done
+          if [ "$failures" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All rebuilt assemblies are byte-identical."
+
+      - name: Generate SBOM
+        run: |
+          set -euo pipefail
+          dotnet tool install --global Microsoft.Sbom.DotNetTool
+          export PATH="$PATH:${HOME}/.dotnet/tools"
+          sbom-tool generate \
+            -b . \
+            -bc . \
+            -pn MyAgents.Community \
+            -pv "${{ steps.release.outputs.version }}" \
+            -ps OmniTechSolutionsCA \
+            -nsb https://github.com/OmniTechSolutionsCA \
+            -m artifacts/sbom
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: myagents-${{ steps.release.outputs.version }}
+          path: |
+            artifacts/packages/*
+            artifacts/sbom/**
 
       - name: NuGet login (trusted publishing)
+        if: github.event_name == 'push' || inputs.publish
         uses: NuGet/login@v1
         id: login
         with:
           user: ${{ vars.NUGET_USER }}
 
       - name: Push packages to NuGet.org
+        if: github.event_name == 'push' || inputs.publish
         run: >-
           dotnet nuget push "artifacts/packages/*.nupkg"
           --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
@@ -69,8 +171,26 @@ jobs:
           --skip-duplicate
 
       - name: Push symbol packages to NuGet.org
+        if: github.event_name == 'push' || inputs.publish
         run: >-
           dotnet nuget push "artifacts/packages/*.snupkg"
           --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
+
+      - name: Extract release notes
+        run: python3 eng/release/extract-changelog.py "${{ steps.release.outputs.version }}" > artifacts/release-notes.md
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "${{ steps.release.outputs.tag }}" \
+            artifacts/packages/*.nupkg \
+            artifacts/packages/*.snupkg \
+            artifacts/sbom/_manifest/spdx_2.2/manifest.spdx.json \
+            --title "MyAgents Community ${{ steps.release.outputs.version }}" \
+            --notes-file artifacts/release-notes.md \
+            --verify-tag

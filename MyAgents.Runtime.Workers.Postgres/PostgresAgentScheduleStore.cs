@@ -1,4 +1,5 @@
 using MyAgents.Core.Execution;
+using MyAgents.Postgres.Internal;
 using Npgsql;
 
 namespace MyAgents.Runtime.Workers.Postgres;
@@ -35,9 +36,30 @@ public sealed class PostgresAgentScheduleStore : IAgentScheduleStore, IAsyncDisp
     }
 
     /// <summary>Ensures the <c>agent_schedules</c> table and due-lookup index exist.</summary>
+    internal const string SchemaComponent = "schedules";
+
+    /// <summary>The schema version this build writes.</summary>
+    internal const int CurrentSchemaVersion = 1;
+
+    /// <summary>The oldest database version this build can read.</summary>
+    internal const int MinimumCompatibleSchemaVersion = 1;
+
+    /// <inheritdoc />
     public async ValueTask EnsureSchemaAsync(CancellationToken cancellationToken = default)
     {
-        await using var cmd = _dataSource.CreateCommand("""
+        await PostgresSchemaLock.ExecuteAsync(
+            _dataSource,
+            async (connection, transaction, token) =>
+            {
+                await PostgresSchemaVersion.EnsureAsync(
+                    connection,
+                    transaction,
+                    SchemaComponent,
+                    CurrentSchemaVersion,
+                    MinimumCompatibleSchemaVersion,
+                    "agent_schedules",
+                    static version => version == 1
+                        ? """
             CREATE TABLE IF NOT EXISTS agent_schedules (
                 schedule_id TEXT PRIMARY KEY,
                 cron_expression TEXT NOT NULL,
@@ -55,8 +77,11 @@ public sealed class PostgresAgentScheduleStore : IAgentScheduleStore, IAsyncDisp
             CREATE INDEX IF NOT EXISTS ix_agent_schedules_due
                 ON agent_schedules (next_run_at_utc, schedule_id)
                 WHERE status = 0;
-            """);
-        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            """
+                        : throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown schedules schema version."),
+                    token).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

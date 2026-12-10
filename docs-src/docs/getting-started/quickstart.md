@@ -181,6 +181,9 @@ dotnet new myagents-agent -n MyDurableAgent --backend sqlite --with-schedules
 In an ASP.NET Core / `.NET Aspire` host, wire PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, OpenTelemetry, and the control-plane Minimal API:
 
 ```csharp
+using MyAgents.Aspire;      // AddMyAgentsAspire
+using MyAgents.AspNetCore;  // MapMyAgentsControlPlane
+
 builder.AddMyAgentsAspire("agentsdb");
 
 var app = builder.Build();

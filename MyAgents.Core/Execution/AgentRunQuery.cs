@@ -12,7 +12,7 @@ namespace MyAgents.Core.Execution;
 /// <param name="ScopeKey">Optional tenant/scope filter.</param>
 /// <param name="HandlerId">Optional handler ID filter.</param>
 /// <param name="Status">Optional run status filter.</param>
-/// <param name="Limit">Maximum number of runs to return (must be at least 1).</param>
+/// <param name="Limit">Maximum number of runs to return (1 to <see cref="MaxLimit"/>).</param>
 /// <param name="CreatedBefore">
 /// Optional cursor timestamp. On its own it is an exclusive upper bound on <see cref="AgentRunRecord.CreatedAt"/>.
 /// </param>
@@ -28,10 +28,14 @@ public sealed record AgentRunQuery(
     DateTimeOffset? CreatedBefore = null,
     string? CreatedBeforeRunId = null)
 {
+    /// <summary>The largest accepted <see cref="Limit"/>; larger pages must be fetched with the keyset cursor.</summary>
+    public const int MaxLimit = 1000;
+
     /// <summary>Validates query parameters.</summary>
     public void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(Limit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Limit, MaxLimit);
         if (CreatedBeforeRunId is not null && CreatedBefore is null)
         {
             throw new ArgumentException(

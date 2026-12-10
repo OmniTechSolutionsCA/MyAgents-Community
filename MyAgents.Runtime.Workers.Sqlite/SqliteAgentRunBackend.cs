@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using MyAgents.Core.Execution;
+using MyAgents.Sqlite.Internal;
 
 namespace MyAgents.Runtime.Workers.Sqlite;
 
@@ -16,6 +18,18 @@ namespace MyAgents.Runtime.Workers.Sqlite;
 public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCatalog, IAgentRunBatchController, IAgentRunControlPlane
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
+
+    /// <summary>How many claimable runs one claim may examine before giving up (all at their scope limit).</summary>
+    private const int MaxClaimCandidatesPerCall = 50;
+
+    /// <summary>The component name this backend owns in the <c>myagents_schema</c> table.</summary>
+    internal const string SchemaComponent = "runs";
+
+    /// <summary>The schema version this build writes. Version 2 fixes the waiting index and adds the 2.0 indexes.</summary>
+    internal const int CurrentSchemaVersion = 2;
+
+    /// <summary>The oldest database version this build can read: 1.6.0 and later.</summary>
+    internal const int MinimumCompatibleSchemaVersion = 1;
     private readonly string _connectionString;
     private readonly TimeProvider _timeProvider;
     private readonly AgentRunBackendOptions _options;
@@ -65,11 +79,9 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
                 cancellationToken).ConfigureAwait(false);
             if (existing is not null)
             {
-                if (!SameIdempotentRequest(existing.Record.Request, request))
-                    throw new InvalidOperationException("The idempotency key is already associated with a different run request.");
-
+                var deduplicated = AgentRunIdempotency.Deduplicate(existing.Record.RunId, existing.Record.Request, request);
                 transaction.Commit();
-                return new AgentRunSubmission(existing.Record.RunId, WasDeduplicated: true);
+                return deduplicated;
             }
         }
 
@@ -118,20 +130,7 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
 
         await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT record_json
-            FROM agent_runs
-            WHERE ($scope_key IS NULL OR scope_key = $scope_key)
-              AND ($status IS NULL OR status = $status)
-              AND ($created_before IS NULL
-                   OR created_ticks < $created_before
-                   OR ($created_before_run_id IS NOT NULL AND created_ticks = $created_before AND run_id < $created_before_run_id))
-            ORDER BY created_ticks DESC, run_id DESC;
-            """;
-        command.Parameters.AddWithValue("$scope_key", (object?)query.ScopeKey ?? DBNull.Value);
-        command.Parameters.AddWithValue("$status", query.Status is { } s ? (int)s : DBNull.Value);
-        command.Parameters.AddWithValue("$created_before", query.CreatedBefore is { } cb ? ToTicks(cb) : DBNull.Value);
-        command.Parameters.AddWithValue("$created_before_run_id", (object?)query.CreatedBeforeRunId ?? DBNull.Value);
+        ConfigureListRunsCommand(command, query);
 
         var records = new List<AgentRunRecord>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -148,6 +147,49 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         }
 
         return records;
+    }
+
+    /// <summary>Builds the keyset listing statement for <paramref name="query"/> (exposed for query-plan tests).</summary>
+    internal static void ConfigureListRunsCommand(SqliteCommand command, AgentRunQuery query)
+    {
+        // Only supplied filters become predicates, so SQLite can seek ix_agent_runs_scope_created (or
+        // ix_agent_runs_created) and stream rows in ORDER BY order without a temporary sort. HandlerId is filtered by
+        // the caller while streaming because it lives only in record_json.
+        var sql = new StringBuilder("SELECT record_json FROM agent_runs WHERE 1 = 1");
+        if (query.ScopeKey is not null)
+        {
+            sql.Append(" AND scope_key = $scope_key");
+            command.Parameters.AddWithValue("$scope_key", query.ScopeKey);
+        }
+
+        if (query.Status is { } status)
+        {
+            sql.Append(" AND status = $status");
+            command.Parameters.AddWithValue("$status", (int)status);
+        }
+
+        if (query.CreatedBefore is { } createdBefore)
+        {
+            command.Parameters.AddWithValue("$created_before", ToTicks(createdBefore));
+            if (query.CreatedBeforeRunId is not null)
+            {
+                sql.Append(" AND (created_ticks, run_id) < ($created_before, $created_before_run_id)");
+                command.Parameters.AddWithValue("$created_before_run_id", query.CreatedBeforeRunId);
+            }
+            else
+            {
+                sql.Append(" AND created_ticks < $created_before");
+            }
+        }
+
+        sql.Append(" ORDER BY created_ticks DESC, run_id DESC");
+        if (query.HandlerId is null)
+        {
+            sql.Append(" LIMIT $limit");
+            command.Parameters.AddWithValue("$limit", query.Limit);
+        }
+
+        command.CommandText = sql.Append(';').ToString();
     }
 
     /// <inheritdoc />
@@ -200,46 +242,41 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         var record = await GetAsync(runId, cancellationToken).ConfigureAwait(false);
-        if (record is null ||
-            record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
-        {
+        if (record is null || !AgentRunReplay.IsReplayable(record.Status))
             return null;
-        }
 
-        return await SubmitAsync(record.Request with { IdempotencyKey = null }, cancellationToken).ConfigureAwait(false);
+        return await SubmitAsync(AgentRunReplay.CreateRequest(record, _timeProvider.GetUtcNow()), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<AgentRunSubmission>> ReplayBatchAsync(
+    public ValueTask<AgentRunReplayBatchResult> ReplayBatchAsync(
         AgentRunQuery filter,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        var candidates = await ListRunsAsync(filter, cancellationToken).ConfigureAwait(false);
-        var submissions = new List<AgentRunSubmission>();
-        foreach (var record in candidates)
-        {
-            if (record.Status is not (AgentRunStatus.Failed or AgentRunStatus.Cancelled or AgentRunStatus.DeadlineExceeded))
-                continue;
-
-            var replayed = await ReplayAsync(record.RunId, cancellationToken).ConfigureAwait(false);
-            if (replayed is not null)
-                submissions.Add(replayed);
-        }
-
-        return submissions;
-    }
+        CancellationToken cancellationToken = default) =>
+        AgentRunReplay.ReplayBatchAsync(this, this, filter, _timeProvider.GetUtcNow, cancellationToken);
 
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<AgentRunRecord>> GetBatchRunsAsync(
         string batchId,
         CancellationToken cancellationToken = default)
+        => await GetBatchRunsAsync(batchId, scopeKey: null, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<AgentRunRecord>> GetBatchRunsAsync(
+        string batchId,
+        string? scopeKey,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(batchId);
         await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT record_json FROM agent_runs WHERE batch_id = $batch_id ORDER BY created_ticks, run_id";
+        command.CommandText = """
+            SELECT record_json FROM agent_runs
+            WHERE batch_id = $batch_id
+              AND ($scope_key IS NULL OR ifnull(scope_key, '') = $scope_key)
+            ORDER BY created_ticks, run_id;
+            """;
         command.Parameters.AddWithValue("$batch_id", batchId);
+        command.Parameters.AddWithValue("$scope_key", (object?)scopeKey ?? DBNull.Value);
         var records = new List<AgentRunRecord>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -256,6 +293,13 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
     public async ValueTask<int> CancelBatchAsync(
         string batchId,
         CancellationToken cancellationToken = default)
+        => await CancelBatchAsync(batchId, scopeKey: null, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async ValueTask<int> CancelBatchAsync(
+        string batchId,
+        string? scopeKey,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(batchId);
         await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -263,7 +307,8 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         var affectedRuns = await FindManyAsync(
             connection,
             transaction,
-            "batch_id = $batch_id AND status NOT IN ($succeeded, $failed, $cancelled, $deadline)",
+            "batch_id = $batch_id AND status NOT IN ($succeeded, $failed, $cancelled, $deadline)" +
+            " AND ($scope_key IS NULL OR ifnull(scope_key, '') = $scope_key)",
             command =>
             {
                 command.Parameters.AddWithValue("$batch_id", batchId);
@@ -271,6 +316,7 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
                 command.Parameters.AddWithValue("$failed", (int)AgentRunStatus.Failed);
                 command.Parameters.AddWithValue("$cancelled", (int)AgentRunStatus.Cancelled);
                 command.Parameters.AddWithValue("$deadline", (int)AgentRunStatus.DeadlineExceeded);
+                command.Parameters.AddWithValue("$scope_key", (object?)scopeKey ?? DBNull.Value);
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -364,10 +410,12 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             await PersistAsync(connection, transaction, queued, stored.FencingToken, cancellationToken).ConfigureAwait(false);
         }
 
-        var candidate = await FindFirstQueuedAsync(
+        var scopeLimits = await ResolveScopeLeaseLimitsAsync(connection, transaction, filter, cancellationToken)
+            .ConfigureAwait(false);
+        var candidate = await FindClaimCandidateAsync(
             connection,
             transaction,
-            _options.MaxLeasedRunsPerScope,
+            scopeLimits,
             filter,
             cancellationToken).ConfigureAwait(false);
         if (candidate is null)
@@ -487,23 +535,35 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         DateTimeOffset? now = null,
         CancellationToken cancellationToken = default)
     {
-        var effectiveNow = now ?? DateTimeOffset.UtcNow;
+        // B6: expiry uses the injected clock, and the record is rewritten whole so the JSON never carries a
+        // duplicate (PascalCase) status key alongside the camelCase one.
+        var effectiveNow = now ?? _timeProvider.GetUtcNow();
 
         await using var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            UPDATE agent_runs
-            SET status = $expiredStatus,
-                record_json = json_set(record_json, '$.Status', $expiredStatus)
-            WHERE status = $waitingStatus
-              AND deadline_ticks IS NOT NULL
-              AND deadline_ticks <= $nowTicks;
-            """;
-        command.Parameters.AddWithValue("$expiredStatus", (int)AgentRunStatus.DeadlineExceeded);
-        command.Parameters.AddWithValue("$waitingStatus", (int)AgentRunStatus.WaitingForInput);
-        command.Parameters.AddWithValue("$nowTicks", effectiveNow.UtcTicks);
+        using var transaction = connection.BeginTransaction(deferred: false);
+        var expired = await FindManyAsync(
+            connection,
+            transaction,
+            "status = $waitingStatus AND deadline_ticks IS NOT NULL AND deadline_ticks <= $nowTicks",
+            command =>
+            {
+                command.Parameters.AddWithValue("$waitingStatus", (int)AgentRunStatus.WaitingForInput);
+                command.Parameters.AddWithValue("$nowTicks", effectiveNow.UtcTicks);
+            },
+            cancellationToken).ConfigureAwait(false);
 
-        return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var stored in expired)
+        {
+            var record = SetTerminal(
+                stored.Record,
+                AgentRunStatus.DeadlineExceeded,
+                "The run deadline elapsed while waiting for input.",
+                effectiveNow);
+            await PersistAsync(connection, transaction, record, stored.FencingToken, cancellationToken).ConfigureAwait(false);
+        }
+
+        transaction.Commit();
+        return expired.Count;
     }
 
     /// <inheritdoc />
@@ -693,51 +753,107 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            PRAGMA journal_mode = WAL;
-            PRAGMA synchronous = NORMAL;
-            CREATE TABLE IF NOT EXISTS agent_runs (
-                run_id TEXT PRIMARY KEY,
-                scope_key TEXT NULL,
-                idempotency_key TEXT NULL,
-                batch_id TEXT NULL,
-                case_id TEXT NULL,
-                status INTEGER NOT NULL,
-                created_ticks INTEGER NOT NULL,
-                deadline_ticks INTEGER NULL,
-                next_attempt_ticks INTEGER NULL,
-                lease_expires_ticks INTEGER NULL,
-                fencing_token INTEGER NOT NULL,
-                record_json TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS ix_agent_runs_waiting_deadline
-                ON agent_runs(deadline_ticks)
-                WHERE status = 3 AND deadline_ticks IS NOT NULL;
-            CREATE TABLE IF NOT EXISTS agent_run_configuration (
-                config_id INTEGER PRIMARY KEY CHECK(config_id = 1),
-                max_outstanding_runs_per_scope INTEGER NULL,
-                max_leased_runs_per_scope INTEGER NULL
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_runs_idempotency
-                ON agent_runs(ifnull(scope_key, ''), idempotency_key)
-                WHERE idempotency_key IS NOT NULL;
-            CREATE INDEX IF NOT EXISTS ix_agent_runs_queue
-                ON agent_runs(status, created_ticks);
-            CREATE INDEX IF NOT EXISTS ix_agent_runs_lease_expiration
-                ON agent_runs(status, lease_expires_ticks);
-            CREATE INDEX IF NOT EXISTS ix_agent_runs_deadlines
-                ON agent_runs(status, deadline_ticks);
-            CREATE INDEX IF NOT EXISTS ix_agent_runs_retry_schedule
-                ON agent_runs(status, next_attempt_ticks);
-            """;
-        command.ExecuteNonQuery();
 
-        EnsureColumnExists(connection, "batch_id");
-        EnsureColumnExists(connection, "case_id");
-        command.CommandText = "CREATE INDEX IF NOT EXISTS ix_agent_runs_batch ON agent_runs(batch_id, created_ticks, run_id)";
-        command.ExecuteNonQuery();
+        // PRAGMAs run outside the transaction: journal_mode cannot change inside one.
+        using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous = NORMAL;
+                """;
+            pragma.ExecuteNonQuery();
+        }
+
+        using (var transaction = connection.BeginTransaction(deferred: false))
+        {
+            SqliteSchemaVersion.Ensure(
+                connection,
+                transaction,
+                SchemaComponent,
+                CurrentSchemaVersion,
+                MinimumCompatibleSchemaVersion,
+                "agent_runs",
+                ApplyRunSchemaStep);
+            transaction.Commit();
+        }
+
+        using var command = connection.CreateCommand();
         ValidateSharedOptions(connection, command);
+    }
+
+    /// <summary>Applies one version of the run schema. Version 1 is the 1.6.0 shape; version 2 adds the 2.0 indexes.</summary>
+    private static void ApplyRunSchemaStep(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        switch (version)
+        {
+            case 1:
+                Execute(connection, transaction, """
+                    CREATE TABLE IF NOT EXISTS agent_runs (
+                        run_id TEXT PRIMARY KEY,
+                        scope_key TEXT NULL,
+                        idempotency_key TEXT NULL,
+                        batch_id TEXT NULL,
+                        case_id TEXT NULL,
+                        status INTEGER NOT NULL,
+                        created_ticks INTEGER NOT NULL,
+                        deadline_ticks INTEGER NULL,
+                        next_attempt_ticks INTEGER NULL,
+                        lease_expires_ticks INTEGER NULL,
+                        fencing_token INTEGER NOT NULL,
+                        record_json TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_waiting_deadline
+                        ON agent_runs(deadline_ticks)
+                        WHERE status = 3 AND deadline_ticks IS NOT NULL;
+                    CREATE TABLE IF NOT EXISTS agent_run_configuration (
+                        config_id INTEGER PRIMARY KEY CHECK(config_id = 1),
+                        max_outstanding_runs_per_scope INTEGER NULL,
+                        max_leased_runs_per_scope INTEGER NULL
+                    );
+                    CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_runs_idempotency
+                        ON agent_runs(ifnull(scope_key, ''), idempotency_key)
+                        WHERE idempotency_key IS NOT NULL;
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_queue
+                        ON agent_runs(status, created_ticks);
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_lease_expiration
+                        ON agent_runs(status, lease_expires_ticks);
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_deadlines
+                        ON agent_runs(status, deadline_ticks);
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_retry_schedule
+                        ON agent_runs(status, next_attempt_ticks);
+                    """);
+                EnsureColumnExists(connection, transaction, "batch_id");
+                EnsureColumnExists(connection, transaction, "case_id");
+                Execute(connection, transaction,
+                    "CREATE INDEX IF NOT EXISTS ix_agent_runs_batch ON agent_runs(batch_id, created_ticks, run_id)");
+                break;
+
+            case 2:
+                // The waiting-deadline index was filtered on RetryScheduled instead of WaitingForInput, and listing
+                // pages needed their own indexes.
+                Execute(connection, transaction, """
+                    DROP INDEX IF EXISTS ix_agent_runs_waiting_deadline;
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_waiting_deadline
+                        ON agent_runs(deadline_ticks)
+                        WHERE status = 2 AND deadline_ticks IS NOT NULL;
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_scope_created
+                        ON agent_runs(scope_key, created_ticks, run_id);
+                    CREATE INDEX IF NOT EXISTS ix_agent_runs_created
+                        ON agent_runs(created_ticks, run_id);
+                    """);
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown run schema version.");
+        }
+    }
+
+    private static void Execute(SqliteConnection connection, SqliteTransaction transaction, string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 
     private async ValueTask<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
@@ -871,51 +987,136 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
         return results;
     }
 
-    private static async ValueTask<StoredRun?> FindFirstQueuedAsync(
+    /// <summary>
+    /// B2: resolves the leased-run limit per scope. A tenant override wins over the global default; a null scope group
+    /// falls back to the global limit only.
+    /// </summary>
+    private async ValueTask<Dictionary<string, int?>?> ResolveScopeLeaseLimitsAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
-        int? maxLeasedRunsPerScope,
         AgentRunClaimFilter? filter,
+        CancellationToken cancellationToken)
+    {
+        if (_options.QuotaProvider is null)
+            return null;
+
+        var scopes = await FindManyAsync(
+            connection,
+            transaction,
+            "status IN ($queued, $retry) AND scope_key IS NOT NULL",
+            command =>
+            {
+                command.Parameters.AddWithValue("$queued", (int)AgentRunStatus.Queued);
+                command.Parameters.AddWithValue("$retry", (int)AgentRunStatus.RetryScheduled);
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        var limits = new Dictionary<string, int?>(StringComparer.Ordinal);
+        foreach (var stored in scopes)
+        {
+            var scope = stored.Record.Request.ScopeKey!;
+            if (limits.ContainsKey(scope))
+                continue;
+            if (filter?.ScopeKey is { } required && !string.Equals(scope, required, StringComparison.Ordinal))
+                continue;
+
+            limits[scope] = await _options.ResolveMaxLeasedRunsAsync(scope, cancellationToken).ConfigureAwait(false);
+        }
+
+        return limits;
+    }
+
+    /// <summary>
+    /// Returns the oldest claimable run whose scope is below its leased-run limit. The scan is bounded
+    /// (<see cref="MaxClaimCandidatesPerCall"/> rows, in index order) and the leased counts come from one aggregate
+    /// query, so the cost of a claim does not grow with the queue depth.
+    /// </summary>
+    private async ValueTask<StoredRun?> FindClaimCandidateAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Dictionary<string, int?>? scopeLimits,
+        AgentRunClaimFilter? filter,
+        CancellationToken cancellationToken)
+    {
+        var handlerIds = filter?.HandlerIds is { Count: > 0 } ids ? ids.ToArray() : null;
+        var predicate = "status = $queued_status AND ($scope_filter IS NULL OR scope_key = $scope_filter)";
+        if (handlerIds is not null)
+        {
+            var placeholders = new List<string>(handlerIds.Length);
+            for (var index = 0; index < handlerIds.Length; index++)
+                placeholders.Add($"$h{index}");
+            predicate += $" AND json_extract(record_json, '$.request.handlerId') IN ({string.Join(", ", placeholders)})";
+        }
+
+        var candidates = new List<StoredRun>(MaxClaimCandidatesPerCall);
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = $"""
+                SELECT record_json, fencing_token
+                FROM agent_runs
+                WHERE {predicate}
+                ORDER BY created_ticks, run_id
+                LIMIT $candidate_limit;
+                """;
+            command.Parameters.AddWithValue("$queued_status", (int)AgentRunStatus.Queued);
+            command.Parameters.AddWithValue("$scope_filter", (object?)filter?.ScopeKey ?? DBNull.Value);
+            command.Parameters.AddWithValue("$candidate_limit", MaxClaimCandidatesPerCall);
+            if (handlerIds is not null)
+            {
+                for (var index = 0; index < handlerIds.Length; index++)
+                    command.Parameters.AddWithValue($"$h{index}", handlerIds[index]);
+            }
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                candidates.Add(ParseStoredRun(reader));
+        }
+
+        if (candidates.Count == 0)
+            return null;
+
+        var leasedByScope = await CountLeasedByScopeAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+
+        foreach (var candidate in candidates)
+        {
+            var scope = candidate.Record.Request.ScopeKey;
+            int? limit = scope is not null && scopeLimits is not null && scopeLimits.TryGetValue(scope, out var resolved)
+                ? resolved
+                : _options.MaxLeasedRunsPerScope;
+            var leased = leasedByScope.GetValueOrDefault(scope ?? string.Empty);
+            if (limit is { } maxLeased && leased >= maxLeased)
+                continue;
+
+            return candidate;
+        }
+
+        return null;
+    }
+
+    /// <summary>Leased runs per scope group, as one aggregate query rather than a row per leased run.</summary>
+    private static async ValueTask<Dictionary<string, int>> CountLeasedByScopeAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
         CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-
-        var handlerPredicate = string.Empty;
-        if (filter?.HandlerIds is { Count: > 0 } handlerIds)
-        {
-            var placeholders = new List<string>(handlerIds.Count);
-            var index = 0;
-            foreach (var handlerId in handlerIds)
-            {
-                var paramName = $"$h{index++}";
-                placeholders.Add(paramName);
-                command.Parameters.AddWithValue(paramName, handlerId);
-            }
-
-            handlerPredicate = $" AND json_extract(queued.record_json, '$.request.handlerId') IN ({string.Join(", ", placeholders)})";
-        }
-
-        command.CommandText = $"""
-            SELECT queued.record_json, queued.fencing_token
-            FROM agent_runs AS queued
-            WHERE queued.status = $queued_status
-              AND ($scope_filter IS NULL OR queued.scope_key = $scope_filter)
-              {handlerPredicate}
-              AND ($scope_limit IS NULL OR (
-                  SELECT COUNT(*) FROM agent_runs AS active
-                  WHERE active.status = $leased_status
-                    AND ifnull(active.scope_key, '') = ifnull(queued.scope_key, '')
-              ) < $scope_limit)
-            ORDER BY queued.created_ticks, queued.run_id
-            LIMIT 1
+        command.CommandText = """
+            SELECT ifnull(scope_key, ''), COUNT(*)
+            FROM agent_runs
+            WHERE status = $leased_status
+            GROUP BY 1;
             """;
-        command.Parameters.AddWithValue("$queued_status", (int)AgentRunStatus.Queued);
         command.Parameters.AddWithValue("$leased_status", (int)AgentRunStatus.Leased);
-        command.Parameters.AddWithValue("$scope_limit", (object?)maxLeasedRunsPerScope ?? DBNull.Value);
-        command.Parameters.AddWithValue("$scope_filter", (object?)filter?.ScopeKey ?? DBNull.Value);
-        return await ReadSingleAsync(command, cancellationToken).ConfigureAwait(false);
+
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            counts[reader.GetString(0)] = reader.GetInt32(1);
+        return counts;
     }
+
 
     private static async ValueTask<int> CountOutstandingInScopeAsync(
         SqliteConnection connection,
@@ -940,9 +1141,10 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
             CultureInfo.InvariantCulture);
     }
 
-    private static void EnsureColumnExists(SqliteConnection connection, string columnName)
+    private static void EnsureColumnExists(SqliteConnection connection, SqliteTransaction transaction, string columnName)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA table_info(agent_runs)";
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -1075,13 +1277,6 @@ public sealed class SqliteAgentRunBackend : IAgentRunBackend, IAgentRunBatchCata
     private static long ToTicks(DateTimeOffset value) => value.UtcDateTime.Ticks;
 
     private static long? ToTicks(DateTimeOffset? value) => value is { } dateTime ? ToTicks(dateTime) : null;
-
-    private static bool SameIdempotentRequest(AgentRunRequest existing, AgentRunRequest requested)
-        => string.Equals(existing.HandlerId, requested.HandlerId, StringComparison.Ordinal) &&
-            string.Equals(existing.InputJson, requested.InputJson, StringComparison.Ordinal) &&
-            string.Equals(existing.ScopeKey, requested.ScopeKey, StringComparison.Ordinal) &&
-            string.Equals(existing.BatchId, requested.BatchId, StringComparison.Ordinal) &&
-            string.Equals(existing.CaseId, requested.CaseId, StringComparison.Ordinal);
 
     private static void ValidateRequest(AgentRunRequest request)
     {

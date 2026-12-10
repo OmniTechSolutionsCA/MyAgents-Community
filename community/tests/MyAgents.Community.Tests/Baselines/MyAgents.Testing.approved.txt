@@ -81,14 +81,16 @@ TYPE class MyAgents.Testing.InMemoryAgent
 TYPE class MyAgents.Testing.InMemoryAgentRunBackend
   CTOR InMemoryAgentRunBackend(System.TimeProvider timeProvider)
   CTOR InMemoryAgentRunBackend(System.TimeProvider timeProvider, MyAgents.Core.Execution.AgentRunBackendOptions options)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, MyAgents.Core.Execution.AgentRunClaimFilter filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLease> ClaimAsync(string workerId, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunLeaseRenewal> RenewLeaseAsync(MyAgents.Core.Execution.AgentRunLease lease, System.TimeSpan leaseDuration, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunRecord> GetAsync(string runId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunReplayBatchResult> ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> ReplayAsync(string runId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunSubmission> SubmitAsync(MyAgents.Core.Execution.AgentRunRequest request, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> GetBatchRunsAsync(string batchId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> GetBatchRunsAsync(string batchId, string scopeKey, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunRecord>> ListRunsAsync(MyAgents.Core.Execution.AgentRunQuery query, System.Threading.CancellationToken cancellationToken)
-  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentRunSubmission>> ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery filter, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentScopeQueueDepth>> GetQueueDepthsAsync(string scopeKey, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> CancelAsync(string runId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> CompleteAsync(MyAgents.Core.Execution.AgentRunLease lease, string outputJson, System.Threading.CancellationToken cancellationToken)
@@ -98,6 +100,7 @@ TYPE class MyAgents.Testing.InMemoryAgentRunBackend
   METHOD System.Threading.Tasks.ValueTask<bool> SaveCheckpointAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> WaitForInputAsync(MyAgents.Core.Execution.AgentRunLease lease, string checkpointJson, string pendingInputDescription, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<int> CancelBatchAsync(string batchId, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<int> CancelBatchAsync(string batchId, string scopeKey, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Testing.InMemoryAgentRuntime
   CTOR InMemoryAgentRuntime()
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.InMemoryAgent> CreatedAgents { get; }

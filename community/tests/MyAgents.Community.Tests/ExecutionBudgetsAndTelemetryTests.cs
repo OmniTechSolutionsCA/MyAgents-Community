@@ -162,6 +162,77 @@ public sealed class ExecutionBudgetsAndTelemetryTests
         });
     }
 
+    /// <summary>W1: the streaming path enforces the tool-call budget (RFC 0004), as the non-streaming path does.</summary>
+    [Test]
+    public async Task Streaming_turn_enforces_the_tool_call_budget()
+    {
+        var toolInvocations = 0;
+        var chatClient = new StreamingChatClient(_ =>
+            new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("c1", "work", new Dictionary<string, object?>()),
+                new FunctionCallContent("c2", "work", new Dictionary<string, object?>())
+            ])));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddMyAgentsChatRuntime(opts =>
+        {
+            opts.DefaultExecutionBudget = new ExecutionBudget(MaxToolCalls: 1);
+        });
+
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IAgentSessionFactory>();
+        var tools = new ToolsFeature().AddFunction(() => { toolInvocations++; return "ok"; }, name: "work", description: "Work");
+        await using var session = factory.CreateSession("budget-stream-tools", new AgentDefinition("stream-budget-agent", [tools]));
+
+        var exception = Assert.ThrowsAsync<ExecutionBudgetExceededException>(async () =>
+        {
+            await foreach (var _ in session.InvokeStreamingAsync([AgentMessage.FromText("user", "Hello")]))
+            {
+            }
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Kind, Is.EqualTo(ExecutionBudgetKind.ToolCalls));
+            Assert.That(exception.Observed, Is.EqualTo(2));
+            Assert.That(toolInvocations, Is.EqualTo(0), "The excess batch must not execute.");
+        });
+    }
+
+    /// <summary>W1: streamed usage is charged to the token budget.</summary>
+    [Test]
+    public async Task Streaming_turn_enforces_the_token_budget()
+    {
+        var chatClient = new StreamingChatClient(_ =>
+            new ChatResponse(new ChatMessage(ChatRole.Assistant, "Done"))
+            {
+                Usage = new UsageDetails { InputTokenCount = 60, OutputTokenCount = 50 }
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddMyAgentsChatRuntime(opts =>
+        {
+            opts.DefaultExecutionBudget = new ExecutionBudget(MaxTotalTokens: 100);
+        });
+
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IAgentSessionFactory>();
+        var tools = new ToolsFeature().AddFunction(() => "ok", name: "noop", description: "Noop");
+        await using var session = factory.CreateSession("budget-stream-tokens", new AgentDefinition("stream-token-agent", [tools]));
+
+        var exception = Assert.ThrowsAsync<ExecutionBudgetExceededException>(async () =>
+        {
+            await foreach (var _ in session.InvokeStreamingAsync([AgentMessage.FromText("user", "Hello")]))
+            {
+            }
+        });
+
+        Assert.That(exception!.Kind, Is.EqualTo(ExecutionBudgetKind.Tokens));
+    }
+
     private sealed class MetricCapture : IDisposable
     {
         private readonly MeterListener _listener = new();
@@ -194,6 +265,27 @@ public sealed class ExecutionBudgetsAndTelemetryTests
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+        public void Dispose() { }
+    }
+
+    private sealed class StreamingChatClient(Func<IEnumerable<ChatMessage>, ChatResponse> handler) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(handler(messages));
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var response = await GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+            foreach (var content in response.Messages[0].Contents)
+                yield return new ChatResponseUpdate(ChatRole.Assistant, [content]);
+            if (response.Usage is not null)
+                yield return new ChatResponseUpdate(ChatRole.Assistant, [new UsageContent(response.Usage)]);
+        }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
         public void Dispose() { }

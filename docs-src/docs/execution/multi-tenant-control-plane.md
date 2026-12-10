@@ -50,6 +50,33 @@ var replayed = await controlPlane.ReplayAsync(runId);
 var batch = await controlPlane.ReplayBatchAsync(new AgentRunQuery(ScopeKey: "acme", Status: AgentRunStatus.Failed, Limit: 25));
 ```
 
+### Replay Semantics
+
+Replay is **idempotent**. A replay resubmits the source run's request with the idempotency key `replay:{sourceRunId}` (see `AgentRunReplay.CreateRequest`), so replaying the same run twice returns the existing replay with `WasDeduplicated = true` instead of creating a duplicate. This holds even when the scope is at its outstanding-run limit, because backends check idempotency before admission. To retry a replay that itself failed, replay the replay run.
+
+**Idempotency keys are per tenant.** Every backend deduplicates an `IdempotencyKey` within its `ScopeKey` only, so two tenants can use the same key without colliding. A null scope is its own scope. PostgreSQL databases created before 1.7.0 had a global key index; `EnsureSchemaAsync` replaces it automatically. Upgrade every node that submits runs at the same time, because after the migration a 1.6.0 node's submissions that carry an idempotency key fail.
+
+`ReplayBatchAsync` returns an `AgentRunReplayBatchResult`:
+
+- `Replayed` — each `AgentRunReplayedRun(SourceRunId, Submission)`, newest source first.
+- `NextPage` — `null` when the filter is exhausted; otherwise pass it back to continue.
+- `AdmissionRejection` — set when the scope's admission limit stopped the batch. Runs already replayed are kept in `Replayed`, and `NextPage` includes the rejected run, so you can resume once capacity frees up.
+
+Non-replayable runs are skipped **before** `Limit` applies, so `Limit: 25` with no `Status` filter replays up to 25 replayable runs rather than examining only the 25 newest runs. A non-replayable `Status` filter (for example `Succeeded`) returns an empty result without querying. One call examines at most 5 × `AgentRunQuery.MaxLimit` rows and then returns a resumable `NextPage`. Replays are submitted straight from the listed records, without a read per run.
+
+```csharp
+AgentRunQuery? next = new(ScopeKey: "acme", Status: AgentRunStatus.Failed, Limit: 100);
+while (next is not null)
+{
+    var result = await controlPlane.ReplayBatchAsync(next);
+    if (result.AdmissionRejection is not null)
+        break; // retry later from result.NextPage
+    next = result.NextPage;
+}
+```
+
+Custom `IAgentRunControlPlane` implementations should delegate to `AgentRunReplay.ReplayBatchAsync(listing, submitter, filter)` to get these semantics.
+
 ### Cursor Pagination
 
 Runs are listed by `CreatedAt` descending, then `RunId` descending. To fetch the next page, pass **both** the `CreatedAt` and the `RunId` of the last record of the previous page. The run ID breaks ties, so runs created at the same instant (for example a batch submitted in one tick) are never skipped:
@@ -74,11 +101,15 @@ while (true)
 }
 ```
 
-`CreatedBefore` on its own keeps its exclusive-timestamp meaning. `CreatedBeforeRunId` without `CreatedBefore` is rejected by `AgentRunQuery.Validate()`.
+`CreatedBefore` on its own keeps its exclusive-timestamp meaning. `AgentRunQuery.Validate()` rejects `CreatedBeforeRunId` without `CreatedBefore`, and a `Limit` outside 1 to `AgentRunQuery.MaxLimit` (1000).
+
+Pass the cursor values back exactly as returned. The PostgreSQL backend stores `CreatedAt` at microsecond precision (the `timestamptz` resolution), so record timestamps match the order the database pages by.
+
+**Performance.** The SQLite and PostgreSQL backends index `(scope_key, created, run_id)` and `(created, run_id)`, and build the `WHERE` clause from only the filters you supply. A page is read by walking the index backward from the cursor, with no full scan or sort, so its cost depends on the page size rather than on the table size.
 
 ## HTTP Control-Plane Endpoints
 
-`MapMyAgentsControlPlane` (in `MyAgents.Aspire`) exposes the control plane as Minimal API endpoints. They are **tenant-isolated by default**:
+`MapMyAgentsControlPlane` (in the `MyAgents.AspNetCore` package, namespace `MyAgents.AspNetCore`) exposes the control plane as Minimal API endpoints. They are **tenant-isolated by default**:
 
 ```csharp
 app.MapMyAgentsControlPlane("/myagents", controlPlane =>
@@ -93,7 +124,8 @@ app.MapMyAgentsControlPlane("/myagents", controlPlane =>
   - Submitting with, listing, querying depths for, or batch-replaying another tenant's `scopeKey` returns `403 Forbidden`.
   - A submitted run with no `scopeKey` is stamped with the caller's tenant.
 - A request that resolves no tenant returns `403 Forbidden`. Set `AllowUnscopedAccess = true` only for trusted single-tenant or administrative hosts.
-- Admission rejections return `429 Too Many Requests`, and invalid query arguments (for example `limit=0`) return `400 Bad Request`.
+- Admission rejections return `429 Too Many Requests`, and invalid query arguments (for example `limit=0` or `limit` above 1000) return `400 Bad Request`.
+- `POST /runs/replay-batch` returns `202 Accepted` with an `AgentRunReplayBatchResult`, or `429` with the same body (including the partial `replayed` list and `nextPage`) when admission stopped the batch.
 
 | Method | Route | Operation |
 |---|---|---|

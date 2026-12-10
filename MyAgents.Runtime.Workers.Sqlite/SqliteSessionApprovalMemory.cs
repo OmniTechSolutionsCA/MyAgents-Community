@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using MyAgents.Core;
+using MyAgents.Sqlite.Internal;
 
 namespace MyAgents.Runtime.Workers.Sqlite;
 
@@ -45,12 +46,42 @@ public sealed class SqliteSessionApprovalMemory : ISessionApprovalMemory, IDispo
         return connection;
     }
 
+    /// <summary>The component name this store owns in the <c>myagents_schema</c> table.</summary>
+    internal const string SchemaComponent = "approvals";
+
     private static void EnsureSchema(SqliteConnection connection)
     {
+        using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous = NORMAL;
+                """;
+            pragma.ExecuteNonQuery();
+        }
+
+        using (var transaction = connection.BeginTransaction(deferred: false))
+        {
+            SqliteSchemaVersion.Ensure(
+                connection,
+                transaction,
+                SchemaComponent,
+                currentVersion: 1,
+                minimumCompatibleVersion: 1,
+                "session_approval_grants",
+                ApplySchemaStep);
+            transaction.Commit();
+        }
+    }
+
+    private static void ApplySchemaStep(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        if (version != 1)
+            throw new ArgumentOutOfRangeException(nameof(version), version, "Unknown approvals schema version.");
+
         using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = """
-            PRAGMA journal_mode = WAL;
-            PRAGMA synchronous = NORMAL;
             CREATE TABLE IF NOT EXISTS session_approval_grants (
                 session_id TEXT NOT NULL,
                 scope INTEGER NOT NULL,

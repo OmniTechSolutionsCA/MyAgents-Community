@@ -1,0 +1,6 @@
+TYPE class MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions
+  CTOR MyAgentsControlPlaneEndpointOptions()
+  PROP bool AllowUnscopedAccess { get; set; }
+  PROP System.Func<Microsoft.AspNetCore.Http.HttpContext, string> TenantResolver { get; set; }
+TYPE class MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions
+  METHOD Microsoft.AspNetCore.Routing.RouteGroupBuilder MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix, System.Action<MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions> configure)

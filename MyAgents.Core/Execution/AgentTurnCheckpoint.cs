@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MyAgents.Core.Execution;
 
 /// <summary>
@@ -13,9 +15,52 @@ namespace MyAgents.Core.Execution;
 /// <param name="PendingToolCallId">
 /// Tool call identifier associated with <paramref name="PendingApproval"/>, when suspended.
 /// </param>
+/// <param name="PromptTokens">Prompt (input) tokens consumed before this boundary, when reported by the model.</param>
+/// <param name="CompletionTokens">Completion (output) tokens consumed before this boundary, when reported.</param>
+/// <param name="ToolCallCount">Tool calls executed before this boundary.</param>
+/// <remarks>
+/// The token and tool-call counters carry the turn's budget consumption across a suspension, so a turn resumed after
+/// approval continues from its earlier spend instead of starting again (RFC 0011 W2/D5). Older checkpoints without them
+/// deserialize to zero.
+/// </remarks>
+[method: JsonConstructor]
 public sealed record AgentTurnCheckpoint(
     int Version,
     int CompletedRounds,
     IReadOnlyList<AgentTurnCheckpointMessage> Transcript,
     PendingToolApproval? PendingApproval = null,
-    string? PendingToolCallId = null);
+    string? PendingToolCallId = null,
+    long? PromptTokens = null,
+    long? CompletionTokens = null,
+    int ToolCallCount = 0)
+{
+    /// <summary>
+    /// Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget
+    /// counters start at zero, which is what a checkpoint written before they existed means.
+    /// </summary>
+    public AgentTurnCheckpoint(
+        int version,
+        int completedRounds,
+        IReadOnlyList<AgentTurnCheckpointMessage> transcript,
+        PendingToolApproval? pendingApproval,
+        string? pendingToolCallId)
+        : this(version, completedRounds, transcript, pendingApproval, pendingToolCallId,
+            PromptTokens: null, CompletionTokens: null, ToolCallCount: 0)
+    {
+    }
+
+    /// <summary>Deconstructs the pre-2.0 shape for callers that wrote positional deconstruction against 1.6.0.</summary>
+    public void Deconstruct(
+        out int version,
+        out int completedRounds,
+        out IReadOnlyList<AgentTurnCheckpointMessage> transcript,
+        out PendingToolApproval? pendingApproval,
+        out string? pendingToolCallId)
+    {
+        version = Version;
+        completedRounds = CompletedRounds;
+        transcript = Transcript;
+        pendingApproval = PendingApproval;
+        pendingToolCallId = PendingToolCallId;
+    }
+}

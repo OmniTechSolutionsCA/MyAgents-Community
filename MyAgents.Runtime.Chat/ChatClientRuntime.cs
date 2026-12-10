@@ -110,12 +110,14 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
-            var toolCallCount = 0;
+
+            // W2: a resumed turn continues from the budget it had already spent.
+            var toolCallCount = resumeState?.Checkpoint.ToolCallCount ?? 0;
             var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var loopPolicy = options.DefaultToolLoopPolicy;
             var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
-            long? promptTokens = null;
-            long? completionTokens = null;
+            long? promptTokens = resumeState?.Checkpoint.PromptTokens;
+            long? completionTokens = resumeState?.Checkpoint.CompletionTokens;
             var turnSucceeded = false;
 
             try
@@ -128,6 +130,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         history,
                         failureCounts,
                         checkpointSink,
+                        budget,
+                        toolCallCount,
+                        promptTokens,
+                        completionTokens,
                         effectiveCt).ConfigureAwait(false);
                     toolCallCount += resumedCalls;
                     startRound++;
@@ -203,6 +209,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         var suspendCheckpoint = CreateCheckpoint(
                             history,
                             round,
+                            promptTokens,
+                            completionTokens,
+                            toolCallCount,
                             exception.Approval,
                             exception.Approval.Request.CallId);
                         await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
@@ -213,7 +222,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
                     if (checkpointSink is not null)
                     {
-                        var roundCheckpoint = CreateCheckpoint(history, round + 1);
+                        var roundCheckpoint = CreateCheckpoint(
+                            history, round + 1, promptTokens, completionTokens, toolCallCount);
                         await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                     }
                 }
@@ -235,18 +245,31 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
 
+            // W1: the streaming path enforces the same execution budget as the non-streaming path (RFC 0004).
+            var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
+            budget?.Validate();
+
+            using var budgetCts = budget?.MaxDuration is not null
+                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                : null;
+            if (budgetCts is not null && budget?.MaxDuration is { } timeout)
+                budgetCts.CancelAfter(timeout);
+            var effectiveCt = budgetCts?.Token ?? cancellationToken;
+
             var history = resumeState is null
                 ? BuildMessages(context.Messages)
                 : BuildHistoryFromCheckpoint(resumeState.Checkpoint);
             var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
             var requestOptions = BuildChatOptions(context);
             var started = Stopwatch.GetTimestamp();
-            var toolCallCount = 0;
+
+            // W2: a resumed turn continues from the budget it had already spent.
+            var toolCallCount = resumeState?.Checkpoint.ToolCallCount ?? 0;
             var failureCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var loopPolicy = options.DefaultToolLoopPolicy;
             var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
-            long? promptTokens = null;
-            long? completionTokens = null;
+            long? promptTokens = resumeState?.Checkpoint.PromptTokens;
+            long? completionTokens = resumeState?.Checkpoint.CompletionTokens;
 
             if (resumeState?.Checkpoint.PendingApproval is not null)
             {
@@ -256,17 +279,29 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     history,
                     failureCounts,
                     checkpointSink,
-                    cancellationToken).ConfigureAwait(false);
+                    budget,
+                    toolCallCount,
+                    promptTokens,
+                    completionTokens,
+                    effectiveCt).ConfigureAwait(false);
                 toolCallCount += resumedCalls;
                 startRound++;
             }
 
             for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
             {
+                CheckDurationBudget(budget, started);
+
                 var updates = new List<ChatResponseUpdate>();
                 var currentRole = ChatRole.Assistant;
 
-                await foreach (var update in chatClient.GetStreamingResponseAsync(history, requestOptions, cancellationToken).ConfigureAwait(false))
+                var stream = GuardStreamingResponseAsync(
+                    chatClient.GetStreamingResponseAsync(history, requestOptions, effectiveCt),
+                    budgetCts,
+                    budget,
+                    started,
+                    cancellationToken);
+                await foreach (var update in stream.ConfigureAwait(false))
                 {
                     updates.Add(update);
                     if (update.Role.HasValue)
@@ -291,6 +326,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 var response = updates.ToChatResponse();
                 promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
                 completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
+                CheckTokenBudget(budget, promptTokens, completionTokens);
 
                 var message = response.Messages.LastOrDefault();
                 if (message is not null)
@@ -312,17 +348,30 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
                     continue;
 
+                CheckToolCallBudget(budget, toolCallCount, functionCalls.Length);
+
                 int executed;
                 try
                 {
-                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, cancellationToken)
+                    executed = await ExecuteToolCallsAsync(context, functionCalls, history, failureCounts, effectiveCt)
                         .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
+                {
+                    ThrowBudgetExceeded(
+                        ExecutionBudgetKind.Duration,
+                        budget!.MaxDuration!.Value.TotalMilliseconds,
+                        Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                    throw;
                 }
                 catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
                 {
                     var suspendCheckpoint = CreateCheckpoint(
                         history,
                         round,
+                        promptTokens,
+                        completionTokens,
+                        toolCallCount,
                         exception.Approval,
                         exception.Approval.Request.CallId);
                     await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
@@ -333,12 +382,48 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
                 if (checkpointSink is not null)
                 {
-                    var roundCheckpoint = CreateCheckpoint(history, round + 1);
+                    var roundCheckpoint = CreateCheckpoint(
+                        history, round + 1, promptTokens, completionTokens, toolCallCount);
                     await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                 }
             }
 
             throw new InvalidOperationException("The chat client runtime did not complete the turn.");
+        }
+
+        /// <summary>
+        /// Relays model streaming updates while converting a duration-budget cancellation into
+        /// <see cref="ExecutionBudgetExceededException"/>. Yielding from a helper keeps the iterator's try/catch legal.
+        /// </summary>
+        private static async IAsyncEnumerable<ChatResponseUpdate> GuardStreamingResponseAsync(
+            IAsyncEnumerable<ChatResponseUpdate> source,
+            CancellationTokenSource? budgetCancellation,
+            ExecutionBudget? budget,
+            long startedAt,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken callerCancellation)
+        {
+            await using var enumerator = source.GetAsyncEnumerator(callerCancellation);
+            while (true)
+            {
+                bool hasNext;
+                try
+                {
+                    hasNext = await enumerator.MoveNextAsync().ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (budgetCancellation is { IsCancellationRequested: true } && !callerCancellation.IsCancellationRequested)
+                {
+                    ThrowBudgetExceeded(
+                        ExecutionBudgetKind.Duration,
+                        budget!.MaxDuration!.Value.TotalMilliseconds,
+                        Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+                    throw;
+                }
+
+                if (!hasNext)
+                    yield break;
+
+                yield return enumerator.Current;
+            }
         }
 
         public void Dispose()
@@ -794,6 +879,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
             List<ChatMessage> history,
             ConcurrentDictionary<string, int> failureCounts,
             ITurnCheckpointSink? checkpointSink,
+            ExecutionBudget? budget,
+            int toolCallCount,
+            long? promptTokens,
+            long? completionTokens,
             CancellationToken cancellationToken)
         {
             var pending = resumeState.Checkpoint.PendingApproval
@@ -810,6 +899,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
             {
                 if (!_toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
                     throw new InvalidOperationException($"Approved tool '{pending.Request.ToolName}' is no longer registered.");
+
+                // W2: the approved call is a tool call and must pass the same budget check as any other.
+                CheckToolCallBudget(budget, toolCallCount, 1);
 
                 var effectiveArgs = decision.ModifiedArgumentsJson ?? pending.Request.ArgumentsJson;
                 var traceSink = context.Services.GetService<IRunTraceSink>();
@@ -837,6 +929,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var remainingCalls = ExtractUnansweredFunctionCalls(history);
             if (remainingCalls.Length > 0)
             {
+                CheckToolCallBudget(budget, toolCallCount + executedCount, remainingCalls.Length);
                 try
                 {
                     executedCount += await ExecuteToolCallsAsync(
@@ -851,6 +944,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     var chainedSuspend = CreateCheckpoint(
                         history,
                         resumeState.Checkpoint.CompletedRounds,
+                        promptTokens,
+                        completionTokens,
+                        toolCallCount + executedCount,
                         exception.Approval,
                         exception.Approval.Request.CallId);
                     await checkpointSink.SaveAsync(chainedSuspend, cancellationToken).ConfigureAwait(false);
@@ -860,7 +956,12 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             if (checkpointSink is not null)
             {
-                var postResumeCheckpoint = CreateCheckpoint(history, resumeState.Checkpoint.CompletedRounds + 1);
+                var postResumeCheckpoint = CreateCheckpoint(
+                    history,
+                    resumeState.Checkpoint.CompletedRounds + 1,
+                    promptTokens,
+                    completionTokens,
+                    toolCallCount + executedCount);
                 await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
             }
 
@@ -957,6 +1058,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
         private static AgentTurnCheckpoint CreateCheckpoint(
             List<ChatMessage> history,
             int completedRounds,
+            long? promptTokens = null,
+            long? completionTokens = null,
+            int toolCallCount = 0,
             PendingToolApproval? pendingApproval = null,
             string? pendingToolCallId = null)
         {
@@ -1011,7 +1115,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 CompletedRounds: completedRounds,
                 Transcript: transcript,
                 PendingApproval: pendingApproval,
-                PendingToolCallId: pendingToolCallId);
+                PendingToolCallId: pendingToolCallId,
+                PromptTokens: promptTokens,
+                CompletionTokens: completionTokens,
+                ToolCallCount: toolCallCount);
         }
 
         private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)
