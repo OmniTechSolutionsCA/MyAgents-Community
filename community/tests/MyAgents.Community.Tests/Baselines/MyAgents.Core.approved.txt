@@ -597,6 +597,7 @@ TYPE class MyAgents.Core.Execution.AgentTenantQuota
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId, System.Nullable<long> PromptTokens, System.Nullable<long> CompletionTokens, int ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal)
   CTOR AgentTurnCheckpoint(int version, int completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> transcript, MyAgents.Core.PendingToolApproval pendingApproval, string pendingToolCallId)
+  CTOR AgentTurnCheckpoint(int version, int completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> transcript, MyAgents.Core.PendingToolApproval pendingApproval, string pendingToolCallId, System.Nullable<long> promptTokens, System.Nullable<long> completionTokens, int toolCallCount)
   PROP int CompletedRounds { get; set; }
   PROP System.Nullable<long> CompletionTokens { get; set; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal { get; set; }
@@ -613,6 +614,7 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   METHOD string ToString()
   METHOD void Deconstruct(int& Version, int& CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& Transcript, MyAgents.Core.PendingToolApproval& PendingApproval, string& PendingToolCallId, System.Nullable<long>& PromptTokens, System.Nullable<long>& CompletionTokens, int& ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry>& Journal)
   METHOD void Deconstruct(int& version, int& completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& transcript, MyAgents.Core.PendingToolApproval& pendingApproval, string& pendingToolCallId)
+  METHOD void Deconstruct(int& version, int& completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& transcript, MyAgents.Core.PendingToolApproval& pendingApproval, string& pendingToolCallId, System.Nullable<long>& promptTokens, System.Nullable<long>& completionTokens, int& toolCallCount)
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpointMessage
   CTOR AgentTurnCheckpointMessage(string Role, string Text, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall> ToolCalls, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult> ToolResults)
   PROP string Role { get; set; }

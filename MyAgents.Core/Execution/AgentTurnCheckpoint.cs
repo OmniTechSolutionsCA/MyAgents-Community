@@ -54,6 +54,45 @@ public sealed record AgentTurnCheckpoint(
     {
     }
 
+    /// <summary>
+    /// Creates a checkpoint with the 2.0.0 shape, so assemblies compiled against 2.0.0 keep working now that the journal
+    /// was added. Package validation fails the build without it (CP0002), which is the point of the baseline.
+    /// </summary>
+    public AgentTurnCheckpoint(
+        int version,
+        int completedRounds,
+        IReadOnlyList<AgentTurnCheckpointMessage> transcript,
+        PendingToolApproval? pendingApproval,
+        string? pendingToolCallId,
+        long? promptTokens,
+        long? completionTokens,
+        int toolCallCount)
+        : this(version, completedRounds, transcript, pendingApproval, pendingToolCallId,
+            promptTokens, completionTokens, toolCallCount, Journal: null)
+    {
+    }
+
+    /// <summary>Deconstructs the 2.0.0 shape for callers that wrote positional deconstruction against 2.0.0.</summary>
+    public void Deconstruct(
+        out int version,
+        out int completedRounds,
+        out IReadOnlyList<AgentTurnCheckpointMessage> transcript,
+        out PendingToolApproval? pendingApproval,
+        out string? pendingToolCallId,
+        out long? promptTokens,
+        out long? completionTokens,
+        out int toolCallCount)
+    {
+        version = Version;
+        completedRounds = CompletedRounds;
+        transcript = Transcript;
+        pendingApproval = PendingApproval;
+        pendingToolCallId = PendingToolCallId;
+        promptTokens = PromptTokens;
+        completionTokens = CompletionTokens;
+        toolCallCount = ToolCallCount;
+    }
+
     /// <summary>Deconstructs the pre-2.0 shape for callers that wrote positional deconstruction against 1.6.0.</summary>
     public void Deconstruct(
         out int version,
