@@ -31,9 +31,21 @@ public sealed class TemplateOptionsTests
     [OneTimeSetUp]
     public async Task InstallTemplateAndGenerateVariants()
     {
-        _tempRoot = Path.Combine(Path.GetTempPath(), $"myagents-tpl-opts-{Guid.NewGuid():N}");
+        // Work inside the repository, not the system temp directory. The generated project references the repository's
+        // projects by absolute path, and MSBuild relativises references against the project directory: on macOS the
+        // temp directory (/var/folders/...) is a symlink target of the repository path (/Users/...), so the computed
+        // relative path does not resolve and the build fails with MSB3202. Staying under the repository also avoids
+        // cross-volume references on Windows.
+        _tempRoot = Path.Combine(
+            TemplateTestSupport.FindRepoRoot(), "artifacts", "template-tests", Guid.NewGuid().ToString("N"));
         _hiveDir = Path.Combine(_tempRoot, "hive");
         Directory.CreateDirectory(_tempRoot);
+
+        // Stop MSBuild from inheriting the repository's Directory.Build.props and Directory.Packages.props: a generated
+        // project is a standalone consumer, not a member of this repository's build. Without these stubs, central
+        // package management rejects the template's pinned versions (NU1008).
+        File.WriteAllText(Path.Combine(_tempRoot, "Directory.Build.props"), "<Project />");
+        File.WriteAllText(Path.Combine(_tempRoot, "Directory.Packages.props"), "<Project />");
 
         var install = await TemplateTestSupport.RunDotnetAsync(
             $"new install \"{TemplateTestSupport.TemplateDirectory}\" --debug:custom-hive \"{_hiveDir}\"",
