@@ -43,21 +43,31 @@ Scenario size and thresholds are environment-overridable for local work (`MYAGEN
 
 ## Published numbers
 
-Measured 2026-12-10 on a Windows 11 development machine (AMD64, 4 cores visible to Docker, 7.8 GiB) with
-`postgres:16-alpine` in Docker Desktop (WSL2) and `MaxConcurrentRuns=8`. The release numbers are re-measured on
-`ubuntu-latest` by `.github/workflows/load.yml` and must be reproduced three times in a row before a release tag.
+Two machines, same commit, so the difference between them is visible instead of averaged away.
 
-| Scenario | Throughput | submit p95 | claim p95 | complete p95 |
+**`ubuntu-latest` (GitHub Actions, 4 logical CPUs, PostgreSQL 16 in Docker, `MaxConcurrentRuns=8`)** — the release gate,
+run 48654597665 on `main`:
+
+| Scenario | Throughput | submit p95 | claim p50 / p95 | complete p95 | notes |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| 10 000 runs, 50 scopes, per-scope leased limit 4 | **83 runs/s** | 0.8 ms | 51 / 274 ms | 9.7 ms | every run completed once, limits never exceeded |
+| Control plane, 2 000 runs while draining | 4 032 pages | 1.0 ms page submit | — | — | page p95 **6.5 ms**, every run seen exactly once |
+| Idle queue, 8 workers | — | — | — | — | poll p95 within budget; no backlog scan |
+| Worker crash mid-run | — | — | — | — | recovered once; stale lease cannot complete |
+| Soak, 20 runs/s for 5 minutes | 6 000 runs | 2.7 ms | 2.7 / 5.1 ms | 3.4 ms | heap 2.2 → 3.4 MiB, zero leases left, exact row accounting |
+
+**Development machine (Windows 11, 4 cores visible to Docker, 7.8 GiB)** for comparison:
+
+| Scenario | Throughput | submit p95 | claim p50 / p95 | complete p95 |
 | :--- | ---: | ---: | ---: | ---: |
-| 10 000 runs, 50 scopes, per-scope leased limit 4 | 95 runs/s | 2.4 ms | 43 ms | 8.7 ms |
-| Control plane walk, 2 000 runs while draining | 3 885 pages walked | — | — | page p95 4.9 ms |
+| 10 000 runs, 50 scopes | 95 runs/s | 2.4 ms | 20 / 43 ms | 8.7 ms |
+| Control plane walk | — | — | — | page p95 4.9 ms |
 | Idle queue, 8 workers | — | — | — | poll p95 6.5 ms |
-| Soak, 20 runs/s for 5 minutes | 20 runs/s | 5.8 ms | 7.2 ms | 4.4 ms |
 
 Read the columns as the cost of the framework's own lifecycle, not as agent throughput: each run is roughly eleven
-statements (claim, lock, update, complete, commit) and the ceiling is set by round trips per run and by one PostgreSQL
-server process on a four-core container, not by scans. The soak holds its arrival rate easily; the 10 000-run drain is
-the CPU-bound case, and it is the one that grew fastest in the past (see below).
+statements (claim, lock, update, complete, commit), so the ceiling is set by round trips per run and by how many cores
+the database has to itself, not by scans. The soak holds its arrival rate easily; the 10 000-run drain is the CPU-bound
+case and the one that grew fastest in the past.
 
 ## Why the shape is asserted, not just the milliseconds
 
