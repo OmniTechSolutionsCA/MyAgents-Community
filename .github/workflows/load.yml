@@ -43,7 +43,9 @@ jobs:
 
       - name: Load, control plane and crash recovery
         env:
-          MYAGENTS_LOAD_ARTIFACT_DIR: artifacts/load
+          # Absolute: `dotnet test` runs the test host in the project directory, so a relative path would put the
+          # numbers under community/tests/... and the upload below would find nothing.
+          MYAGENTS_LOAD_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/load
         run: >
           dotnet test community/tests/MyAgents.Community.LoadTests --no-build -c Release
           --filter "TestCategory=Load&FullyQualifiedName!~Soak"
@@ -51,7 +53,9 @@ jobs:
 
       - name: Soak
         env:
-          MYAGENTS_LOAD_ARTIFACT_DIR: artifacts/load
+          # Absolute: `dotnet test` runs the test host in the project directory, so a relative path would put the
+          # numbers under community/tests/... and the upload below would find nothing.
+          MYAGENTS_LOAD_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/load
           MYAGENTS_SOAK_MINUTES: ${{ inputs.soak_minutes || '5' }}
         run: >
           dotnet test community/tests/MyAgents.Community.LoadTests --no-build -c Release
