@@ -30,8 +30,12 @@ public sealed class PostgresAgentRunBackend :
     /// <summary>How many of the oldest claimable runs one fairness comparison considers.</summary>
     private const int ClaimCandidateWindow = 32;
 
-    /// <summary>How many times a claim re-selects after losing its chosen run to a concurrent claimer.</summary>
-    private const int ClaimLockAttempts = 3;
+    /// <summary>
+    /// How many times a claim re-selects after losing its chosen run to a concurrent claimer. It must cover the whole
+    /// fairness window: every candidate can be taken by another claimer, and giving up before the window is exhausted
+    /// turns a busy queue into a worker that reports "nothing to do" while runs are waiting.
+    /// </summary>
+    private const int ClaimLockAttempts = ClaimCandidateWindow;
 
     /// <summary>Rows one expiry pass may touch before continuing in a follow-up pass.</summary>
     private const int ExpiryBatchSize = 200;
