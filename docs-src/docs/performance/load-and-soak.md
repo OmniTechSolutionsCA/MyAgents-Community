@@ -78,6 +78,22 @@ enforcing:
 A latency ceiling alone would have let all four regressions through on a fast machine with a short queue; the
 depth-ratio check fails them on any machine.
 
+### What gates, and what is a sanity bound
+
+Absolute latency on a shared runner is dominated by CPU oversubscription, not by the code: on 2026-12-10 the same
+commit measured claim p95 **43 ms** on a four-core development machine and **277 ms** on the two-core `ubuntu-latest`
+runner, at the same throughput (95 vs 86 runs/s), with PostgreSQL in a container competing for both cores. The
+hardware-independent checks therefore carry the gate:
+
+| Check | Hardware independent | Gate |
+| :--- | :--- | :--- |
+| Every run completes, executes once, limits hold, no lease survives | yes | yes |
+| Claim cost at 200 vs 2 000 queued runs (ratio ≤ 3) | yes | yes |
+| Throughput floor (40 runs/s) | calibrated per release | yes |
+| p95 ≤ 25 × p50 for claims and completions | yes | yes |
+| Pages cover every run exactly once | yes | yes |
+| Absolute p95 ceilings (claim ≤ 1 s, complete ≤ 250 ms, page ≤ 500 ms, idle poll ≤ 100 ms) | no | sanity only |
+
 ### When a ceiling fails
 
 A ceiling failure is one of two things: a regression, or a runner that was busy with something else. Re-run on an

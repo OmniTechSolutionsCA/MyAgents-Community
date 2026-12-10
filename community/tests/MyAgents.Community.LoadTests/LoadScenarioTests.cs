@@ -107,9 +107,16 @@ public sealed class LoadScenarioTests
             Assert.That(metrics.Failures, Is.Zero, "no transport or lifecycle failures");
             Assert.That(leasedViolations, Is.Zero, "the per-scope leased limit was never exceeded");
             Assert.That(metrics.PeakLeasedInOneScope, Is.LessThanOrEqualTo(LoadBudgets.MaxLeasedRunsPerScope));
+            var throughput = total / watch.Elapsed.TotalSeconds;
+            Assert.That(throughput, Is.GreaterThanOrEqualTo(LoadBudgets.MinRunsPerSecond),
+                $"throughput {throughput:F1} runs/s is below the {LoadBudgets.MinRunsPerSecond:F0} runs/s floor");
             Assert.That(metrics.Submit.P95, Is.LessThan(LoadBudgets.SubmitP95.TotalMilliseconds), $"submit p95: {metrics.Submit}");
             Assert.That(metrics.Claim.P95, Is.LessThan(LoadBudgets.ClaimP95.TotalMilliseconds), $"claim p95: {metrics.Claim}");
             Assert.That(metrics.Complete.P95, Is.LessThan(LoadBudgets.CompleteP95.TotalMilliseconds), $"complete p95: {metrics.Complete}");
+            Assert.That(metrics.Claim.P95, Is.LessThan(LoadBudgets.TailRatio * metrics.Claim.P50),
+                $"claim tail is {metrics.Claim.P95 / Math.Max(metrics.Claim.P50, 0.001):F1}x its median: {metrics.Claim}");
+            Assert.That(metrics.Complete.P95, Is.LessThan(LoadBudgets.TailRatio * metrics.Complete.P50),
+                $"completion tail is {metrics.Complete.P95 / Math.Max(metrics.Complete.P50, 0.001):F1}x its median: {metrics.Complete}");
         });
 
         var succeeded = await PostgresLoadServer.CountAsync(connectionString, AgentRunStatus.Succeeded);
