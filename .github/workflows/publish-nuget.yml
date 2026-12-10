@@ -108,25 +108,34 @@ jobs:
       - name: Verify the build is reproducible
         run: |
           set -euo pipefail
-          # Two builds of the same commit, each into its own tree, then compare tree to tree.
-          #
-          # Comparing one flattened output against per-project bin directories is not a reproducibility test:
-          # different projects legitimately resolve different versions of the same Microsoft.Extensions.* dependency
-          # (the shared framework vs the central package pin), so the same file name holds different bytes for
-          # reasons that have nothing to do with determinism. Comparing like with like keeps the check honest.
-          dotnet build MyAgents.Community.slnx --no-restore -c Release -o artifacts/reproducible-a
-          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild -o artifacts/reproducible-b
-          if ! diff -rq artifacts/reproducible-a artifacts/reproducible-b; then
-            echo "::error::The build is not reproducible: two builds of the same commit produced different output."
+          # Build in place, hash every output, rebuild, hash again: same paths, so the comparison is like with like.
+          # (An earlier version compared one flattened output against per-project bin directories. That is not a
+          # reproducibility test: different projects legitimately resolve different versions of the same
+          # Microsoft.Extensions.* dependency, so identical file names hold different bytes. A solution-level
+          # --output is unsupported for exactly that reason.)
+          fingerprints() {
+            find . -path '*/bin/Release/net10.0/*' -name '*.dll' ! -path './artifacts/*' -exec sha256sum {} + | sort -k2
+          }
+          # Two rebuilds, not "build then rebuild": an earlier step builds with coverage instrumentation, which
+          # rewrites the assemblies in place, and comparing against that would fail for a reason unrelated to
+          # determinism. A rebuild cleans the project's outputs first, so both sides start from the same state.
+          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild
+          fingerprints > artifacts/repro-before.txt
+          dotnet build MyAgents.Community.slnx --no-restore -c Release -t:Rebuild
+          fingerprints > artifacts/repro-after.txt
+          if ! diff -u artifacts/repro-before.txt artifacts/repro-after.txt; then
+            echo "::error::The build is not reproducible: a rebuild of the same commit produced different assemblies."
             exit 1
           fi
-          echo "Both builds of the same commit are byte-identical."
+          echo "A rebuild of the same commit is byte-identical across all assemblies."
 
       - name: Generate SBOM
         run: |
           set -euo pipefail
           dotnet tool install --global Microsoft.Sbom.DotNetTool
           export PATH="$PATH:${HOME}/.dotnet/tools"
+          # sbom-tool does not create its manifest directory.
+          mkdir -p artifacts/sbom
           sbom-tool generate \
             -b . \
             -bc . \
