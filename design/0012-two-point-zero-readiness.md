@@ -199,7 +199,11 @@ The causes are worth recording as rules the suite must keep enforcing:
    past their deadline, so correctness does not depend on the passes being on the hot path.
 3. **Checkpoints are one statement.** `SaveCheckpointAsync` is a fenced `jsonb_set` update; its conditions are
    expressed in SQL instead of a locked read-modify-write.
-4. **The load suite asserts complexity, not a stopwatch.** It compares per-operation cost at two queue depths
+4. **The load suite asserts complexity and throughput, not a stopwatch.** On ubuntu-latest (two cores, PostgreSQL in
+   a container, eight workers) claim p95 was 277 ms for code that measured 43 ms on a four-core box at the same
+   throughput: the absolute figure is CPU oversubscription, so the gate is the throughput floor, the depth ratio and
+   the p95/p50 ratio, with the millisecond ceilings demoted to sanity bounds.
+5. **The load suite asserts complexity, not a stopwatch.** It compares per-operation cost at two queue depths
    in the same run (a linear path fails on the ratio) alongside the absolute ceilings, so a regression that
    only appears on a deep backlog fails the gate on any runner.
 
