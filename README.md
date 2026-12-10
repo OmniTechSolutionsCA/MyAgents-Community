@@ -16,13 +16,36 @@
 
 **Explore:** [Documentation Site](https://omnitechsolutionsca.github.io/MyAgents-Community/) · [Quick start](#getting-started) · [Capabilities](#capabilities) ·
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
-[Real-world deployment](#real-world-deployment-example) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Upgrading from 1.x](#upgrading-from-1x) · [Quality gates](#quality-gates) ·
+[Support & versioning](docs-src/docs/releases/support-and-versioning.md) · [Performance](docs-src/docs/performance/load-and-soak.md) ·
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 MyAgents Community is a modular, NativeAOT-ready, and provider-neutral **agent
 execution runtime** for .NET 10. Models are swappable plugins via `Microsoft.Extensions.AI`'s
-`IChatClient`, while MAC owns durable worker execution, mid-turn crash recovery, UTC scheduling,
+`IChatClient`, while MyAgents owns durable worker execution, mid-turn crash recovery, UTC scheduling,
 fail-closed tenant isolation, execution budgets, OpenTelemetry control-plane metrics, compile-time
 `[AgentTool]` generation, and deterministic model-free testing.
+
+**2.0 is about one lifecycle, on every backend.** In-memory, SQLite and PostgreSQL run backends now
+pass the same conformance suite: the same admission and leased limits per scope and tenant, the same
+deadline, retry and cancellation rules, and fencing so a worker whose lease expired cannot overwrite a
+result. Delivery is at-least-once, so handlers that touch the outside world must be idempotent
+([delivery guarantee](SUPPORT.md#delivery-guarantee)). Databases are stamped with
+a schema version, upgrade in place from 1.6.0, and refuse a version the build cannot read
+([how upgrades work](docs-src/docs/releases/2.0-migration.md)).
+
+### Scaffold in one command
+
+```powershell
+dotnet new install MyAgents.Templates
+dotnet new myagents-agent -n MyFirstAgent
+cd MyFirstAgent; dotnet run
+```
+
+`--backend inmemory|sqlite|postgres`, `--aspire`, and `--with-schedules` generate real wiring
+(a runnable host, persistence, health checks) rather than commented-out placeholders. The
+[quick start](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/getting-started/quickstart.html)
+walks through each option.
 
 ### Quick Example (C#)
 
@@ -76,6 +99,21 @@ foreach (var message in turn.Output)
 - **Safe tool governance, rate limiting & telemetry.** Pluggable `IToolApprovalPolicy` (including `ApproveWithEdits` and persistent session grants), `IModelRateLimiter` (`TokenBucketModelRateLimiter` & `PostgresModelRateLimiter`), streaming guardrails,
   circuit breakers, and end-to-end OpenTelemetry distributed tracing across all turns and tool calls.
 - **Production-grade tool loop.** `ToolErrorMode.ReturnToModel` feeds tool failures back to the model instead of aborting the turn, unknown tool names return a corrective payload listing the available tools, `MaxConsecutiveToolErrors` bounds the retry loop, `ToolRetryPolicy` adds framework-level timeouts and exponential backoff for every tool, `ToolLoopPolicy` bounds repeated calls to a single tool (`Continue` / `Error` / `End`), `AgentToolChoice` controls auto/none/required/specific tool selection, `IContentTool` preserves multi-modal tool results, and `ResilientTool` adds opt-in per-tool timeouts and retries.
+- **Multi-tenant control plane (`MyAgents.Core` + `MyAgents.AspNetCore`).** `IAgentRunControlPlane` lists runs,
+  reports per-scope queue depths, and replays terminal failures; `MapMyAgentsControlPlane` exposes it as tenant-isolated
+  Minimal API endpoints that fail closed (403) when no tenant is resolved. Keyset pagination is lossless across runs
+  created in the same instant, and per-tenant quotas and default execution budgets are resolved from
+  `IAgentTenantQuotaProvider`.
+- **One lifecycle on every backend, proven by a conformance suite.** The same 22-test specification runs against
+  InMemory, SQLite and PostgreSQL — submit, claim filters, per-scope and per-tenant limits, deadlines, retry and attempt
+  limits, waiting/resume, cancellation, queue depths, batches and replay — plus concurrency tests only a multi-node
+  backend can exercise. Claiming is exactly-once through fencing; delivery is at-least-once, so tool calls with
+  external effects need idempotency keys.
+- **Upgrades that refuse to guess.** Every store stamps `myagents_schema` with one row per component, upgrades a 1.6.0
+  database in place (verified against the published 1.6.0 packages by `eng/release/rehearse-upgrade.ps1`), and refuses
+  to start on a database stamped by a newer build instead of corrupting it.
+- **One-call host wiring (`MyAgents.Aspire`).** PostgreSQL runs, UTC scheduling, worker hosting, health checks and
+  OpenTelemetry in `builder.AddMyAgentsAspire(...)`, with no ASP.NET Core dependency.
 - **Deterministic testing (`MyAgents.Testing`).** Exercise turn loops, approvals, and workflows
   without connecting to a live model or remote service.
 
@@ -100,6 +138,20 @@ An application creates a session from an agent definition. Its features
 contribute prompts, capabilities, and tools; the chat runtime connects the
 session to your provider and applies the configured tool policy.
 
+Durable execution is the same turn, moved behind a queue so it survives a process:
+
+```mermaid
+flowchart LR
+    Submit[Submit: scope, handler, idempotency key] --> Store[(Run backend: InMemory, SQLite, PostgreSQL)]
+    Store --> Claim[Worker claims under a lease + fencing token]
+    Claim --> Turn[Chat or workflow handler executes]
+    Turn -->|completed| Store
+    Turn -->|needs input| Waiting[WaitingForInput]
+    Waiting -->|Resume| Store
+    Turn -->|lease expired| Store
+    Store -.->|queue depths, list, replay| Plane[IAgentRunControlPlane]
+```
+
 ## Packages
 
 | Package | Purpose |
@@ -114,9 +166,12 @@ session to your provider and applies the configured tool policy.
 | [MyAgents.Memory](MyAgents.Memory/README.md) | Memory abstractions, hybrid dense vector + BM25 retrieval, document ingestion, and VectorData persistence. |
 | [MyAgents.Memory.Sqlite](MyAgents.Memory.Sqlite/README.md) | Durable SQLite `SqliteMemoryStore` (`AddSqliteMemoryStore`). |
 | [MyAgents.Memory.Postgres](MyAgents.Memory.Postgres/README.md) | Shared multi-node PostgreSQL (`pgvector` + `tsvector`) vector and lexical memory store. |
+| [MyAgents.AspNetCore](MyAgents.AspNetCore/README.md) | Tenant-isolated Minimal API control plane (`MapMyAgentsControlPlane`); depends only on Core. |
+| [MyAgents.Aspire](MyAgents.Aspire/README.md) | One-call Aspire/Generic Host wiring for PostgreSQL runs, scheduling, workers, health checks and OpenTelemetry. |
 | [MyAgents.Mcp](MyAgents.Mcp/README.md) | Model Context Protocol client adapters (tools, prompts, resources, hot reload) and server exposure for an agent's own tools. |
 | [MyAgents.Testing](MyAgents.Testing/README.md) | Deterministic test doubles for agents and runtimes. |
 | [MyAgents.Generators](MyAgents.Generators/README.md) | Source generator for `[AgentTool]`: compile-time `ITool` wrappers with JSON schemas and NativeAOT-safe binding. Installed automatically with any package reference. |
+| [MyAgents.Templates](MyAgents.Templates/README.md) | `dotnet new myagents-agent` templates for console, hosted and Aspire applications (`--backend`, `--aspire`, `--with-schedules`). |
 
 Bring your own provider-specific `IChatClient`. The Community packages do not
 include a model provider, hosted service, or vendor credentials.
@@ -139,10 +194,17 @@ dotnet add package MyAgents.Runtime.Chat
 # Optional:
 dotnet add package MyAgents.Runtime.Workers
 dotnet add package MyAgents.Runtime.Workers.Sqlite
+dotnet add package MyAgents.Runtime.Workers.Postgres
 dotnet add package MyAgents.Memory
 dotnet add package MyAgents.Mcp
 dotnet add package MyAgents.Testing
+# Hosting and control plane:
+dotnet add package MyAgents.Aspire
+dotnet add package MyAgents.AspNetCore
 ```
+
+Prefer to start from a working app? `dotnet new install MyAgents.Templates` then
+`dotnet new myagents-agent -n MyFirstAgent --backend sqlite`.
 
 `MyAgents.Generators` is a source-generator/analyzer package — add it when you
 use `[AgentTool]`:
@@ -166,6 +228,9 @@ dotnet restore MyAgents.Community.slnx
 dotnet build MyAgents.Community.slnx --no-restore -c Release
 dotnet test MyAgents.Community.slnx --no-build -c Release
 ```
+
+Docker is required for the PostgreSQL tests (Testcontainers). The load/soak suite and the coverage
+gate are separate commands, documented in [CONTRIBUTING.md](CONTRIBUTING.md#local-validation).
 
 ### Run a chat turn
 
@@ -199,8 +264,13 @@ The repository includes runnable console samples demonstrating core capabilities
   generation and NativeAOT compilation (`dotnet publish -c Release`) with zero reflection.
 - **[DurableAgentRuns](community/samples/DurableAgentRuns/README.md)**: Demonstrates restart recovery,
   leased execution, and state persistence using the SQLite worker adapter.
-- **[Community Tests](community/tests/MyAgents.Community.Tests/)**: Exhaustive automated tests exercising
-  turns, approvals, circuit breakers, and hybrid retrieval with deterministic doubles.
+- **[SelfHostedPostgres](community/samples/SelfHostedPostgres/README.md)**: A self-hosted, multi-node runtime on
+  `pgvector/pgvector:pg17` with the PostgreSQL backend, leases, control plane and OpenTelemetry.
+- **[AspireAgents](community/samples/AspireAgents/README.md)**: ASP.NET Core + Aspire host wired with
+  `AddMyAgentsAspire` and `MapMyAgentsControlPlane`.
+- **[Community Tests](community/tests/MyAgents.Community.Tests/)**: 700+ deterministic tests (turns, approvals,
+  circuit breakers, hybrid retrieval) plus a backend conformance suite across InMemory, SQLite and PostgreSQL, and a
+  separate load/soak suite under `community/tests/MyAgents.Community.LoadTests`.
 
 ## Real-world deployment example
 
@@ -231,10 +301,37 @@ are maintained separately from the open-source Community packages in this reposi
 
 ## Community scope
 
-This edition provides the core contracts, feature composition, in-process chat
-and tool runtime, optional durable-run workers and local SQLite persistence,
-memory and MCP integrations, and test helpers. Omni's internal Slack deployment
-is maintained separately from this Community repository.
+This edition provides the core contracts, feature composition, in-process chat and tool runtime, durable-run workers
+with InMemory, SQLite and PostgreSQL backends, the multi-tenant control plane and its HTTP endpoints, one-call Aspire
+wiring, memory and MCP integrations, templates, and test helpers. Proprietary modules, private integrations and Omni's
+internal Slack deployment live in the private `MyAgents` repository and are not part of this distribution.
+
+## Quality gates
+
+Every release is gated by measurement, not by a checklist:
+
+| Gate | Where it is enforced |
+| --- | --- |
+| 700+ deterministic tests, plus a 22-test conformance suite on three backends | `community-validation.yml` on Windows, Linux and macOS (Docker on Linux) |
+| Coverage floors — 75 % `Core`, 78 % `Runtime.Workers`, 88 % `Runtime.Workers.Postgres`, aggregate 79 % | `eng/coverage/check-coverage.py` in validation and before publishing; [published numbers](docs-src/docs/performance/coverage-gate.md) |
+| Load and soak — 10 000 runs across 50 scopes, queue-depth and tail-ratio checks, five-minute soak | `.github/workflows/load.yml`, weekly and on every tag; [published baselines](docs-src/docs/performance/load-and-soak.md) |
+| Upgrade from a real 1.6.0 database | `eng/release/rehearse-upgrade.ps1` against the published 1.6.0 packages |
+| Public API compatible with the previous release | `EnablePackageValidation` on `dotnet pack` |
+| Reproducible builds, SPDX SBOM, provenance attestation | `publish-nuget.yml` on the release tag |
+
+Verify a package you downloaded:
+
+```powershell
+gh attestation verify MyAgents.Core.2.0.0.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
+```
+
+## Upgrading from 1.x
+
+2.0.0 is a major release: read
+[Migrating to 2.0](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/2.0-migration.html) first. The
+two changes that bite hardest are that **every PostgreSQL node must be upgraded together** (1.6.0 has no schema stamp,
+so it cannot detect an upgraded database) and that **streaming turns now enforce execution budgets**. `1.x` receives
+security fixes only until 2027-12-10.
 
 ## Project status
 

@@ -17,8 +17,10 @@ MyAgents Community is built as a set of modular, decoupled NuGet packages for .N
 | **`MyAgents.Runtime.Workers.Postgres`** | `2.0.0` | PostgreSQL run backend and schedule store for multi-node durable workers. | Horizontally scaled durable workers. |
 | **`MyAgents.Aspire`** | `2.0.0` | One-call `.NET Aspire`/Generic Host wiring for PostgreSQL runs, scheduling, workers, health checks, and OpenTelemetry. No ASP.NET Core dependency. | Aspire-orchestrated and hosted services. |
 | **`MyAgents.AspNetCore`** | `2.0.0` | Tenant-isolated Minimal API control-plane endpoints (`MapMyAgentsControlPlane`). Depends only on `MyAgents.Core`. | Exposing runs over HTTP from an ASP.NET Core app. |
+| **`MyAgents.Memory.Postgres`** | `2.0.0` | Shared multi-node PostgreSQL memory store (`pgvector` + `tsvector`). | Horizontally scaled RAG and long-term memory. |
 | **`MyAgents.Mcp`** | `2.0.0` | Model Context Protocol (MCP) tool adapters for stdio and HTTP/SSE transports. | Connecting to local or remote MCP servers and tools. |
 | **`MyAgents.Agents`** | `2.0.0` | High-level orchestrations: subagents, group chat, token cost tracking, and model routing. | Complex multi-agent teams, hierarchical delegation. |
+| **`MyAgents.Templates`** | `2.0.0` | `dotnet new myagents-agent` templates (`--backend`, `--aspire`, `--with-schedules`). | Scaffolding a new application or durable worker. |
 | **`MyAgents.Testing`** | `2.0.0` | In-memory test runtime, deterministic mock agents, and turn assertions. | Unit tests and integration test suites. |
 
 ---
