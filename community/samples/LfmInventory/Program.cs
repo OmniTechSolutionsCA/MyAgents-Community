@@ -14,17 +14,20 @@ if (args.Length != 1 || !Uri.TryCreate(args[0], UriKind.Absolute, out var endpoi
 
 using var client = new OpenAI.Chat.ChatClient("lfm3", new ApiKeyCredential("local"),
     new OpenAIClientOptions { Endpoint = endpoint }).AsIChatClient();
-using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(9));
 
 Console.Error.WriteLine("Warming up the model and checking the tool round trip.");
-var warmup = await InventorySmoke.RunAsync(client, deadline.Token, warehouse: "south");
+var warmup = await InventorySmoke.RunAsync(client, InventoryCase.Warmup, deadline.Token);
 if (!warmup.Passed)
 {
-    Console.Error.WriteLine($"Warm-up failed after {warmup.ModelRequests} model requests and {warmup.ToolCalls} tool calls.");
+    Console.Error.WriteLine($"Warm-up failed: {JsonSerializer.Serialize(warmup)}");
     return 1;
 }
 
-Console.Error.WriteLine("Running the measured lookup.");
-var result = await InventorySmoke.RunAsync(client, deadline.Token);
-Console.WriteLine(JsonSerializer.Serialize(result));
-return result.Passed ? 0 : 1;
+foreach (var scenario in InventoryCase.Measured)
+{
+    var result = await InventorySmoke.RunAsync(client, scenario, deadline.Token);
+    Console.WriteLine(JsonSerializer.Serialize(result));
+}
+
+return 0;

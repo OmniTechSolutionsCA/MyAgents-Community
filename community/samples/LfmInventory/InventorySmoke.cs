@@ -1,4 +1,6 @@
+using System.ClientModel;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Core;
@@ -10,19 +12,22 @@ namespace LfmInventory;
 
 internal static class InventorySmoke
 {
-    public static async Task<InventoryResult> RunAsync(IChatClient client, CancellationToken cancellationToken,
-        string warehouse = "north")
+    public static async Task<InventoryResult> RunAsync(IChatClient client, InventoryCase scenario,
+        CancellationToken cancellationToken)
     {
-        var tool = new StockTool(warehouse);
+        var calls = new List<InventoryCall>();
+        var feature = new InventoryFeature(calls);
         var measuredClient = new MeasuredChatClient(client);
         var services = new ServiceCollection();
         services.AddSingleton<IChatClient>(measuredClient);
         services.AddSingleton<IToolApprovalPolicy>(new RuleBasedToolApprovalPolicy()
-            .AllowTool(StockTool.ToolName)
-            .SetDefaultDecision(ToolApprovalDecision.Reject("sample", "Only the stock lookup is allowed.")));
+            .AllowTool("find_sku")
+            .AllowTool("get_stock")
+            .SetDefaultDecision(ToolApprovalDecision.Reject("sample", "Only inventory lookups are allowed.")));
         services.AddMyAgentsChatRuntime(options =>
         {
-            options.MaxToolRoundTrips = 1;
+            options.MaxToolRoundTrips = 2;
+            options.MaxParallelToolCalls = 1;
             options.MaxOutputTokens = 192;
             options.Temperature = 0;
             options.DefaultExecutionBudget = new ExecutionBudget(MaxDuration: TimeSpan.FromSeconds(45));
@@ -30,26 +35,43 @@ internal static class InventorySmoke
 
         await using var provider = services.BuildServiceProvider();
         await using var session = provider.GetRequiredService<IAgentSessionFactory>()
-            .CreateSession("inventory", new AgentDefinition("inventory", [new StockFeature(tool)]));
+            .CreateSession(scenario.Id, new AgentDefinition("inventory", [feature]));
         var started = Stopwatch.GetTimestamp();
-        var turn = await session.InvokeAsync(
-            [AgentMessage.FromText("user", $"How many units of SKU P104 are at warehouse {warehouse}?")],
-            cancellationToken);
+        AgentTurnResult? turn = null;
+        string? error = null;
+        try
+        {
+            turn = await session.InvokeAsync([AgentMessage.FromText("user", scenario.Prompt)], cancellationToken);
+        }
+        catch (Exception exception) when (exception is ExecutionBudgetExceededException or HttpRequestException
+            or ClientResultException or InvalidOperationException)
+        {
+            error = exception is ExecutionBudgetExceededException budget
+                ? $"ExecutionBudgetExceeded:{budget.Kind}"
+                : exception.GetType().Name;
+        }
+
         var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        var passed = tool.Matched && turn.Telemetry.ToolCalls == 1 && measuredClient.Requests == 2
-            && string.Equals(turn.Output.SingleOrDefault()?.Content.Trim(), tool.Quantity, StringComparison.Ordinal);
-        return new InventoryResult(passed, elapsed, measuredClient.ElapsedMilliseconds, measuredClient.Requests,
-            turn.Telemetry.ToolCalls);
+        var answer = turn is null ? "" : string.Join("\n", turn.Output.Select(message => message.Content)).Trim();
+        var toolCalls = turn?.Telemetry.ToolCalls ?? calls.Count;
+        var tracePassed = toolCalls == scenario.ExpectedCalls.Length
+            && measuredClient.Requests == scenario.ExpectedCalls.Length + 1
+            && calls.Count == scenario.ExpectedCalls.Length
+            && calls.Zip(scenario.ExpectedCalls).All(pair => pair.First.Matches(pair.Second));
+        return new InventoryResult(scenario.Id, scenario.Category, tracePassed, AnswerMatches(scenario, answer),
+            elapsed, measuredClient.ElapsedMilliseconds, feature.ToolMilliseconds, measuredClient.Requests,
+            toolCalls, turn?.Telemetry.PromptTokens, turn?.Telemetry.CompletionTokens, scenario.Prompt,
+            scenario.ExpectedAnswer, answer, scenario.ExpectedCalls, calls.ToArray(), error);
     }
 
-    private sealed class StockFeature(StockTool tool) : IAgentFeature
+    private static bool AnswerMatches(InventoryCase scenario, string answer)
     {
-        public void Contribute(AgentAssembly assembly)
-        {
-            assembly.Prompts.AddSystem(
-                "Call get_stock with the requested SKU and warehouse. Return only the integer from the tool result.");
-            assembly.Tools.Add(tool);
-        }
+        if (scenario.Category != "clarification")
+            return string.Equals(answer, scenario.ExpectedAnswer, StringComparison.Ordinal);
+
+        var field = scenario.ExpectedAnswer == "product" ? "product|sku|item" : "warehouse|location";
+        return answer.EndsWith('?')
+            && Regex.IsMatch(answer, $@"\b(?:{field})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     private sealed class MeasuredChatClient(IChatClient inner) : DelegatingChatClient(inner)

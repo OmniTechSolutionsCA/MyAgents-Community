@@ -36,14 +36,14 @@ jobs:
           printf '%s  llama.tar.gz\n' "$LLAMA_SHA256" | sha256sum --check
           mkdir llama
           tar -xzf llama.tar.gz -C llama
-          echo "Runtime setup: $(( $(date +%s%3N) - started )) ms" >> "$GITHUB_STEP_SUMMARY"
+          echo "Runtime setup: $(( $(date +%s%3N) - started )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
 
           started=$(date +%s%3N)
           curl --fail --location --silent --show-error --retry 2 --max-time 240 \
             -o lfm3.gguf "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/$MODEL_REVISION/LFM3-1.7B-Q4_K_M.gguf"
           printf '%s  lfm3.gguf\n' "$MODEL_SHA256" | sha256sum --check
-          echo "Model download and checksum: $(( $(date +%s%3N) - started )) ms" >> "$GITHUB_STEP_SUMMARY"
-      - name: Measure one warmed MyAgents turn
+          echo "Model download and checksum: $(( $(date +%s%3N) - started )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run ten warmed MyAgents cases
         shell: bash
         run: |
           server=$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)
@@ -72,18 +72,41 @@ jobs:
             echo
             echo "Runtime: $LLAMA_BUILD, 4 CPU threads, 2048 context, 32 reasoning tokens"
             echo
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           dotnet run --project community/samples/LfmInventory -c Release --no-build -- http://127.0.0.1:8080/v1 \
-            | tee "$RUNNER_TEMP/lfm3-result.json"
-      - name: Publish timing
+            | tee "$RUNNER_TEMP/lfm3-results.jsonl"
+      - name: Publish scorecard
         if: always()
         shell: bash
         run: |
-          if [[ -s "$RUNNER_TEMP/lfm3-result.json" ]]; then
-            {
-              echo '### Warm lookup'
-              echo '```json'
-              cat "$RUNNER_TEMP/lfm3-result.json"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from pathlib import Path
+          from statistics import median
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "lfm3-results.jsonl"
+          rows = [json.loads(line) for line in report.read_text().splitlines()] if report.exists() else []
+          print("### Warm turns")
+          print()
+          print("| Case | Tool trace | Answer | Passed | Turn (ms) | Error |")
+          print("| --- | --- | --- | --- | ---: | --- |")
+          for row in rows:
+              print(f"| {row['Id']} | {row['TracePassed']} | {row['AnswerPassed']} | {row['Passed']} "
+                    f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
+          print()
+          print(f"Passed **{sum(row['Passed'] for row in rows)}/10** planned cases.")
+          for category in ("direct", "dependent", "clarification"):
+              group = [row for row in rows if row["Category"] == category]
+              if group:
+                  print(f"- {category}: {sum(row['Passed'] for row in group)}/{len(group)} passed, "
+                        f"median {median(row['TurnMilliseconds'] for row in group):.0f} ms.")
+          if len(rows) != 10:
+              raise SystemExit("Incomplete inventory scorecard")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lfm3-inventory-scorecard
+          path: ${{ runner.temp }}/lfm3-results.jsonl
+          if-no-files-found: ignore

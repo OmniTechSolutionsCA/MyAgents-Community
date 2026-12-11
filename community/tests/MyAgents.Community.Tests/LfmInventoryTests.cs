@@ -6,6 +6,79 @@ namespace MyAgents.Community.Tests;
 
 public sealed class LfmInventoryTests
 {
+    [TestCase("north", "37", true, true)]
+    [TestCase("south", "37", false, true)]
+    [TestCase("north", "19", true, false)]
+    public async Task Direct_case_scores_the_trace_and_answer_independently(
+        string warehouse, string answer, bool tracePassed, bool answerPassed)
+    {
+        var requests = 0;
+        using var client = new ScriptedClient((_, _) => ++requests == 1
+            ? Call("stock-1", "get_stock", ("sku", "P104"), ("warehouse", warehouse))
+            : new ChatMessage(ChatRole.Assistant, answer));
+
+        var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[0], CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.TracePassed, Is.EqualTo(tracePassed));
+            Assert.That(result.AnswerPassed, Is.EqualTo(answerPassed));
+            Assert.That(result.Passed, Is.EqualTo(tracePassed && answerPassed));
+        });
+    }
+
+    [Test]
+    public async Task Dependent_lookup_uses_the_sku_returned_by_the_first_tool()
+    {
+        var requests = 0;
+        var observedSku = false;
+        using var client = new ScriptedClient((messages, _) =>
+        {
+            switch (++requests)
+            {
+                case 1:
+                    return Call("sku-1", "find_sku", ("product_name", "Desk Lamp"));
+                case 2:
+                    observedSku = messages.SelectMany(message => message.Contents)
+                        .OfType<FunctionResultContent>().Any(result => result.CallId == "sku-1"
+                            && result.Result?.ToString() == "P104");
+                    return Call("stock-1", "get_stock", ("sku", "P104"), ("warehouse", "north"));
+                default:
+                    return new ChatMessage(ChatRole.Assistant, "37");
+            }
+        });
+
+        var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[4], CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(observedSku, Is.True);
+            Assert.That(result.Passed, Is.True);
+            Assert.That(result.ModelRequests, Is.EqualTo(3));
+        });
+    }
+
+    [TestCase("Which warehouse should I check?", true)]
+    [TestCase("Which SKU should I check?", false)]
+    [TestCase("I need a warehouse.", false)]
+    public async Task Clarification_checks_the_missing_field_and_requires_no_tool_call(string answer, bool expected)
+    {
+        using var client = new ScriptedClient((_, _) => new ChatMessage(ChatRole.Assistant, answer));
+
+        var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[7], CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Passed, Is.EqualTo(expected));
+            Assert.That(result.TracePassed, Is.True);
+            Assert.That(result.ToolCalls, Is.Zero);
+        });
+    }
+
+    private static ChatMessage Call(string id, string name, params (string Key, string Value)[] arguments) =>
+        new(ChatRole.Assistant, [new FunctionCallContent(id, name,
+            arguments.ToDictionary(argument => argument.Key, argument => (object?)argument.Value))]);
+
     [TestCase("37", true)]
     [TestCase("12", false)]
     public async Task Smoke_checks_the_tool_arguments_and_final_quantity(string answer, bool expected)
@@ -25,7 +98,7 @@ public sealed class LfmInventoryTests
                 .OfType<FunctionResultContent>().Any(result => result.CallId == "stock-1"
                     && result.Result?.ToString() == "37");
             return new ChatMessage(ChatRole.Assistant, answer);
-        }), CancellationToken.None);
+        }), InventoryCase.Measured[0], CancellationToken.None);
 
         Assert.Multiple(() =>
         {
