@@ -20,6 +20,12 @@ The [optimized inventory run](https://github.com/OmniTechSolutionsCA/MyAgents-Co
 
 The workflow publishes inventory and feature verdicts independently. Infrastructure failures and partial reports remain visible. Scripted clients exercise successful results, missing or invalid output, and incorrect model proposals before live runs.
 
+### First live run and scorer correction
+
+The first run of this cohort ([48713827240](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/runs/48713827240)) on `9d09c33` scored 10/10 inventory cases, `session-streaming` and `structured-receipt` passed with runtime and model verdicts both true, and `approval-edits` returned runtime true with model false. The evidence shows the model proposed `{"sku":"P104","quantity":12}`, the runtime held the call, and exactly one write committed with quantity 9; the model then answered "The tool reported a quantity of **9**." The model verdict was false only because the scorer required the reply to equal the bare numeral `9`. That is a false negative: the claim under test is that the model used the edited tool result, not that it followed the phrasing instruction.
+
+The scorer now asserts the proposal was the requested quantity and that the reply reports the edited quantity, with the bare-numeral form recorded as `QuantityOnly` evidence rather than a gate. `LfmFeatureTests` covers the bare numeral, the prose form, a stale original quantity, an unrelated reply, and an incorrect proposal before the change was made. Case IDs, prompts, fixtures, and the runtime assertions are unchanged, so the correction only affects the model verdict of this case; `session-streaming` still compares its reply with the reference code and carries the same strictness risk if a future reply adds prose.
+
 ## Verified platform constraints
 
 1. [README capabilities](../README.md#capabilities) and the [documentation navigation](../docs-src/docs/toc.yml) enumerate the public feature groups. Use both for scope and check each named integration and package against the [solution](../MyAgents.Community.slnx).

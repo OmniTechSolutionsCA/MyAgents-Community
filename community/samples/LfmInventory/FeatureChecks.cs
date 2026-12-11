@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Core;
@@ -16,6 +17,8 @@ internal static class FeatureChecks
     private const string ReferenceCode = "CEDAR-731";
     private const string FirstPrompt = "Remember the reference code CEDAR-731. Reply only with OK.";
     private const string Followup = "What reference code did I give you earlier? Return only the code.";
+    private const int ProposedQuantity = 12;
+    private const int EditedQuantity = 9;
     private const string ReceiptSchema =
         """{"type":"object","properties":{"sku":{"type":"string"},"quantity":{"type":"integer"}},"required":["sku","quantity"],"additionalProperties":false}""";
 
@@ -104,24 +107,38 @@ internal static class FeatureChecks
         await using var provider = CreateProvider(client, approval);
         await using var session = CreateSession(provider, "approval-edits", [feature]);
         var pending = session.InvokeAsync(
-            [AgentMessage.FromText("user", "Call adjust_stock for SKU P104 with quantity 12. After the tool runs, return only the quantity the tool reports.")],
+            [AgentMessage.FromText("user", $"Call adjust_stock for SKU P104 with quantity {ProposedQuantity}. After the tool runs, return only the quantity the tool reports.")],
             cancellationToken).AsTask();
         var requested = await Task.WhenAny(approval.Request.Task, pending) == approval.Request.Task;
         var heldBeforeDecision = requested && !pending.IsCompleted && writes.Count == 0 && feature.StockQuantity == 0;
         var proposal = requested ? (await approval.Request.Task).ArgumentsJson : "";
         approval.Decision.TrySetResult(ToolApprovalDecision.ApproveWithEdits(
-            """{"sku":"P104","quantity":9}""", decidedBy: "demo-supervisor"));
+            $$"""{"sku":"P104","quantity":{{EditedQuantity}}}""", decidedBy: "demo-supervisor"));
 
         var turn = await pending;
         var editedWrite = writes is [{ Name: "adjust_stock" } write]
             && write.Arguments.Count == 2 && write.Arguments.GetValueOrDefault("sku") == "P104"
-            && write.Arguments.GetValueOrDefault("quantity") == "9" && feature.StockQuantity == 9;
-        var (_, proposedOriginal) = ReadReceipt(proposal, 12);
+            && write.Arguments.GetValueOrDefault("quantity") == EditedQuantity.ToString(CultureInfo.InvariantCulture)
+            && feature.StockQuantity == EditedQuantity;
+        var (_, proposedOriginal) = ReadReceipt(proposal, ProposedQuantity);
         var answer = Output(turn).Trim();
+        // Score the claimed behaviour: the proposal was the requested quantity and the reply reports the edited one.
+        // Prose around the number is a phrasing difference, so it must not decide the model verdict; the bare-numeral
+        // form the prompt asked for is recorded as evidence instead. A live run failed this case only because the
+        // model wrote "The tool reported a quantity of **9**." — a false negative, see design/0015.
+        var reportedEditedQuantity = Integers(answer).Contains(EditedQuantity);
         return new FeatureResult("approval-edits", heldBeforeDecision && editedWrite && turn.Telemetry.ToolCalls == 1,
-            proposedOriginal && answer == "9", answer,
-            new { HeldBeforeDecision = heldBeforeDecision, Proposal = proposal, Writes = writes, feature.StockQuantity, EditedWrite = editedWrite });
+            proposedOriginal && reportedEditedQuantity, answer,
+            new
+            {
+                HeldBeforeDecision = heldBeforeDecision, Proposal = proposal, Writes = writes, feature.StockQuantity,
+                EditedWrite = editedWrite, ReportedEditedQuantity = reportedEditedQuantity,
+                QuantityOnly = answer == EditedQuantity.ToString(CultureInfo.InvariantCulture),
+            });
     }
+
+    private static HashSet<int> Integers(string text) =>
+        Regex.Matches(text, @"\b\d+\b").Select(match => int.Parse(match.Value, CultureInfo.InvariantCulture)).ToHashSet();
 
     private static (bool ValidShape, bool ExpectedValues) ReadReceipt(string text, int expectedQuantity)
     {

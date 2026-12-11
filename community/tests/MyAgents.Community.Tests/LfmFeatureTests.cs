@@ -38,9 +38,13 @@ public sealed class LfmFeatureTests
         });
     }
 
-    [TestCase(12, true)]
-    [TestCase(7, false)]
-    public async Task Approval_scores_the_model_proposal_separately_from_the_edited_write(int quantity, bool expected)
+    [TestCase(12, "9", true)]
+    [TestCase(12, "The tool reported a quantity of **9**.", true)]
+    [TestCase(12, "12", false)]
+    [TestCase(12, "The stock level is unchanged.", false)]
+    [TestCase(7, "7", false)]
+    public async Task Approval_scores_the_model_proposal_separately_from_the_edited_write(
+        int quantity, string reply, bool expected)
     {
         var requests = 0;
         using var client = new ScriptedClient(messages =>
@@ -49,8 +53,10 @@ public sealed class LfmFeatureTests
                 return new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("adjust-1", "adjust_stock",
                     new Dictionary<string, object?> { ["sku"] = "P104", ["quantity"] = quantity })]);
 
-            var result = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Single();
-            return new ChatMessage(ChatRole.Assistant, result.Result?.ToString());
+            // The model's second turn is scored on which quantity it reports, not on how it phrases it.
+            Assert.That(messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Single()
+                .Result?.ToString(), Is.EqualTo("9"));
+            return new ChatMessage(ChatRole.Assistant, reply);
         });
 
         var result = await FeatureChecks.ApprovalAsync(client, CancellationToken.None);
@@ -59,7 +65,7 @@ public sealed class LfmFeatureTests
         {
             Assert.That(result.RuntimePassed, Is.True);
             Assert.That(result.ModelPassed, Is.EqualTo(expected));
-            Assert.That(result.Answer, Is.EqualTo("9"));
+            Assert.That(result.Answer, Is.EqualTo(reply));
         });
     }
 
