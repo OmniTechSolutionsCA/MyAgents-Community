@@ -48,7 +48,8 @@
     "resource": [
       {
         "files": [
-          "images/**"
+          "images/**",
+          "public/omni-mark.svg"
         ]
       }
     ],
@@ -56,6 +57,7 @@
     "globalMetadata": {
       "_appName": "MyAgents Community",
       "_appTitle": "MyAgents Community Documentation",
+      "_appFooter": "<a class=\"omni-credit\" href=\"https://omnitechnologysolutions.tech/\">Maintained by Omni Technology Solutions</a> <span>Made with <a href=\"https://dotnet.github.io/docfx\">DocFX</a></span>",
       "_enableSearch": true,
       "_gitContribute": {
         "repo": "https://github.com/OmniTechSolutionsCA/MyAgents-Community",
@@ -64,7 +66,8 @@
     },
     "template": [
       "default",
-      "modern"
+      "modern",
+      "templates/omni"
     ]
   }
 }

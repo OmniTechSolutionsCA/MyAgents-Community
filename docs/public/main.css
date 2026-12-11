@@ -1,0 +1,42 @@
+/* Omni Technology Solutions uses copper #cd8c52 on its dark surfaces. */
+:root,
+[data-bs-theme="light"] {
+  --omni-copper: #cd8c52;
+  --bs-link-color: #87491c;
+  --bs-link-color-rgb: 135, 73, 28;
+  --bs-link-hover-color: #683613;
+  --bs-link-hover-color-rgb: 104, 54, 19;
+}
+
+[data-bs-theme="dark"] {
+  --bs-link-color: var(--omni-copper);
+  --bs-link-color-rgb: 205, 140, 82;
+  --bs-link-hover-color: #e6ad79;
+  --bs-link-hover-color-rgb: 230, 173, 121;
+}
+
+body > header {
+  box-shadow: inset 0 3px var(--omni-copper);
+}
+
+body > footer .flex-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.omni-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.omni-credit::before {
+  content: "";
+  flex: 0 0 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.25rem;
+  background: url("omni-mark.svg") center / contain no-repeat;
+}
