@@ -1,11 +1,30 @@
 # Local model demo
 
-The inventory demo runs ten synthetic cases through MyAgents with Liquid AI LFM3-1.7B Q4_K_M on a GitHub-hosted Ubuntu CPU runner. The job downloads the weights from Liquid AI and verifies their digest.
+This page describes the live-model workflow and what its results do and do not establish. For the pending design work behind it, see [RFC 0015](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/design/0015-lfm3-feature-verification.md).
 
-The suite covers four direct stock lookups, three product-name lookups that require two ordered tool calls, and three missing-input cases that should ask a question before invoking a tool. A case passes when its executed tool names and arguments match the expected sequence and its final answer matches the expected integer or asks about the missing field.
+## What runs
 
-The sample validates the prompt against its fixed inventory vocabulary. For an explicit SKU, MyAgents exposes only the stock tool. For a product name, MyAgents exposes both lookup tools. Missing or ambiguous input produces an application-generated clarification before the model or tools run. These clarification cases measure the sample's validation, while the seven lookup cases measure live model behavior.
+`.github/workflows/lfm3-inventory.yml` runs thirteen cases against Liquid AI LFM3-1.7B Q4_K_M through MyAgents. The job pins and verifies the weights and the llama.cpp CPU build by digest, starts the server on a GitHub-hosted Ubuntu runner, and drives the sample at [community/samples/LfmInventory](https://github.com/OmniTechSolutionsCA/MyAgents-Community/tree/main/community/samples/LfmInventory). Start it from the Actions tab, or let it run when a pull request changes the workflow or the sample.
 
-The job summary reports download and startup separately from warm-turn latency. The downloadable JSON Lines scorecard includes prompts, final answers, expected and observed tool calls, and timing for each case. See the [workflow runs](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/workflows/lfm3-inventory.yml) for results.
+Ten cases are inventory lookups. Four give an explicit stock-keeping unit, three give a product name that needs two ordered tool calls, and three omit the product or the warehouse. A case passes when the executed tool names and arguments match the expected sequence and the final answer matches the expected integer — or, for a missing input, when the reply asks about the missing field.
 
-The same workflow reports three additional feature cases. The sample passes prior messages into a streamed follow-up and checks that the model receives that history and recalls a reference code. A receipt case checks the forwarded JSON schema and validates the returned fields. An in-process approval case holds a synthetic stock write until an approval policy edits the proposed quantity, then checks the write and final answer. The scorecard reports runtime and model verdicts independently.
+Three cases exercise MyAgents features against the same model:
+
+- **Streamed history recall.** The first turn supplies a reference code. The second turn passes the earlier user and assistant messages explicitly and streams the reply. The case checks the provider-bound history, counts non-empty chunks, and compares the assembled text with the code.
+- **Structured output.** A receipt schema with `additionalProperties: false` is set through the turn capabilities. The case checks that the runtime forwards that schema unchanged, then validates the returned JSON independently.
+- **Approval with edits.** A synthetic stock adjustment is held by an approval policy until the policy approves a different quantity. The case checks that no write happened while the decision was pending, that exactly one write committed with the edited value, and that the reply reports that value. The model proposal is scored separately from the write.
+
+## What the results show
+
+Each case reports a **runtime** verdict and a **model** verdict, and the job summary prints both next to every case. The runtime verdict covers behaviour the framework owns: forwarded history, forwarded schema, no write before approval, one committed write. The model verdict covers behaviour the model owns: which quantity it proposed, which value it reported, which fields it returned.
+
+The three missing-input cases never contact the model. The sample validates the prompt against its fixed inventory vocabulary and asks its own clarifying question, so those cases measure the sample's routing while the seven lookup cases measure live model behaviour. For an explicit stock-keeping unit the sample exposes only the stock tool; for a product name it exposes both lookup tools.
+
+Every run uploads a JSONL scorecard containing prompts, expected and observed tool calls, answers, verdicts, timings, and errors. Failures stay in the artifact and in the summary; a run that produces an incomplete scorecard fails rather than reporting a partial total as complete. Download and setup time is reported separately from warm-turn latency.
+
+## What the results do not show
+
+- **One model, one quantization, one runner.** The cases cover the pinned configuration in the workflow. They are not a compatibility claim for other models, sizes, quantizations, providers, or accelerators.
+- **One run is not repeatability.** Timing ranges and claims of repeatability wait until the suite has been repeated across several jobs.
+- **A small model is not the framework.** A 1.7B model passes or fails these cases at temperature 0 with a small output budget. A model verdict says what that model did on a public case, not what MyAgents or a larger model will do.
+- **Most of the framework is still unverified against a live model.** Durable run recovery and fencing, scheduling, MCP, memory and retrieval, NativeAOT tools, multi-agent routing, and tenant isolation are covered by deterministic tests only. Treat a passing live cohort as evidence for the paths it names, not for the rest.

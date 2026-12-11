@@ -16,7 +16,7 @@
 
 **Explore:** [Documentation Site](https://omnitechsolutionsca.github.io/MyAgents-Community/) · [Quick start](#getting-started) · [Capabilities](#capabilities) ·
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
-[Upgrading from 1.x](#upgrading-from-1x) · [Quality gates](#quality-gates) ·
+[Upgrading from 1.x](#upgrading-from-1x) · [Quality gates](#quality-gates) · [Live model evidence](#live-model-evidence) ·
 [Support & versioning](docs-src/docs/releases/support-and-versioning.md) · [Performance](docs-src/docs/performance/load-and-soak.md) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -325,6 +325,20 @@ Verify a package you downloaded:
 ```powershell
 gh attestation verify MyAgents.Core.2.1.0.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
 ```
+
+### Live model evidence
+
+The gates above run against deterministic test doubles, so they establish the runtime rather than the provider
+integration. One CPU-only workflow complements them with a real model in the loop: `.github/workflows/lfm3-inventory.yml`
+starts a pinned LFM3-1.7B Q4_K_M server on a GitHub-hosted Ubuntu runner and runs 13 cases against it — ten inventory
+cases (seven model lookups and three application-side clarifications) and three feature cohorts, covering streamed
+history recall, schema-constrained output, and tool approval with edits.
+
+Every run reports a runtime verdict and a model verdict per case, in a downloadable JSONL scorecard that keeps failures
+and partial runs. The scope is deliberately narrow: one pinned model, one quantization, one runner configuration. It is
+not a claim of general model compatibility, and timing figures stay out of this repository until the suite has been
+repeated across several jobs. See [Local model demo](docs-src/docs/getting-started/local-model-demo.md) for the cases,
+the scoring rules, and the capabilities that remain unverified against a live model.
 
 ## Upgrading from 1.x
 
