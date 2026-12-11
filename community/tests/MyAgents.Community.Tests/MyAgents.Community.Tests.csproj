@@ -10,6 +10,7 @@
     <AnalysisMode>Default</AnalysisMode>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../samples/LfmInventory/LfmInventory.csproj" />
     <ProjectReference Include="../../../MyAgents.Core/MyAgents.Core.csproj" />
     <ProjectReference Include="../../../MyAgents.Generators/MyAgents.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../../MyAgents.Agents/MyAgents.Agents.csproj" />

@@ -1,0 +1,89 @@
+name: LFM3 inventory smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/lfm3-inventory.yml'
+      - 'community/samples/LfmInventory/**'
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LLAMA_BUILD: b13146
+      LLAMA_SHA256: 804a500dba2cd0096970128fa826a8ba9b60c614ec190407d6ca520183aa9dda
+      MODEL_REVISION: cd0c74c575b5c416f3011b5b4c298077f26ca8c2
+      MODEL_SHA256: 3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build sample
+        run: dotnet build community/samples/LfmInventory -c Release
+      - name: Fetch pinned CPU runtime and weights
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          started=$(date +%s%3N)
+          curl --fail --location --silent --show-error --retry 2 --max-time 180 \
+            -o llama.tar.gz "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD/llama-$LLAMA_BUILD-bin-ubuntu-x64.tar.gz"
+          printf '%s  llama.tar.gz\n' "$LLAMA_SHA256" | sha256sum --check
+          mkdir llama
+          tar -xzf llama.tar.gz -C llama
+          echo "Runtime setup: $(( $(date +%s%3N) - started )) ms" >> "$GITHUB_STEP_SUMMARY"
+
+          started=$(date +%s%3N)
+          curl --fail --location --silent --show-error --retry 2 --max-time 240 \
+            -o lfm3.gguf "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/$MODEL_REVISION/LFM3-1.7B-Q4_K_M.gguf"
+          printf '%s  lfm3.gguf\n' "$MODEL_SHA256" | sha256sum --check
+          echo "Model download and checksum: $(( $(date +%s%3N) - started )) ms" >> "$GITHUB_STEP_SUMMARY"
+      - name: Measure one warmed MyAgents turn
+        shell: bash
+        run: |
+          server=$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)
+          test -x "$server"
+          started=$(date +%s%3N)
+          "$server" --model "$RUNNER_TEMP/lfm3.gguf" --alias lfm3 --host 127.0.0.1 --port 8080 \
+            --ctx-size 2048 --parallel 1 --threads 4 --jinja --reasoning-budget 32 \
+            > "$RUNNER_TEMP/llama.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in {1..90}; do
+            if curl --fail --silent --max-time 1 http://127.0.0.1:8080/health > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null || [[ $attempt == 90 ]]; then
+              tail -n 40 "$RUNNER_TEMP/llama.log"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          {
+            echo "Server startup: $(( $(date +%s%3N) - started )) ms"
+            echo
+            echo "Model: LiquidAI/LFM3-1.7B-GGUF Q4_K_M at $MODEL_REVISION"
+            echo
+            echo "Runtime: $LLAMA_BUILD, 4 CPU threads, 2048 context, 32 reasoning tokens"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          dotnet run --project community/samples/LfmInventory -c Release --no-build -- http://127.0.0.1:8080/v1 \
+            | tee "$RUNNER_TEMP/lfm3-result.json"
+      - name: Publish timing
+        if: always()
+        shell: bash
+        run: |
+          if [[ -s "$RUNNER_TEMP/lfm3-result.json" ]]; then
+            {
+              echo '### Warm lookup'
+              echo '```json'
+              cat "$RUNNER_TEMP/lfm3-result.json"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
