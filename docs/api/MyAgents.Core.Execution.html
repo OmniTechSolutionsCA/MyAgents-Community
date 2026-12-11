@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -105,6 +111,12 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunClaimFilter.html">AgentRunClaimFilter</a></dt>
+      <dd><p>Optional routing filter supplied to <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html#MyAgents_Core_Execution_IAgentRunBackend_ClaimAsync_System_String_System_TimeSpan_MyAgents_Core_Execution_AgentRunClaimFilter_System_Threading_CancellationToken_">ClaimAsync(string, TimeSpan, AgentRunClaimFilter?, CancellationToken)</a>
+so heterogeneous workers claim only runs for handlers and/or scopes they serve.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunContext.html">AgentRunContext</a></dt>
       <dd><p>Execution metadata and checkpoint access supplied to a run handler.</p>
 </dd>
@@ -120,6 +132,20 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunIdempotency.html">AgentRunIdempotency</a></dt>
+      <dd><p>The idempotency rule every <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a> applies on submit. A key deduplicates within its
+<a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html#MyAgents_Core_Execution_AgentRunRequest_ScopeKey">ScopeKey</a> only. A repeat submission with the same key returns the existing run when it
+is the same request, and is rejected with <a class="xref" href="MyAgents.Core.Execution.AgentRunIdempotencyConflictException.html">AgentRunIdempotencyConflictException</a> when it is not.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunIdempotencyConflictException.html">AgentRunIdempotencyConflictException</a></dt>
+      <dd><p>Raised when an <a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html#MyAgents_Core_Execution_AgentRunRequest_IdempotencyKey">IdempotencyKey</a> already identifies a run in the same scope, but the new
+submission is a different request (see <a class="xref" href="MyAgents.Core.Execution.AgentRunIdempotency.html#MyAgents_Core_Execution_AgentRunIdempotency_IsSameRequest_MyAgents_Core_Execution_AgentRunRequest_MyAgents_Core_Execution_AgentRunRequest_">IsSameRequest(AgentRunRequest, AgentRunRequest)</a>). Returning the existing run
+would silently drop the new work, so the submission is rejected instead.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunLease.html">AgentRunLease</a></dt>
       <dd><p>A worker's time-limited claim on a run.</p>
 </dd>
@@ -130,8 +156,28 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunQuery.html">AgentRunQuery</a></dt>
+      <dd><p>Filter criteria for listing durable agent runs via <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html">IAgentRunControlPlane</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a></dt>
       <dd><p>Current durable state and outcome for a logical agent run.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunReplay.html">AgentRunReplay</a></dt>
+      <dd><p>Shared, provider-neutral replay semantics for <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html">IAgentRunControlPlane</a> implementations.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunReplayBatchResult.html">AgentRunReplayBatchResult</a></dt>
+      <dd><p>Outcome of <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html#MyAgents_Core_Execution_IAgentRunControlPlane_ReplayBatchAsync_MyAgents_Core_Execution_AgentRunQuery_System_Threading_CancellationToken_">ReplayBatchAsync(AgentRunQuery, CancellationToken)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunReplayedRun.html">AgentRunReplayedRun</a></dt>
+      <dd><p>One run replayed by <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html#MyAgents_Core_Execution_IAgentRunControlPlane_ReplayBatchAsync_MyAgents_Core_Execution_AgentRunQuery_System_Threading_CancellationToken_">ReplayBatchAsync(AgentRunQuery, CancellationToken)</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -145,8 +191,103 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentScheduleDefinition.html">AgentScheduleDefinition</a></dt>
+      <dd><p>Configuration for a durable recurring UTC schedule targeting a registered <a class="xref" href="MyAgents.Core.Execution.IAgentRunHandler.html">IAgentRunHandler</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentScheduleRecord.html">AgentScheduleRecord</a></dt>
+      <dd><p>Persisted state of a durable recurring agent run schedule.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentScopeQueueDepth.html">AgentScopeQueueDepth</a></dt>
+      <dd><p>Aggregate run counts for a single scope key, used for multi-tenant queue visibility and alerting.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTenantQuota.html">AgentTenantQuota</a></dt>
+      <dd><p>Per-tenant admission, concurrency, and execution budget limits.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a></dt>
+      <dd><p>Serializable, provider-neutral snapshot of an in-progress conversational turn
+captured at a tool-round boundary or when suspended for human-in-the-loop approval.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpointMessage.html">AgentTurnCheckpointMessage</a></dt>
+      <dd><p>Provider-neutral transcript entry stored inside an <a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a>.
+Preserves text, tool calls, and tool results across durable restarts without coupling
+<code>MyAgents.Core</code> to a specific chat provider type.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpointToolCall.html">AgentTurnCheckpointToolCall</a></dt>
+      <dd><p>Represents a single tool call requested by the model inside a checkpointed message.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpointToolResult.html">AgentTurnCheckpointToolResult</a></dt>
+      <dd><p>Represents a single tool execution result inside a checkpointed message.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnJournalEntry.html">AgentTurnJournalEntry</a></dt>
+      <dd><p>One journal entry for a tool call inside an <a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a>. The journal is what lets a resumed turn
+answer &quot;did this call already happen?&quot; without asking the tool (RFC 0013).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.CronSchedule.html">CronSchedule</a></dt>
+      <dd><p>Zero-dependency, NativeAOT-safe 5-field UTC cron expression parser and evaluator
+(<code>minute hour day-of-month month day-of-week</code>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.ExecutionBudget.html">ExecutionBudget</a></dt>
+      <dd><p>Runtime-enforced resource ceilings for a single agent turn.
+Configure as a runtime default or override per turn via <a class="xref" href="MyAgents.Core.AgentTurnContext.html#MyAgents_Core_AgentTurnContext_Capabilities">Capabilities</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.ExecutionBudgetExceededException.html">ExecutionBudgetExceededException</a></dt>
+      <dd><p>Terminal exception thrown when an agent turn exceeds a configured <a class="xref" href="MyAgents.Core.Execution.ExecutionBudget.html">ExecutionBudget</a> ceiling.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider.html">InMemoryAgentTenantQuotaProvider</a></dt>
+      <dd><p>In-memory <a class="xref" href="MyAgents.Core.Execution.IAgentTenantQuotaProvider.html">IAgentTenantQuotaProvider</a> backed by a scope-keyed dictionary with an optional default fallback.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.SchemaVersionMismatchException.html">SchemaVersionMismatchException</a></dt>
+      <dd><p>Thrown at startup when the durable schema in a database does not match what this build can read, so a node refuses
+to run against a database it could corrupt (RFC 0012 R2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.TenantScopedRunBackend.html">TenantScopedRunBackend</a></dt>
+      <dd><p>Fail-closed decorator over <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a> that enforces tenant ownership
+via <a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html#MyAgents_Core_Execution_AgentRunRequest_ScopeKey">ScopeKey</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.TenantScopedScheduleStore.html">TenantScopedScheduleStore</a></dt>
+      <dd><p>Fail-closed decorator over <a class="xref" href="MyAgents.Core.Execution.IAgentScheduleStore.html">IAgentScheduleStore</a> that isolates schedules
+by <a class="xref" href="MyAgents.Core.Execution.AgentScheduleDefinition.html#MyAgents_Core_Execution_AgentScheduleDefinition_ScopeKey">ScopeKey</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.TokenBucketModelRateLimiter.html">TokenBucketModelRateLimiter</a></dt>
       <dd><p>In-process concurrency + requests-per-minute (RPM) limiter for <a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.TurnResumeState.html">TurnResumeState</a></dt>
+      <dd><p>Optional per-turn capability registered in <a class="xref" href="MyAgents.Core.AgentTurnContext.html#MyAgents_Core_AgentTurnContext_Capabilities">Capabilities</a> to resume
+a conversational turn from a previously persisted <a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a>.</p>
 </dd>
     </dl>
     <h3 id="interfaces">
@@ -169,13 +310,43 @@ claim, lease, and terminal transitions atomic within their own persistence bound
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html">IAgentRunControlPlane</a></dt>
+      <dd><p>Optional control-plane surface for inspecting durable runs, observing per-scope queue depths,
+and replaying terminal failed/cancelled/deadline-exceeded runs.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.IAgentRunHandler.html">IAgentRunHandler</a></dt>
       <dd><p>Executes one provider-neutral agent run payload.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IAgentRunNotificationSource.html">IAgentRunNotificationSource</a></dt>
+      <dd><p>Optional capability of a run backend: wake a waiting worker as soon as work is available instead of waiting for the
+next poll. Implementations must return <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a> when the timeout elapses, and must not throw when the
+transport is unavailable — a worker treats a missing notification as a slow poll, never as a failure.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IAgentScheduleStore.html">IAgentScheduleStore</a></dt>
+      <dd><p>Durable persistence boundary for recurring UTC agent run schedules.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IAgentTenantQuotaProvider.html">IAgentTenantQuotaProvider</a></dt>
+      <dd><p>Resolves per-scope <a class="xref" href="MyAgents.Core.Execution.AgentTenantQuota.html">AgentTenantQuota</a> overrides for multi-tenant run backends.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a></dt>
       <dd><p>Controls concurrent and rate-limited access to an AI model across parallel agents.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.ITurnCheckpointSink.html">ITurnCheckpointSink</a></dt>
+      <dd><p>Optional per-turn sink registered in <a class="xref" href="MyAgents.Core.AgentTurnContext.html#MyAgents_Core_AgentTurnContext_Capabilities">Capabilities</a> that receives
+<a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a> snapshots after each completed tool round and when a turn
+suspends for human-in-the-loop tool approval.</p>
 </dd>
     </dl>
     <h3 id="enums">
@@ -189,6 +360,27 @@ Enums
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html">AgentRunStatus</a></dt>
       <dd><p>Durable lifecycle state for a submitted agent run.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentScheduleStatus.html">AgentScheduleStatus</a></dt>
+      <dd><p>Lifecycle status of a durable agent run schedule.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnJournalState.html">AgentTurnJournalState</a></dt>
+      <dd><p>Lifecycle of one tool call inside the turn journal.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.ExecutionBudgetKind.html">ExecutionBudgetKind</a></dt>
+      <dd><p>Identifies which resource ceiling of an <a class="xref" href="MyAgents.Core.Execution.ExecutionBudget.html">ExecutionBudget</a> was exceeded.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.MissedOccurrencePolicy.html">MissedOccurrencePolicy</a></dt>
+      <dd><p>Controls how <a class="xref" href="MyAgents.Core.Execution.IAgentScheduleStore.html">IAgentScheduleStore</a>-backed schedulers handle occurrences
+that were missed while the scheduler was stopped or paused.</p>
 </dd>
     </dl>
 

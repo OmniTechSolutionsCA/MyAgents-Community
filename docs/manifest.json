@@ -1,6 +1,6 @@
 {
-  "docfx_version": "2.81.0+ba844df625370a6bd7c1ecab0d0ec4d1d9128ac4",
-  "source_base_path": "/Users/brucebeckley/Projects/MyAgents-Community/docs-src",
+  "docfx_version": "2.82.0+313077c44426d596596696a799f0d672bf347920",
+  "source_base_path": "Q:/Github/MyAgents-Community/docs-src",
   "xrefmap": "xrefmap.yml",
   "files": [
     {
@@ -1245,6 +1245,90 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoice.AutoChoice.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoice.AutoChoice.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoice.AutoChoice",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoice.AutoChoice.yml\" sourcestartlinenumber=\"1\">The model decides whether to call a tool.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoice.NoneChoice.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoice.NoneChoice.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoice.NoneChoice",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoice.NoneChoice.yml\" sourcestartlinenumber=\"1\">The model must not call any tool.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoice.RequiredChoice.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoice.RequiredChoice.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoice.RequiredChoice",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoice.RequiredChoice.yml\" sourcestartlinenumber=\"1\">The model must call at least one tool.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoice.SpecificToolChoice.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoice.SpecificToolChoice.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoice.SpecificToolChoice",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoice.SpecificToolChoice.yml\" sourcestartlinenumber=\"1\">The model must call a specific tool.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoice.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoice.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoice",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoice.yml\" sourcestartlinenumber=\"1\">Controls whether and how the model is allowed to call tools during a turn.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.AgentToolChoiceCapability.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.AgentToolChoiceCapability.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.AgentToolChoiceCapability",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.AgentToolChoiceCapability.yml\" sourcestartlinenumber=\"1\">Declares the default <xref href=\"MyAgents.Core.AgentToolChoice\" data-throw-if-not-resolved=\"false\"></xref> for an agent session.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.AgentTurnContext.yml",
       "output": {
         ".html": {
@@ -1581,6 +1665,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunClaimFilter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunClaimFilter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunClaimFilter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunClaimFilter.yml\" sourcestartlinenumber=\"1\">Optional routing filter supplied to <xref href=\"MyAgents.Core.Execution.IAgentRunBackend.ClaimAsync(System.String%2cSystem.TimeSpan%2cMyAgents.Core.Execution.AgentRunClaimFilter%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>\nso heterogeneous workers claim only runs for handlers and/or scopes they serve.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.AgentRunContext.yml",
       "output": {
         ".html": {
@@ -1637,6 +1735,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunIdempotency.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunIdempotency.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunIdempotency",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunIdempotency.yml\" sourcestartlinenumber=\"1\">The idempotency rule every <xref href=\"MyAgents.Core.Execution.IAgentRunBackend\" data-throw-if-not-resolved=\"false\"></xref> applies on submit. A key deduplicates within its\n<xref href=\"MyAgents.Core.Execution.AgentRunRequest.ScopeKey\" data-throw-if-not-resolved=\"false\"></xref> only. A repeat submission with the same key returns the existing run when it\nis the same request, and is rejected with <xref href=\"MyAgents.Core.Execution.AgentRunIdempotencyConflictException\" data-throw-if-not-resolved=\"false\"></xref> when it is not.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunIdempotencyConflictException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunIdempotencyConflictException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunIdempotencyConflictException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunIdempotencyConflictException.yml\" sourcestartlinenumber=\"1\">Raised when an <xref href=\"MyAgents.Core.Execution.AgentRunRequest.IdempotencyKey\" data-throw-if-not-resolved=\"false\"></xref> already identifies a run in the same scope, but the new\nsubmission is a different request (see <xref href=\"MyAgents.Core.Execution.AgentRunIdempotency.IsSameRequest(MyAgents.Core.Execution.AgentRunRequest%2cMyAgents.Core.Execution.AgentRunRequest)\" data-throw-if-not-resolved=\"false\"></xref>). Returning the existing run\nwould silently drop the new work, so the submission is rejected instead.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.AgentRunLease.yml",
       "output": {
         ".html": {
@@ -1665,6 +1791,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunQuery.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunQuery.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunQuery",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunQuery.yml\" sourcestartlinenumber=\"1\">Filter criteria for listing durable agent runs via <xref href=\"MyAgents.Core.Execution.IAgentRunControlPlane\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.AgentRunRecord.yml",
       "output": {
         ".html": {
@@ -1676,6 +1816,48 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.AgentRunRecord",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunRecord.yml\" sourcestartlinenumber=\"1\">Current durable state and outcome for a logical agent run.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunReplay.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunReplay.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunReplay",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunReplay.yml\" sourcestartlinenumber=\"1\">Shared, provider-neutral replay semantics for <xref href=\"MyAgents.Core.Execution.IAgentRunControlPlane\" data-throw-if-not-resolved=\"false\"></xref> implementations.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunReplayBatchResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunReplayBatchResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunReplayBatchResult",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunReplayBatchResult.yml\" sourcestartlinenumber=\"1\">Outcome of <xref href=\"MyAgents.Core.Execution.IAgentRunControlPlane.ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentRunReplayedRun.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentRunReplayedRun.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentRunReplayedRun",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentRunReplayedRun.yml\" sourcestartlinenumber=\"1\">One run replayed by <xref href=\"MyAgents.Core.Execution.IAgentRunControlPlane.ReplayBatchAsync(MyAgents.Core.Execution.AgentRunQuery%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1721,6 +1903,216 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentScheduleDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentScheduleDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentScheduleDefinition",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentScheduleDefinition.yml\" sourcestartlinenumber=\"1\">Configuration for a durable recurring UTC schedule targeting a registered <xref href=\"MyAgents.Core.Execution.IAgentRunHandler\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentScheduleRecord.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentScheduleRecord.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentScheduleRecord",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentScheduleRecord.yml\" sourcestartlinenumber=\"1\">Persisted state of a durable recurring agent run schedule.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentScheduleStatus.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentScheduleStatus.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentScheduleStatus",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentScheduleStatus.yml\" sourcestartlinenumber=\"1\">Lifecycle status of a durable agent run schedule.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentScopeQueueDepth.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentScopeQueueDepth.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentScopeQueueDepth",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentScopeQueueDepth.yml\" sourcestartlinenumber=\"1\">Aggregate run counts for a single scope key, used for multi-tenant queue visibility and alerting.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTenantQuota.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTenantQuota.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTenantQuota",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTenantQuota.yml\" sourcestartlinenumber=\"1\">Per-tenant admission, concurrency, and execution budget limits.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpoint.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpoint.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnCheckpoint",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpoint.yml\" sourcestartlinenumber=\"1\">Serializable, provider-neutral snapshot of an in-progress conversational turn\ncaptured at a tool-round boundary or when suspended for human-in-the-loop approval.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointMessage.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointMessage.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnCheckpointMessage",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpointMessage.yml\" sourcestartlinenumber=\"1\">Provider-neutral transcript entry stored inside an <xref href=\"MyAgents.Core.Execution.AgentTurnCheckpoint\" data-throw-if-not-resolved=\"false\"></xref>.\nPreserves text, tool calls, and tool results across durable restarts without coupling\n<code>MyAgents.Core</code> to a specific chat provider type.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointToolCall.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointToolCall.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnCheckpointToolCall",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpointToolCall.yml\" sourcestartlinenumber=\"1\">Represents a single tool call requested by the model inside a checkpointed message.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointToolResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointToolResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnCheckpointToolResult",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpointToolResult.yml\" sourcestartlinenumber=\"1\">Represents a single tool execution result inside a checkpointed message.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnJournalEntry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnJournalEntry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnJournalEntry",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnJournalEntry.yml\" sourcestartlinenumber=\"1\">One journal entry for a tool call inside an <xref href=\"MyAgents.Core.Execution.AgentTurnCheckpoint\" data-throw-if-not-resolved=\"false\"></xref>. The journal is what lets a resumed turn\nanswer &quot;did this call already happen?&quot; without asking the tool (RFC 0013).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnJournalState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnJournalState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnJournalState",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnJournalState.yml\" sourcestartlinenumber=\"1\">Lifecycle of one tool call inside the turn journal.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.CronSchedule.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.CronSchedule.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.CronSchedule",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.CronSchedule.yml\" sourcestartlinenumber=\"1\">Zero-dependency, NativeAOT-safe 5-field UTC cron expression parser and evaluator\n(<code>minute hour day-of-month month day-of-week</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.ExecutionBudget.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.ExecutionBudget.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.ExecutionBudget",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.ExecutionBudget.yml\" sourcestartlinenumber=\"1\">Runtime-enforced resource ceilings for a single agent turn.\nConfigure as a runtime default or override per turn via <xref href=\"MyAgents.Core.AgentTurnContext.Capabilities\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.ExecutionBudgetExceededException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.ExecutionBudgetExceededException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.ExecutionBudgetExceededException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.ExecutionBudgetExceededException.yml\" sourcestartlinenumber=\"1\">Terminal exception thrown when an agent turn exceeds a configured <xref href=\"MyAgents.Core.Execution.ExecutionBudget\" data-throw-if-not-resolved=\"false\"></xref> ceiling.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.ExecutionBudgetKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.ExecutionBudgetKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.ExecutionBudgetKind",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.ExecutionBudgetKind.yml\" sourcestartlinenumber=\"1\">Identifies which resource ceiling of an <xref href=\"MyAgents.Core.Execution.ExecutionBudget\" data-throw-if-not-resolved=\"false\"></xref> was exceeded.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.IAgentRunBackend.yml",
       "output": {
         ".html": {
@@ -1763,6 +2155,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IAgentRunControlPlane.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IAgentRunControlPlane.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IAgentRunControlPlane",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentRunControlPlane.yml\" sourcestartlinenumber=\"1\">Optional control-plane surface for inspecting durable runs, observing per-scope queue depths,\nand replaying terminal failed/cancelled/deadline-exceeded runs.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.IAgentRunHandler.yml",
       "output": {
         ".html": {
@@ -1774,6 +2180,48 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.IAgentRunHandler",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentRunHandler.yml\" sourcestartlinenumber=\"1\">Executes one provider-neutral agent run payload.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IAgentRunNotificationSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IAgentRunNotificationSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IAgentRunNotificationSource",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentRunNotificationSource.yml\" sourcestartlinenumber=\"1\">Optional capability of a run backend: wake a waiting worker as soon as work is available instead of waiting for the\nnext poll. Implementations must return <a href=\"https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool\">false</a> when the timeout elapses, and must not throw when the\ntransport is unavailable — a worker treats a missing notification as a slow poll, never as a failure.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IAgentScheduleStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IAgentScheduleStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IAgentScheduleStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentScheduleStore.yml\" sourcestartlinenumber=\"1\">Durable persistence boundary for recurring UTC agent run schedules.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IAgentTenantQuotaProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IAgentTenantQuotaProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IAgentTenantQuotaProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IAgentTenantQuotaProvider.yml\" sourcestartlinenumber=\"1\">Resolves per-scope <xref href=\"MyAgents.Core.Execution.AgentTenantQuota\" data-throw-if-not-resolved=\"false\"></xref> overrides for multi-tenant run backends.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1791,6 +2239,90 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.ITurnCheckpointSink.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.ITurnCheckpointSink.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.ITurnCheckpointSink",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.ITurnCheckpointSink.yml\" sourcestartlinenumber=\"1\">Optional per-turn sink registered in <xref href=\"MyAgents.Core.AgentTurnContext.Capabilities\" data-throw-if-not-resolved=\"false\"></xref> that receives\n<xref href=\"MyAgents.Core.Execution.AgentTurnCheckpoint\" data-throw-if-not-resolved=\"false\"></xref> snapshots after each completed tool round and when a turn\nsuspends for human-in-the-loop tool approval.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider.yml\" sourcestartlinenumber=\"1\">In-memory <xref href=\"MyAgents.Core.Execution.IAgentTenantQuotaProvider\" data-throw-if-not-resolved=\"false\"></xref> backed by a scope-keyed dictionary with an optional default fallback.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.MissedOccurrencePolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.MissedOccurrencePolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.MissedOccurrencePolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.MissedOccurrencePolicy.yml\" sourcestartlinenumber=\"1\">Controls how <xref href=\"MyAgents.Core.Execution.IAgentScheduleStore\" data-throw-if-not-resolved=\"false\"></xref>-backed schedulers handle occurrences\nthat were missed while the scheduler was stopped or paused.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.SchemaVersionMismatchException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.SchemaVersionMismatchException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.SchemaVersionMismatchException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.SchemaVersionMismatchException.yml\" sourcestartlinenumber=\"1\">Thrown at startup when the durable schema in a database does not match what this build can read, so a node refuses\nto run against a database it could corrupt (RFC 0012 R2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.TenantScopedRunBackend.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.TenantScopedRunBackend.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.TenantScopedRunBackend",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TenantScopedRunBackend.yml\" sourcestartlinenumber=\"1\">Fail-closed decorator over <xref href=\"MyAgents.Core.Execution.IAgentRunBackend\" data-throw-if-not-resolved=\"false\"></xref> that enforces tenant ownership\nvia <xref href=\"MyAgents.Core.Execution.AgentRunRequest.ScopeKey\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.TenantScopedScheduleStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.TenantScopedScheduleStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.TenantScopedScheduleStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TenantScopedScheduleStore.yml\" sourcestartlinenumber=\"1\">Fail-closed decorator over <xref href=\"MyAgents.Core.Execution.IAgentScheduleStore\" data-throw-if-not-resolved=\"false\"></xref> that isolates schedules\nby <xref href=\"MyAgents.Core.Execution.AgentScheduleDefinition.ScopeKey\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.yml",
       "output": {
         ".html": {
@@ -1802,6 +2334,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.TokenBucketModelRateLimiter",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.yml\" sourcestartlinenumber=\"1\">In-process concurrency + requests-per-minute (RPM) limiter for <xref href=\"MyAgents.Core.Execution.IModelRateLimiter\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.TurnResumeState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.TurnResumeState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.TurnResumeState",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TurnResumeState.yml\" sourcestartlinenumber=\"1\">Optional per-turn capability registered in <xref href=\"MyAgents.Core.AgentTurnContext.Capabilities\" data-throw-if-not-resolved=\"false\"></xref> to resume\na conversational turn from a previously persisted <xref href=\"MyAgents.Core.Execution.AgentTurnCheckpoint\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2365,6 +2911,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Memory.TenantScopedMemoryStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Memory.TenantScopedMemoryStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Memory.TenantScopedMemoryStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Memory.TenantScopedMemoryStore.yml\" sourcestartlinenumber=\"1\">Decorator over <xref href=\"MyAgents.Core.Memory.IMemoryStore\" data-throw-if-not-resolved=\"false\"></xref> that transparently partitions every namespace\nunder <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory access.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Memory.yml",
       "output": {
         ".html": {
@@ -2659,6 +3219,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Security.AgentTenantContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Security.AgentTenantContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Security.AgentTenantContext",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Security.AgentTenantContext.yml\" sourcestartlinenumber=\"1\">Validated tenant identity used to isolate durable runs, schedules, and memory across tenants.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Security.AsyncLocalAgentTenantContextAccessor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Security.AsyncLocalAgentTenantContextAccessor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Security.AsyncLocalAgentTenantContextAccessor",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Security.AsyncLocalAgentTenantContextAccessor.yml\" sourcestartlinenumber=\"1\">Default <xref href=\"MyAgents.Core.Security.IAgentTenantContextAccessor\" data-throw-if-not-resolved=\"false\"></xref> backed by <xref href=\"System.Threading.AsyncLocal%601\" data-throw-if-not-resolved=\"false\"></xref> with nested scope restoration.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Security.CanaryDisposition.yml",
       "output": {
         ".html": {
@@ -2768,6 +3356,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Security.EgressSeverity",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Security.EgressSeverity.yml\" sourcestartlinenumber=\"1\">Confidence of an <xref href=\"MyAgents.Core.Security.EgressFinding\" data-throw-if-not-resolved=\"false\"></xref>. Ordered, so a scan result's overall severity is\nthe maximum over its findings.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Security.IAgentTenantContextAccessor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Security.IAgentTenantContextAccessor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Security.IAgentTenantContextAccessor",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Security.IAgentTenantContextAccessor.yml\" sourcestartlinenumber=\"1\">Provides ambient access to the active <xref href=\"MyAgents.Core.Security.AgentTenantContext\" data-throw-if-not-resolved=\"false\"></xref> across async execution flows.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3107,6 +3709,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.AgentToolContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.AgentToolContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.AgentToolContext",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.AgentToolContext.yml\" sourcestartlinenumber=\"1\">Access to the invocation of the tool currently executing.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.AgentToolInvocation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.AgentToolInvocation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.AgentToolInvocation",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.AgentToolInvocation.yml\" sourcestartlinenumber=\"1\">Ambient information about the tool call currently executing, so a tool that writes to an external system can\ndeduplicate its own side effect across retries (RFC 0013).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Tools.DefaultProcessRunner.yml",
       "output": {
         ".html": {
@@ -3146,6 +3776,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Tools.HandoffTool",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.HandoffTool.yml\" sourcestartlinenumber=\"1\">A tool that allows an agent to explicitly hand off the conversation to another agent.\nThe orchestrator (e.g., <xref href=\"MyAgents.Core.Workflows.WorkflowSteps.RunHandoffAsync%60%601(MyAgents.Core.Workflows.IWorkflowSession%7b%60%600%7d%2cSystem.String%2cSystem.Collections.Generic.IReadOnlyList%7bMyAgents.Core.AgentMessage%7d%2cSystem.Func%7bMyAgents.Core.AgentTurnResult%2cSystem.Int32%2cSystem.String%7d%2cMyAgents.Core.ITerminationCondition%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>)\ncan detect this tool call and perform the switch.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.IContentTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.IContentTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.IContentTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.IContentTool.yml\" sourcestartlinenumber=\"1\">Optional extension of <xref href=\"MyAgents.Core.Tools.ITool\" data-throw-if-not-resolved=\"false\"></xref> for tools that produce multi-modal results\n(images, audio, documents, resource links) instead of a single text payload.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3205,6 +3849,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ResilientTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ResilientTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ResilientTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ResilientTool.yml\" sourcestartlinenumber=\"1\">Decorates an <xref href=\"MyAgents.Core.Tools.ITool\" data-throw-if-not-resolved=\"false\"></xref> with an optional per-invocation timeout and an optional\nretry policy, without changing the tool's advertised name, description, or schema.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Tools.ToolCallObservation.yml",
       "output": {
         ".html": {
@@ -3219,6 +3877,174 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolContentText.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolContentText.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolContentText",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolContentText.yml\" sourcestartlinenumber=\"1\">Produces a plain-text projection of tool result content parts. Used by observers,\ntrace sinks, and runtimes that can only carry text to the model.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolErrorBudgetExceededException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolErrorBudgetExceededException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolErrorBudgetExceededException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolErrorBudgetExceededException.yml\" sourcestartlinenumber=\"1\">Thrown when a tool fails on every call for more consecutive rounds than the configured\n<xref href=\"MyAgents.Core.Tools.ToolErrorPolicy.MaxConsecutiveErrors\" data-throw-if-not-resolved=\"false\"></xref> budget allows.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolErrorMode.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolErrorMode.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolErrorMode",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolErrorMode.yml\" sourcestartlinenumber=\"1\">Controls how a tool invocation failure is surfaced to the agent loop.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolErrorPayload.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolErrorPayload.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolErrorPayload",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolErrorPayload.yml\" sourcestartlinenumber=\"1\">Builds the JSON payload returned to the model when a tool fails and\n<xref href=\"MyAgents.Core.Tools.ToolErrorMode.ReturnToModel\" data-throw-if-not-resolved=\"false\"></xref> is enabled.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolErrorPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolErrorPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolErrorPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolErrorPolicy.yml\" sourcestartlinenumber=\"1\">Per-tool override of how a tool invocation failure is surfaced to the agent loop.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolFailureException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolFailureException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolFailureException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolFailureException.yml\" sourcestartlinenumber=\"1\">Signals a tool failure together with an explicit retryability classification, so the agent\nloop and any configured retry policy can distinguish transient failures from terminal ones.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolLoopExitBehavior.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolLoopExitBehavior.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolLoopExitBehavior",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolLoopExitBehavior.yml\" sourcestartlinenumber=\"1\">Describes what happens when a tool loop limit is reached.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolLoopGuard.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolLoopGuard.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolLoopGuard",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolLoopGuard.yml\" sourcestartlinenumber=\"1\">Tracks per-tool and per-signature call counts for a single turn and reports when a\n<xref href=\"MyAgents.Core.Tools.ToolLoopPolicy\" data-throw-if-not-resolved=\"false\"></xref> limit is exceeded.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolLoopLimitExceededException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolLoopLimitExceededException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolLoopLimitExceededException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolLoopLimitExceededException.yml\" sourcestartlinenumber=\"1\">Thrown when a tool is called more often than the configured <xref href=\"MyAgents.Core.Tools.ToolLoopPolicy\" data-throw-if-not-resolved=\"false\"></xref> allows\nand <xref href=\"MyAgents.Core.Tools.ToolLoopPolicy.ExitBehavior\" data-throw-if-not-resolved=\"false\"></xref> is <xref href=\"MyAgents.Core.Tools.ToolLoopExitBehavior.Error\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolLoopPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolLoopPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolLoopPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolLoopPolicy.yml\" sourcestartlinenumber=\"1\">Bounds how often a single tool may be called within one turn, independently of the overall\nround-trip limit.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolPolicy.yml\" sourcestartlinenumber=\"1\">The per-tool policy overrides registered in a <xref href=\"MyAgents.Core.Tools.ToolPolicyRegistry\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolPolicyRegistry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolPolicyRegistry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolPolicyRegistry",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolPolicyRegistry.yml\" sourcestartlinenumber=\"1\">Holds per-tool overrides for error surfacing and retry behavior.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Tools.ToolResultObservation.yml",
       "output": {
         ".html": {
@@ -3230,6 +4056,34 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Tools.ToolResultObservation",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolResultObservation.yml\" sourcestartlinenumber=\"1\">Describes the result of a completed tool call.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolRetryExecutor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolRetryExecutor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolRetryExecutor",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolRetryExecutor.yml\" sourcestartlinenumber=\"1\">Executes a tool invocation under a <xref href=\"MyAgents.Core.Tools.ToolRetryPolicy\" data-throw-if-not-resolved=\"false\"></xref>, applying a per-attempt\ntimeout, exponential backoff, jitter, and a retryability predicate.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.ToolRetryPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.ToolRetryPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.ToolRetryPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.ToolRetryPolicy.yml\" sourcestartlinenumber=\"1\">Describes how a tool invocation is retried and timed out.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4283,20 +5137,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/MyAgents.Core.Workflows.SqliteCheckpointer.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/MyAgents.Core.Workflows.SqliteCheckpointer.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "MyAgents.Core.Workflows.SqliteCheckpointer",
-      "Summary": "<p sourcefile=\"api/MyAgents.Core.Workflows.SqliteCheckpointer.yml\" sourcestartlinenumber=\"1\">SQLite-backed implementation of <xref href=\"MyAgents.Core.Workflows.IWorkflowCheckpointer\" data-throw-if-not-resolved=\"false\"></xref>.\nStores workflow snapshots in a local SQLite database for durable persistence.\nConfigures write-ahead logging (WAL) for high throughput.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Workflows.WorkflowHost.yml",
       "output": {
         ".html": {
@@ -4714,6 +5554,48 @@
       "IsMRef": true,
       "Title": "MyAgents.Mcp.ReloadMcpServerTool",
       "Summary": "<p sourcefile=\"api/MyAgents.Mcp.ReloadMcpServerTool.yml\" sourcestartlinenumber=\"1\">Tool that triggers hot-reloading of tools on specific or all active MCP servers.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Mcp.Server.AgentMcpServer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Mcp.Server.AgentMcpServer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Mcp.Server.AgentMcpServer",
+      "Summary": "<p sourcefile=\"api/MyAgents.Mcp.Server.AgentMcpServer.yml\" sourcestartlinenumber=\"1\">Exposes a MyAgents tool catalog as an MCP server, so any MCP client can call the same tools an\nagent uses.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Mcp.Server.McpServerToolAdapter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Mcp.Server.McpServerToolAdapter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Mcp.Server.McpServerToolAdapter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Mcp.Server.McpServerToolAdapter.yml\" sourcestartlinenumber=\"1\">Exposes a MyAgents <xref href=\"MyAgents.Core.Tools.ITool\" data-throw-if-not-resolved=\"false\"></xref> as an MCP server tool.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Mcp.Server.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Mcp.Server.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Mcp.Server",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -5459,20 +6341,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/MyAgents.Memory.SqliteMemoryStore.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/MyAgents.Memory.SqliteMemoryStore.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "MyAgents.Memory.SqliteMemoryStore",
-      "Summary": "<p sourcefile=\"api/MyAgents.Memory.SqliteMemoryStore.yml\" sourcestartlinenumber=\"1\">Durable SQLite-backed implementation of <xref href=\"MyAgents.Memory.IVectorMemoryStore\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"MyAgents.Core.Memory.IMemoryStoreChangeNotifier\" data-throw-if-not-resolved=\"false\"></xref>.\nPersists <xref href=\"MyAgents.Core.Memory.MemoryEntry\" data-throw-if-not-resolved=\"false\"></xref> records, JSON metadata, and pre-normalized float embeddings in a single SQLite database\nwhile maintaining an in-memory cache for microsecond-latency SIMD <xref href=\"System.Numerics.Tensors.TensorPrimitives.Dot(System.ReadOnlySpan%7bSystem.Single%7d%2cSystem.ReadOnlySpan%7bSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref> vector search.\nAlso skips redundant embedding generation when upserting an entry whose content is unchanged.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Memory.TextChunk.yml",
       "output": {
         ".html": {
@@ -5725,6 +6593,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.AgentRunSchedulerOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.AgentRunSchedulerOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.AgentRunSchedulerOptions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.AgentRunSchedulerOptions.yml\" sourcestartlinenumber=\"1\">Configuration options for <xref href=\"MyAgents.Runtime.Workers.AgentRunSchedulerService\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.AgentRunSchedulerService.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.AgentRunSchedulerService.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.AgentRunSchedulerService",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.AgentRunSchedulerService.yml\" sourcestartlinenumber=\"1\">Generic Host background service that evaluates due <xref href=\"MyAgents.Core.Execution.IAgentScheduleStore\" data-throw-if-not-resolved=\"false\"></xref> records\nand submits at most one durable <xref href=\"MyAgents.Core.Execution.AgentRunRequest\" data-throw-if-not-resolved=\"false\"></xref> per scheduled UTC occurrence.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Runtime.Workers.AgentRunTraceSummary.yml",
       "output": {
         ".html": {
@@ -5777,7 +6673,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.ChatAgentRunCheckpoint",
-      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.yml\" sourcestartlinenumber=\"1\">Checkpoint state persisted when a conversational <xref href=\"MyAgents.Core.IAgentSession\" data-throw-if-not-resolved=\"false\"></xref> run\npauses for asynchronous human-in-the-loop tool approval.</p>\n"
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.yml\" sourcestartlinenumber=\"1\">Checkpoint state persisted when a conversational <xref href=\"MyAgents.Core.IAgentSession\" data-throw-if-not-resolved=\"false\"></xref> run\ncommits a mid-turn tool-round checkpoint or pauses for asynchronous human-in-the-loop tool approval.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5791,7 +6687,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.ChatAgentRunHandler",
-      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunHandler.yml\" sourcestartlinenumber=\"1\">Adapts a conversational <xref href=\"MyAgents.Core.AgentDefinition\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"MyAgents.Core.IAgentSessionFactory\" data-throw-if-not-resolved=\"false\"></xref>\nto the durable <xref href=\"MyAgents.Core.Execution.IAgentRunHandler\" data-throw-if-not-resolved=\"false\"></xref> contract, supporting asynchronous\nsuspend/resume on <xref href=\"MyAgents.Core.ToolApprovalRequiredException\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ChatAgentRunHandler.yml\" sourcestartlinenumber=\"1\">Adapts a conversational <xref href=\"MyAgents.Core.AgentDefinition\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"MyAgents.Core.IAgentSessionFactory\" data-throw-if-not-resolved=\"false\"></xref>\nto the durable <xref href=\"MyAgents.Core.Execution.IAgentRunHandler\" data-throw-if-not-resolved=\"false\"></xref> contract, supporting mid-turn tool-round\ncheckpointing and exact asynchronous suspend/resume on <xref href=\"MyAgents.Core.ToolApprovalRequiredException\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5806,6 +6702,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend",
       "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed durable <xref href=\"MyAgents.Core.Execution.IAgentRunBackend\" data-throw-if-not-resolved=\"false\"></xref> supporting multi-node horizontal\nscaling via <code>FOR UPDATE SKIP LOCKED</code> work claiming and atomic fencing tokens.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed durable <xref href=\"MyAgents.Core.Execution.IAgentScheduleStore\" data-throw-if-not-resolved=\"false\"></xref> supporting multi-node horizontal\nscaling with atomic compare-and-swap watermark advancement.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5876,6 +6786,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend",
       "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentRunBackend.yml\" sourcestartlinenumber=\"1\">SQLite-backed run lifecycle store for durable single-machine deployments and development.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore.yml\" sourcestartlinenumber=\"1\">SQLite-backed durable store for recurring UTC agent run schedules.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -6148,10 +7072,60 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/execution/aspire-integration.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/execution/aspire-integration.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/execution/durable-runs.md",
       "output": {
         ".html": {
           "relative_path": "docs/execution/durable-runs.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/execution/durable-scheduling.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/execution/durable-scheduling.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/execution/mid-turn-checkpointing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/execution/mid-turn-checkpointing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/execution/multi-tenant-control-plane.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/execution/multi-tenant-control-plane.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/execution/scoped-worker-claiming.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/execution/scoped-worker-claiming.html"
         }
       },
       "version": ""
@@ -6198,10 +7172,30 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/governance/execution-budgets-and-telemetry.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/governance/execution-budgets-and-telemetry.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/governance/guardrails-and-resilience.md",
       "output": {
         ".html": {
           "relative_path": "docs/governance/guardrails-and-resilience.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/governance/tenant-isolation.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/governance/tenant-isolation.html"
         }
       },
       "version": ""
@@ -6252,6 +7246,46 @@
       "output": {
         ".html": {
           "relative_path": "docs/memory/hybrid-rag.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/performance/coverage-gate.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/performance/coverage-gate.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/performance/load-and-soak.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/performance/load-and-soak.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/releases/2.0-migration.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/releases/2.0-migration.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/releases/support-and-versioning.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/releases/support-and-versioning.html"
         }
       },
       "version": ""

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Tenant Isolation &amp; Fair Multi-Tenant Execution (RFC 0006) | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Tenant Isolation &amp; Fair Multi-Tenant Execution (RFC 0006) | MyAgents Community Documentation ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/governance/tenant-isolation.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="tenant-isolation--fair-multi-tenant-execution-rfc-0006">Tenant Isolation &amp; Fair Multi-Tenant Execution (RFC 0006)</h1>
+
+<p>MyAgents Community provides fail-closed tenant isolation decorators in <code>MyAgents.Core</code> and fair multi-tenant claiming in <code>MyAgents.Runtime.Workers.Sqlite</code> and <code>MyAgents.Runtime.Workers.Postgres</code>.</p>
+<h2 id="isolation-decorators">Isolation Decorators</h2>
+<p>Wrap your shared infrastructure stores with a per-tenant decorator bound to the authenticated caller's <code>TenantId</code>:</p>
+<pre><code class="lang-csharp">var tenantRuns = new TenantScopedRunBackend(sharedRunBackend, tenantId);
+var tenantSchedules = new TenantScopedScheduleStore(sharedScheduleStore, tenantId);
+var tenantMemory = new TenantScopedMemoryStore(sharedMemoryStore, tenantId);
+</code></pre>
+<ul>
+<li><strong><code>TenantScopedRunBackend</code>:</strong> Automatically stamps <code>ScopeKey = tenantId</code> on <code>SubmitAsync</code> (rejecting mismatched scopes) and fails closed (<code>null</code> / <code>false</code>) on cross-tenant <code>GetAsync</code>, <code>CancelAsync</code>, and <code>ResumeAsync</code>.</li>
+<li><strong><code>TenantScopedScheduleStore</code>:</strong> Automatically scopes <code>UpsertAsync</code>, filters <code>ListAsync</code> / <code>ListDueAsync</code>, and blocks cross-tenant <code>GetAsync</code>, <code>PauseAsync</code>, <code>ResumeAsync</code>, and <code>RemoveAsync</code>.</li>
+<li><strong><code>TenantScopedMemoryStore</code>:</strong> Transparently partitions every namespace under <code>tenant:{tenantId}:{ns}</code> across any <code>IMemoryStore</code> (InMemory, SQLite, Postgres).</li>
+</ul>
+<h2 id="noisy-neighbor-protection--fair-claiming">Noisy-Neighbor Protection &amp; Fair Claiming</h2>
+<p>Configure <code>AgentRunBackendOptions</code> on <code>SqliteAgentRunBackend</code> or <code>PostgresAgentRunBackend</code>:</p>
+<pre><code class="lang-csharp">var options = new AgentRunBackendOptions
+{
+    MaxLeasedRunsPerScope = 4,
+    MaxOutstandingRunsPerScope = 100
+};
+</code></pre>
+<p><code>PostgresAgentRunBackend.ClaimAsync</code> enforces <code>MaxLeasedRunsPerScope</code> and orders claimable runs by least-active-leases-per-scope first (<code>FOR UPDATE SKIP LOCKED</code>), preventing a high-volume tenant from starving quieter tenants.</p>
+<h2 id="related-reading">Related Reading</h2>
+<ul>
+<li><a href="../execution/durable-runs.html">Durable Runs &amp; Batch Workers</a></li>
+<li><a href="../execution/durable-scheduling.html">Durable Scheduling (RFC 0003)</a></li>
+<li><a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/design/0006-tenant-isolation.md">RFC 0006 Design Document</a></li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/governance/tenant-isolation.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

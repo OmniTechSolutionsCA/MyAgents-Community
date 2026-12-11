@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_Workflows_GraphSnapshot" data-uid="MyAgents.Core.Workflows.GraphSnapshot" class="text-break">
-Class GraphSnapshot  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class GraphSnapshot</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -158,11 +165,11 @@ features of <a class="xref" href="MyAgents.Core.Workflows.AgentGraph-1.html">Age
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot__ctor_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.#ctor*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot__ctor_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.#ctor*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot__ctor_System_String_System_String_System_String_System_String_System_Int32_System_String_System_DateTimeOffset_System_String_System_String_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.#ctor(System.String,System.String,System.String,System.String,System.Int32,System.String,System.DateTimeOffset,System.String,System.String)">
-  GraphSnapshot(string, string, string, string, int, string, DateTimeOffset, string?, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GraphSnapshot(string, string, string, string, int, string, DateTimeOffset, string?, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A versioned, immutable point-in-time snapshot of the graph state captured
@@ -225,43 +232,11 @@ this is the root (un-branched) session.</p>
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_BranchLabel_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchLabel*"></a>
-
-  <h3 id="MyAgents_Core_Workflows_GraphSnapshot_BranchLabel" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchLabel">
-  BranchLabel
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L53"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Optional branch label that can be surfaced in local studio views.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? BranchLabel { get; init; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_BranchedFromSessionId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchedFromSessionId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_BranchedFromSessionId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchedFromSessionId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_BranchedFromSessionId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchedFromSessionId">
-  BranchedFromSessionId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L38"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BranchedFromSessionId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Session ID of the original session from which this branched session was created via
@@ -291,11 +266,43 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_CreatedAt_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.CreatedAt*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_BranchLabel_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchLabel*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Workflows_GraphSnapshot_BranchLabel" data-uid="MyAgents.Core.Workflows.GraphSnapshot.BranchLabel">
+    <span dir="auto">BranchLabel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional branch label that can be surfaced in local studio views.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? BranchLabel { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_CreatedAt_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.CreatedAt*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_CreatedAt" data-uid="MyAgents.Core.Workflows.GraphSnapshot.CreatedAt">
-  CreatedAt
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L36"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CreatedAt</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>UTC timestamp when this snapshot was created.</p>
@@ -323,11 +330,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_NodeName_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.NodeName*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_NodeName_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.NodeName*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_NodeName" data-uid="MyAgents.Core.Workflows.GraphSnapshot.NodeName">
-  NodeName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L33"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NodeName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L33"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the node that produced this snapshot.</p>
@@ -355,11 +362,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_ParentSnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ParentSnapshotId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_ParentSnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ParentSnapshotId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_ParentSnapshotId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ParentSnapshotId">
-  ParentSnapshotId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L37"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ParentSnapshotId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Snapshot ID of the immediately preceding snapshot in this session's execution chain.
@@ -388,11 +395,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_ReplayedFromSnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ReplayedFromSnapshotId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_ReplayedFromSnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ReplayedFromSnapshotId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_ReplayedFromSnapshotId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ReplayedFromSnapshotId">
-  ReplayedFromSnapshotId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L48"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReplayedFromSnapshotId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional replay metadata describing which historical snapshot this state was replayed from.</p>
@@ -420,11 +427,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_ResumeFromNode_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ResumeFromNode*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_ResumeFromNode_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ResumeFromNode*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_ResumeFromNode" data-uid="MyAgents.Core.Workflows.GraphSnapshot.ResumeFromNode">
-  ResumeFromNode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L43"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResumeFromNode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The next node a replay/resume should continue from when known.</p>
@@ -452,11 +459,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_SessionId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SessionId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_SessionId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SessionId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_SessionId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SessionId">
-  SessionId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L31"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SessionId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L31"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The session this snapshot belongs to.</p>
@@ -484,11 +491,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_SnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SnapshotId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_SnapshotId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SnapshotId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_SnapshotId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.SnapshotId">
-  SnapshotId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L30"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SnapshotId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unique snapshot identifier (e.g. <code>&quot;snap-{guid}&quot;</code>).</p>
@@ -516,11 +523,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_StateJson_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateJson*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_StateJson_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateJson*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_StateJson" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateJson">
-  StateJson
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L35"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StateJson</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>JSON-serialized graph state after this node completed.</p>
@@ -548,11 +555,11 @@ this is the root (un-branched) session.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_StateVersion_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateVersion*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_StateVersion_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateVersion*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_StateVersion" data-uid="MyAgents.Core.Workflows.GraphSnapshot.StateVersion">
-  StateVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L34"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StateVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Monotonically increasing version within the session. Starts at 1 and increments
@@ -581,11 +588,11 @@ after each node execution (including parallel fan-out branches).</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_GraphSnapshot_WorkflowId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.WorkflowId*"></a>
+  <a id="MyAgents_Core_Workflows_GraphSnapshot_WorkflowId_" data-uid="MyAgents.Core.Workflows.GraphSnapshot.WorkflowId*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_GraphSnapshot_WorkflowId" data-uid="MyAgents.Core.Workflows.GraphSnapshot.WorkflowId">
-  WorkflowId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L32"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WorkflowId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/GraphSnapshot.cs/#L32"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Identifies the graph type (e.g. <code>&quot;AgentGraph&lt;MyState&gt;&quot;</code>).</p>

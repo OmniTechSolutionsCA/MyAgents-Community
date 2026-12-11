@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -125,6 +131,17 @@ Other parameter and return types use reflection-based System.Text.Json serializa
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.AgentToolContext.html">AgentToolContext</a></dt>
+      <dd><p>Access to the invocation of the tool currently executing.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.AgentToolInvocation.html">AgentToolInvocation</a></dt>
+      <dd><p>Ambient information about the tool call currently executing, so a tool that writes to an external system can
+deduplicate its own side effect across retries (RFC 0013).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Tools.DefaultProcessRunner.html">DefaultProcessRunner</a></dt>
       <dd><p>Default <a class="xref" href="MyAgents.Core.Tools.IProcessRunner.html">IProcessRunner</a> implementation that uses <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.diagnostics.process">Process</a>.</p>
 </dd>
@@ -148,8 +165,71 @@ can detect this tool call and perform the switch.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ResilientTool.html">ResilientTool</a></dt>
+      <dd><p>Decorates an <a class="xref" href="MyAgents.Core.Tools.ITool.html">ITool</a> with an optional per-invocation timeout and an optional
+retry policy, without changing the tool's advertised name, description, or schema.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Tools.ToolCallObservation.html">ToolCallObservation</a></dt>
       <dd><p>Describes a tool call that was about to be (or was) invoked by the agent.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolContentText.html">ToolContentText</a></dt>
+      <dd><p>Produces a plain-text projection of tool result content parts. Used by observers,
+trace sinks, and runtimes that can only carry text to the model.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolErrorBudgetExceededException.html">ToolErrorBudgetExceededException</a></dt>
+      <dd><p>Thrown when a tool fails on every call for more consecutive rounds than the configured
+<a class="xref" href="MyAgents.Core.Tools.ToolErrorPolicy.html#MyAgents_Core_Tools_ToolErrorPolicy_MaxConsecutiveErrors">MaxConsecutiveErrors</a> budget allows.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolErrorPayload.html">ToolErrorPayload</a></dt>
+      <dd><p>Builds the JSON payload returned to the model when a tool fails and
+<a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html#MyAgents_Core_Tools_ToolErrorMode_ReturnToModel">ReturnToModel</a> is enabled.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolErrorPolicy.html">ToolErrorPolicy</a></dt>
+      <dd><p>Per-tool override of how a tool invocation failure is surfaced to the agent loop.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolFailureException.html">ToolFailureException</a></dt>
+      <dd><p>Signals a tool failure together with an explicit retryability classification, so the agent
+loop and any configured retry policy can distinguish transient failures from terminal ones.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolLoopGuard.html">ToolLoopGuard</a></dt>
+      <dd><p>Tracks per-tool and per-signature call counts for a single turn and reports when a
+<a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html">ToolLoopPolicy</a> limit is exceeded.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolLoopLimitExceededException.html">ToolLoopLimitExceededException</a></dt>
+      <dd><p>Thrown when a tool is called more often than the configured <a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html">ToolLoopPolicy</a> allows
+and <a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html#MyAgents_Core_Tools_ToolLoopPolicy_ExitBehavior">ExitBehavior</a> is <a class="xref" href="MyAgents.Core.Tools.ToolLoopExitBehavior.html#MyAgents_Core_Tools_ToolLoopExitBehavior_Error">Error</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html">ToolLoopPolicy</a></dt>
+      <dd><p>Bounds how often a single tool may be called within one turn, independently of the overall
+round-trip limit.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolPolicy.html">ToolPolicy</a></dt>
+      <dd><p>The per-tool policy overrides registered in a <a class="xref" href="MyAgents.Core.Tools.ToolPolicyRegistry.html">ToolPolicyRegistry</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolPolicyRegistry.html">ToolPolicyRegistry</a></dt>
+      <dd><p>Holds per-tool overrides for error surfacing and retry behavior.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -157,9 +237,26 @@ can detect this tool call and perform the switch.</p>
       <dd><p>Describes the result of a completed tool call.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolRetryExecutor.html">ToolRetryExecutor</a></dt>
+      <dd><p>Executes a tool invocation under a <a class="xref" href="MyAgents.Core.Tools.ToolRetryPolicy.html">ToolRetryPolicy</a>, applying a per-attempt
+timeout, exponential backoff, jitter, and a retryability predicate.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolRetryPolicy.html">ToolRetryPolicy</a></dt>
+      <dd><p>Describes how a tool invocation is retried and timed out.</p>
+</dd>
+    </dl>
     <h3 id="interfaces">
 Interfaces
 </h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.IContentTool.html">IContentTool</a></dt>
+      <dd><p>Optional extension of <a class="xref" href="MyAgents.Core.Tools.ITool.html">ITool</a> for tools that produce multi-modal results
+(images, audio, documents, resource links) instead of a single text payload.</p>
+</dd>
+    </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Tools.IProcessRunner.html">IProcessRunner</a></dt>
       <dd><p>Abstraction for running a child process and capturing its output.</p>
@@ -180,6 +277,19 @@ Add observers to <a class="xref" href="MyAgents.Core.AgentAssembly.html#MyAgents
 <a class="xref" href="MyAgents.Core.IAgentFeature.html#MyAgents_Core_IAgentFeature_Contribute_MyAgents_Core_AgentAssembly_">Contribute(AgentAssembly)</a> implementation,
 or directly on the assembly before session creation.
 </p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html">ToolErrorMode</a></dt>
+      <dd><p>Controls how a tool invocation failure is surfaced to the agent loop.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.ToolLoopExitBehavior.html">ToolLoopExitBehavior</a></dt>
+      <dd><p>Describes what happens when a tool loop limit is reached.</p>
 </dd>
     </dl>
 

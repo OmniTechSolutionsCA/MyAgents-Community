@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_Workflows_WorkflowHost" data-uid="MyAgents.Core.Workflows.WorkflowHost" class="text-break">
-Class WorkflowHost  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L13"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class WorkflowHost</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L13"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -156,11 +163,11 @@ await host.RunAsync(myWorkflow, initialState);</p>
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost__ctor_" data-uid="MyAgents.Core.Workflows.WorkflowHost.#ctor*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost__ctor_" data-uid="MyAgents.Core.Workflows.WorkflowHost.#ctor*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost__ctor_MyAgents_Core_IAgentSessionFactory_" data-uid="MyAgents.Core.Workflows.WorkflowHost.#ctor(MyAgents.Core.IAgentSessionFactory)">
-  WorkflowHost(IAgentSessionFactory)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L18"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WorkflowHost(IAgentSessionFactory)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -191,11 +198,11 @@ await host.RunAsync(myWorkflow, initialState);</p>
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost_RegisterAgent_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RegisterAgent*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost_RegisterAgent_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RegisterAgent*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost_RegisterAgent_System_String_MyAgents_Core_AgentDefinition_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RegisterAgent(System.String,MyAgents.Core.AgentDefinition)">
-  RegisterAgent(string, AgentDefinition)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L26"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RegisterAgent(string, AgentDefinition)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an agent definition under the given name so workflows can call it by name.</p>
@@ -230,11 +237,11 @@ await host.RunAsync(myWorkflow, initialState);</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeAsync*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost_ResumeAsync__1_MyAgents_Core_Workflows_IWorkflow___0__MyAgents_Core_Workflows_WorkflowSnapshot_System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeAsync``1(MyAgents.Core.Workflows.IWorkflow{``0},MyAgents.Core.Workflows.WorkflowSnapshot,System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
-  ResumeAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, JsonSerializerOptions?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L60"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResumeAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, JsonSerializerOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Restores and continues a workflow from a snapshot.</p>
@@ -278,11 +285,11 @@ await host.RunAsync(myWorkflow, initialState);</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithInputAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithInputAsync*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithInputAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithInputAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithInputAsync__1_MyAgents_Core_Workflows_IWorkflow___0__MyAgents_Core_Workflows_WorkflowSnapshot_System_String_System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithInputAsync``1(MyAgents.Core.Workflows.IWorkflow{``0},MyAgents.Core.Workflows.WorkflowSnapshot,System.String,System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
-  ResumeWithInputAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, string, JsonSerializerOptions?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L106"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResumeWithInputAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, string, JsonSerializerOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Injects a human reply into a paused snapshot and resumes workflow execution.</p>
@@ -336,11 +343,11 @@ Must have a non-null <a class="xref" href="MyAgents.Core.Workflows.WorkflowSnaps
 
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithToolApprovalAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithToolApprovalAsync*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithToolApprovalAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithToolApprovalAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost_ResumeWithToolApprovalAsync__1_MyAgents_Core_Workflows_IWorkflow___0__MyAgents_Core_Workflows_WorkflowSnapshot_MyAgents_Core_ToolApprovalDecision_System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.WorkflowHost.ResumeWithToolApprovalAsync``1(MyAgents.Core.Workflows.IWorkflow{``0},MyAgents.Core.Workflows.WorkflowSnapshot,MyAgents.Core.ToolApprovalDecision,System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
-  ResumeWithToolApprovalAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, ToolApprovalDecision, JsonSerializerOptions?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L136"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResumeWithToolApprovalAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, WorkflowSnapshot, ToolApprovalDecision, JsonSerializerOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L136"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Injects a tool-approval decision into a paused snapshot and resumes workflow execution.</p>
@@ -386,11 +393,11 @@ Must have a non-null <a class="xref" href="MyAgents.Core.Workflows.WorkflowSnaps
 
 
 
-  <a id="MyAgents_Core_Workflows_WorkflowHost_RunAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RunAsync*"></a>
+  <a id="MyAgents_Core_Workflows_WorkflowHost_RunAsync_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RunAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowHost_RunAsync__1_MyAgents_Core_Workflows_IWorkflow___0____0_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.WorkflowHost.RunAsync``1(MyAgents.Core.Workflows.IWorkflow{``0},``0,System.Threading.CancellationToken)">
-  RunAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, TState, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L37"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RunAsync&lt;TState&gt;(IWorkflow&lt;TState&gt;, TState, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowHost.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs the given workflow with an initial state value.</p>

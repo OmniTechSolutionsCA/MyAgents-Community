@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_Workflows_AgentGraph_1" data-uid="MyAgents.Core.Workflows.AgentGraph`1" class="text-break">
-Class AgentGraph&lt;TState&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L99"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class AgentGraph&lt;TState&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -170,11 +177,11 @@ node's returned state into the accumulated graph state.</p>
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1__ctor_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.#ctor*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1__ctor_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.#ctor*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1__ctor_MyAgents_Core_IAgentSessionFactory_System_Collections_Generic_IEnumerable_MyAgents_Core_AgentDefinition__System_Func__0__0__0__System_Int32_MyAgents_Core_Workflows_IWorkflowCheckpointer_MyAgents_Core_Workflows_IGraphHistoryStore_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.#ctor(MyAgents.Core.IAgentSessionFactory,System.Collections.Generic.IEnumerable{MyAgents.Core.AgentDefinition},System.Func{`0,`0,`0},System.Int32,MyAgents.Core.Workflows.IWorkflowCheckpointer,MyAgents.Core.Workflows.IGraphHistoryStore)">
-  AgentGraph(IAgentSessionFactory, IEnumerable&lt;AgentDefinition&gt;, Func&lt;TState, TState, TState&gt;, int, IWorkflowCheckpointer?, IGraphHistoryStore?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L152"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AgentGraph(IAgentSessionFactory, IEnumerable&lt;AgentDefinition&gt;, Func&lt;TState, TState, TState&gt;, int, IWorkflowCheckpointer?, IGraphHistoryStore?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L152"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new graph.</p>
@@ -228,8 +235,8 @@ by the node that just executed). Common implementations:</p>
 
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_End" data-uid="MyAgents.Core.Workflows.AgentGraph`1.End">
-  End
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L106"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">End</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Special sentinel value. Route an edge to <a class="xref" href="MyAgents.Core.Workflows.AgentGraph-1.html#MyAgents_Core_Workflows_AgentGraph_1_End">End</a> to terminate
@@ -260,8 +267,8 @@ graph execution normally.</p>
 
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_Start" data-uid="MyAgents.Core.Workflows.AgentGraph`1.Start">
-  Start
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L112"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Start</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L112"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Conventional name for the first node executed. Not required — you may
@@ -294,11 +301,11 @@ pass any registered node name as <code>startNode</code> to <a class="xref" href=
 </h2>
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddConditionalEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddConditionalEdge*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddConditionalEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddConditionalEdge*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddConditionalEdge_System_String_System_Func__0_System_String__" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddConditionalEdge(System.String,System.Func{`0,System.String})">
-  AddConditionalEdge(string, Func&lt;TState, string&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L206"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddConditionalEdge(string, Func&lt;TState, string&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L206"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a conditional edge from <code class="paramref">fromNode</code>.
@@ -335,11 +342,11 @@ with the current state and must return the name of the next node (or <a class="x
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddEdge*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddEdge*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddEdge_System_String_System_String_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddEdge(System.String,System.String)">
-  AddEdge(string, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L191"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddEdge(string, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L191"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds an unconditional directed edge from <code class="paramref">fromNode</code> to
@@ -376,11 +383,11 @@ to terminate the graph after <code class="paramref">fromNode</code> executes.</p
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddFanOutEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddFanOutEdge*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddFanOutEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddFanOutEdge*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddFanOutEdge_System_String_System_String___" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddFanOutEdge(System.String,System.String[])">
-  AddFanOutEdge(string, params string[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L302"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddFanOutEdge(string, params string[])</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L302"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a fan-out from <code class="paramref">fromNode</code> to two or more parallel nodes.</p>
@@ -432,11 +439,11 @@ results to the merge function but do not themselves determine the next sequentia
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddNode_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddNode*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddNode_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddNode*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddNode_System_String_MyAgents_Core_Workflows_GraphNodeDelegate__0__" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddNode(System.String,MyAgents.Core.Workflows.GraphNodeDelegate{`0})">
-  AddNode(string, GraphNodeDelegate&lt;TState&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L176"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddNode(string, GraphNodeDelegate&lt;TState&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L176"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a node with a custom delegate.</p>
@@ -473,11 +480,11 @@ results to the merge function but do not themselves determine the next sequentia
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddSendEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSendEdge*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddSendEdge_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSendEdge*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddSendEdge_System_String_MyAgents_Core_Workflows_SendRouter__0__" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSendEdge(System.String,MyAgents.Core.Workflows.SendRouter{`0})">
-  AddSendEdge(string, SendRouter&lt;TState&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L227"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddSendEdge(string, SendRouter&lt;TState&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L227"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a dynamic Send API edge from <code class="paramref">fromNode</code>.</p>
@@ -520,11 +527,11 @@ order into the accumulated graph state.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddSubgraph_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSubgraph*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_AddSubgraph_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSubgraph*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_AddSubgraph__1_System_String_MyAgents_Core_Workflows_AgentGraph___0__System_String_System_Func__0___0__System_Func__0___0__0__System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__" data-uid="MyAgents.Core.Workflows.AgentGraph`1.AddSubgraph``1(System.String,MyAgents.Core.Workflows.AgentGraph{``0},System.String,System.Func{`0,``0},System.Func{`0,``0,`0},System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage})">
-  AddSubgraph&lt;TInnerState&gt;(string, AgentGraph&lt;TInnerState&gt;, string, Func&lt;TState, TInnerState&gt;, Func&lt;TState, TInnerState, TState&gt;, IReadOnlyList&lt;AgentMessage&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L247"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddSubgraph&lt;TInnerState&gt;(string, AgentGraph&lt;TInnerState&gt;, string, Func&lt;TState, TInnerState&gt;, Func&lt;TState, TInnerState, TState&gt;, IReadOnlyList&lt;AgentMessage&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L247"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a subgraph node that executes an inner graph and maps state in/out.</p>
@@ -579,11 +586,11 @@ order into the accumulated graph state.</p>
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_ResumeFromSnapshotAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ResumeFromSnapshotAsync*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_ResumeFromSnapshotAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ResumeFromSnapshotAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_ResumeFromSnapshotAsync_System_String_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ResumeFromSnapshotAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-  ResumeFromSnapshotAsync(string, string, string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L614"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResumeFromSnapshotAsync(string, string, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L614"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resumes graph execution from a previously saved <a class="xref" href="MyAgents.Core.Workflows.GraphSnapshot.html">GraphSnapshot</a>,
@@ -643,11 +650,11 @@ or when the state JSON cannot be deserialized into <code class="typeparamref">TS
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_RunAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunAsync*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_RunAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_RunAsync_System_String__0_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunAsync(System.String,`0,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.String,System.Threading.CancellationToken)">
-  RunAsync(string, TState, IReadOnlyList&lt;AgentMessage&gt;, string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L328"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RunAsync(string, TState, IReadOnlyList&lt;AgentMessage&gt;, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L328"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs the graph starting at <code class="paramref">startNode</code> and returns the final state
@@ -695,11 +702,11 @@ once execution reaches <a class="xref" href="MyAgents.Core.Workflows.AgentGraph-
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_RunStreamingAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunStreamingAsync*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_RunStreamingAsync_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunStreamingAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_RunStreamingAsync_System_String__0_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.RunStreamingAsync(System.String,`0,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.String,System.Threading.CancellationToken)">
-  RunStreamingAsync(string, TState, IReadOnlyList&lt;AgentMessage&gt;, string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L469"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RunStreamingAsync(string, TState, IReadOnlyList&lt;AgentMessage&gt;, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L469"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Streams graph execution, yielding a <a class="xref" href="MyAgents.Core.Workflows.GraphStreamEvent-1.html">GraphStreamEvent&lt;TState&gt;</a> as each
@@ -749,11 +756,11 @@ node (including parallel fan-out branches) completes. The final event always has
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_ToDot_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToDot*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_ToDot_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToDot*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_ToDot_System_String_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToDot(System.String)">
-  ToDot(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L702"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ToDot(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L702"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Exports the graph topology as a DOT (Graphviz) diagram string.</p>
@@ -788,11 +795,11 @@ node (including parallel fan-out branches) completes. The final event always has
 
 
 
-  <a id="MyAgents_Core_Workflows_AgentGraph_1_ToMermaid_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToMermaid*"></a>
+  <a id="MyAgents_Core_Workflows_AgentGraph_1_ToMermaid_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToMermaid*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_AgentGraph_1_ToMermaid_System_String_" data-uid="MyAgents.Core.Workflows.AgentGraph`1.ToMermaid(System.String)">
-  ToMermaid(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L661"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ToMermaid(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/AgentGraph.cs/#L661"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Exports the graph topology as a Mermaid diagram string.

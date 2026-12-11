@@ -1,6 +1,6 @@
 # Mid-Turn Checkpointing & Exact Approval Resume (RFC 0002)
 
-> **Status:** Proposed design — tracked in [RFC 0002](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/design/0002-durable-mid-turn-checkpointing.md) and [Issue #52](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/52).
+Mid-turn checkpointing is available in the durable chat worker. Replay-safe tool recovery is part of the 2.1 runtime and extends the original checkpointing design.
 
 ## Overview
 
@@ -8,7 +8,7 @@
 
 RFC 0002 extends durability from the **run boundary** down to the **tool-round boundary** inside `ChatClientRuntime` and `ChatAgentRunHandler`:
 
-- **Crash & lease-expiry recovery:** Each completed tool round commits an `AgentTurnCheckpoint` containing the accumulated transcript and round counter. If a worker crashes or loses its lease mid-turn, the next worker resumes from the last committed round instead of re-running earlier model and tool calls.
+- **Crash and lease-expiry recovery.** The next worker resumes from the persisted transcript and tool journal. It completes any interrupted tool round before sending the transcript back to the model.
 - **Exact HITL approval resume:** When a tool call triggers `ToolApprovalRequiredException`, the runtime checkpoints the exact mid-turn state (including the pending `callId`, tool name, and arguments). On resume, `ChatClientRuntime` executes the approved tool directly (honoring `ModifiedArgumentsJson` for `ApproveWithEdits`) or feeds back a structured rejection for that `callId`, then continues the tool loop without re-executing earlier rounds.
 
 ## Architecture
@@ -34,10 +34,19 @@ flowchart TD
 
 ## External Side Effects & Idempotency
 
-MAC's durable worker contract remains **at-least-once**. If a worker crashes after an external tool call executes but before the round checkpoint commits, that tool call may be retried. Tools that perform external writes should pass `AgentRunContext.CreateOperationId($"round-{round}:{callId}")` as an idempotency key to the downstream system.
+With a checkpoint sink configured, the runtime saves the tool call and its operation ID before invoking the tool. It then checkpoints the result. Recovery uses the recorded call and arguments, so the model receives the original tool call paired with its result. This applies to streaming and non-streaming turns.
+
+| Crash window | Recovery behavior |
+| --- | --- |
+| During tool execution | Retries the recorded call with the same operation ID. |
+| After the tool returns, before its result is saved | Retries the call with the same operation ID. The original attempt may already have written to the external system. |
+| After the result is saved | Reuses the saved result and continues the turn. |
+
+The durable worker contract is **at-least-once**. For external writes, pass the operation ID from `AgentToolContext.Current?.OperationId` to a downstream API that supports idempotency keys. The downstream system must enforce deduplication for that key.
 
 ## Related Reading
 
 - [Durable Runs & Batch Workers](durable-runs.md)
 - [Tool Approvals & Gates](../governance/tool-approval.md)
 - [RFC 0002 Design Document](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/design/0002-durable-mid-turn-checkpointing.md)
+- [RFC 0013 Replay-Safe Turns](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/design/0013-replay-safe-turns.md)

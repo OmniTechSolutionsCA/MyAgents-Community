@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -93,7 +99,17 @@
 <li><a href="https://dotnet.microsoft.com/download">.NET 10 SDK</a></li>
 <li>An API key for an LLM provider (e.g., OpenAI, Azure OpenAI, Ollama, or Anthropic) or an in-memory test runtime.</li>
 </ul>
-<h2 id="1-create-a-new-console-application">1. Create a New Console Application</h2>
+<h2 id="fastest-path-scaffold-with-dotnet-new">Fastest Path: Scaffold with <code>dotnet new</code></h2>
+<p>Install the official template pack and generate a runnable .NET 10 agent project with a deterministic local demo client (no API key required):</p>
+<pre><code class="lang-bash">dotnet new install MyAgents.Templates
+dotnet new myagents-agent -n MyFirstAgent
+cd MyFirstAgent
+dotnet run
+</code></pre>
+<p>To switch to a real provider, replace <code>new DemoChatClient()</code> in <code>Program.cs</code> with any <code>Microsoft.Extensions.AI</code> <code>IChatClient</code>, and add new tools in <code>AgentTools.cs</code>.</p>
+<hr>
+<h2 id="manual-setup">Manual Setup</h2>
+<h3 id="1-create-a-new-console-application">1. Create a New Console Application</h3>
 <pre><code class="lang-bash">dotnet new console -n MyFirstAgent
 cd MyFirstAgent
 </code></pre>
@@ -208,6 +224,53 @@ public sealed class UtcClockFeature : IAgentFeature
 <li>Learn about <a href="../tools/nativeaot-tools.html">NativeAOT Tools</a> for compile-time reflection-free performance.</li>
 <li>Learn about <a href="../workflows/agent-graphs.html">Agent State Graphs</a> and <a href="../execution/durable-runs.html">Durable Runs</a> for crash-resilient background processing.</li>
 </ul>
+<h2 id="5-3-minute-durable--net-aspire-setup">5. 3-Minute Durable &amp; .NET Aspire Setup</h2>
+<p>Scaffold a new agent app with <code>dotnet new</code>:</p>
+<pre><code class="lang-bash">dotnet new install MyAgents.Templates
+dotnet new myagents-agent -n MyDurableAgent --backend sqlite --with-schedules
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Options</th>
+<th>Generated app</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>(none)</em></td>
+<td>Console app that runs one agent turn in-process</td>
+</tr>
+<tr>
+<td><code>--backend sqlite</code> / <code>--backend postgres</code></td>
+<td>Generic Host worker with a durable run backend and an <code>AgentTurnRunHandler</code></td>
+</tr>
+<tr>
+<td><code>--with-schedules</code></td>
+<td>Adds durable UTC cron scheduling with a sample hourly schedule (stored in SQLite when the backend is in-memory)</td>
+</tr>
+<tr>
+<td><code>--aspire</code></td>
+<td>ASP.NET Core app with <code>AddMyAgentsAspire</code>, tenant-isolated control-plane endpoints, and <code>/health</code> (implies PostgreSQL)</td>
+</tr>
+</tbody>
+</table>
+<p>In an ASP.NET Core / <code>.NET Aspire</code> host, wire PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, OpenTelemetry, and the control-plane Minimal API:</p>
+<pre><code class="lang-csharp">using MyAgents.Aspire;      // AddMyAgentsAspire
+using MyAgents.AspNetCore;  // MapMyAgentsControlPlane
+
+builder.AddMyAgentsAspire(&quot;agentsdb&quot;);
+
+var app = builder.Build();
+app.MapMyAgentsControlPlane(&quot;/myagents&quot;, controlPlane =&gt;
+{
+    // Each request is bound to one tenant; callers can only reach their own tenant's runs.
+    controlPlane.TenantResolver = httpContext =&gt; httpContext.User.FindFirst(&quot;tenant_id&quot;)?.Value;
+}).RequireAuthorization();
+app.MapHealthChecks(&quot;/health&quot;);
+app.Run();
+</code></pre>
+<p>Requests that resolve no tenant are rejected with <code>403</code>. Set <code>AllowUnscopedAccess = true</code> only for trusted single-tenant or admin hosts. See <a href="../execution/multi-tenant-control-plane.html#http-control-plane-endpoints">Multi-Tenant Control Plane</a> and the runnable sample in <code>community/samples/AspireAgents</code>.</p>
 
 </article>
 

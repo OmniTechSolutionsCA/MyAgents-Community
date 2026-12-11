@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class AgentRunReplay | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class AgentRunReplay | MyAgents Community Documentation ">
+      
+      <meta name="description" content="Shared, provider-neutral replay semantics for  implementations.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/new/main/apiSpec/new?filename=MyAgents_Core_Execution_AgentRunReplay.md&amp;value=---%0Auid%3A%20MyAgents.Core.Execution.AgentRunReplay%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Core.Execution.AgentRunReplay">
+
+
+
+  <h1 id="MyAgents_Core_Execution_AgentRunReplay" data-uid="MyAgents.Core.Execution.AgentRunReplay" class="text-break">
+    <span dir="auto">Class AgentRunReplay</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">MyAgents</span>.<a class="xref" href="MyAgents.Core.html">Core</a>.<a class="xref" href="MyAgents.Core.Execution.html">Execution</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>MyAgents.Core.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Shared, provider-neutral replay semantics for <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html">IAgentRunControlPlane</a> implementations.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static class AgentRunReplay</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">AgentRunReplay</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="MyAgents_Core_Execution_AgentRunReplay_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>A replay resubmits the source run's request (same handler, payload, scope, attempts, batch, and case) with the
+idempotency key <code>replay:{sourceRunId}</code>. A source deadline is not copied verbatim: the original execution window
+(<a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html#MyAgents_Core_Execution_AgentRunRecord_Request">Request</a> deadline minus <a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html#MyAgents_Core_Execution_AgentRunRecord_CreatedAt">CreatedAt</a>) is measured from the
+replay instant, so a run that expired is not replayed into an already-expired deadline. Backends check idempotency
+before admission, so replaying a run again returns the existing replay, even when the scope is at its
+outstanding-run limit.</p>
+</div>
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="MyAgents_Core_Execution_AgentRunReplay_CreateIdempotencyKey_" data-uid="MyAgents.Core.Execution.AgentRunReplay.CreateIdempotencyKey*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentRunReplay_CreateIdempotencyKey_System_String_" data-uid="MyAgents.Core.Execution.AgentRunReplay.CreateIdempotencyKey(System.String)">
+    <span dir="auto">CreateIdempotencyKey(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns the deterministic idempotency key used to replay <code class="paramref">sourceRunId</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static string CreateIdempotencyKey(string sourceRunId)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>sourceRunId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Execution_AgentRunReplay_CreateRequest_" data-uid="MyAgents.Core.Execution.AgentRunReplay.CreateRequest*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentRunReplay_CreateRequest_MyAgents_Core_Execution_AgentRunRecord_System_DateTimeOffset_" data-uid="MyAgents.Core.Execution.AgentRunReplay.CreateRequest(MyAgents.Core.Execution.AgentRunRecord,System.DateTimeOffset)">
+    <span dir="auto">CreateRequest(AgentRunRecord, DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates the idempotent replay request for <code class="paramref">source</code> at <code class="paramref">replayAt</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static AgentRunRequest CreateRequest(AgentRunRecord source, DateTimeOffset replayAt)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>source</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunRecord.html">AgentRunRecord</a></dt>
+    <dd><p>The terminal run being replayed.</p>
+</dd>
+    <dt><code>replayAt</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The instant the replay is submitted; anchors the preserved deadline window.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Execution.AgentRunRequest.html">AgentRunRequest</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Execution_AgentRunReplay_IsReplayable_" data-uid="MyAgents.Core.Execution.AgentRunReplay.IsReplayable*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentRunReplay_IsReplayable_MyAgents_Core_Execution_AgentRunStatus_" data-uid="MyAgents.Core.Execution.AgentRunReplay.IsReplayable(MyAgents.Core.Execution.AgentRunStatus)">
+    <span dir="auto">IsReplayable(AgentRunStatus)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> for terminal statuses that can be replayed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool IsReplayable(AgentRunStatus status)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>status</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html">AgentRunStatus</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Execution_AgentRunReplay_ReplayBatchAsync_" data-uid="MyAgents.Core.Execution.AgentRunReplay.ReplayBatchAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentRunReplay_ReplayBatchAsync_MyAgents_Core_Execution_IAgentRunControlPlane_MyAgents_Core_Execution_IAgentRunBackend_MyAgents_Core_Execution_AgentRunQuery_System_Func_System_DateTimeOffset__System_Threading_CancellationToken_" data-uid="MyAgents.Core.Execution.AgentRunReplay.ReplayBatchAsync(MyAgents.Core.Execution.IAgentRunControlPlane,MyAgents.Core.Execution.IAgentRunBackend,MyAgents.Core.Execution.AgentRunQuery,System.Func{System.DateTimeOffset},System.Threading.CancellationToken)">
+    <span dir="auto">ReplayBatchAsync(IAgentRunControlPlane, IAgentRunBackend, AgentRunQuery, Func&lt;DateTimeOffset&gt;?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Shared implementation of <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html#MyAgents_Core_Execution_IAgentRunControlPlane_ReplayBatchAsync_MyAgents_Core_Execution_AgentRunQuery_System_Threading_CancellationToken_">ReplayBatchAsync(AgentRunQuery, CancellationToken)</a>: walks <code class="paramref">listing</code> with
+the keyset cursor, newest first, and submits each replayable run to <code class="paramref">submitter</code> straight from the
+listed record (no per-run reads).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static ValueTask&lt;AgentRunReplayBatchResult&gt; ReplayBatchAsync(IAgentRunControlPlane listing, IAgentRunBackend submitter, AgentRunQuery filter, Func&lt;DateTimeOffset&gt;? replayClock = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>listing</code> <a class="xref" href="MyAgents.Core.Execution.IAgentRunControlPlane.html">IAgentRunControlPlane</a></dt>
+    <dd></dd>
+    <dt><code>submitter</code> <a class="xref" href="MyAgents.Core.Execution.IAgentRunBackend.html">IAgentRunBackend</a></dt>
+    <dd></dd>
+    <dt><code>filter</code> <a class="xref" href="MyAgents.Core.Execution.AgentRunQuery.html">AgentRunQuery</a></dt>
+    <dd></dd>
+    <dt><code>replayClock</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-1">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Execution.AgentRunReplayBatchResult.html">AgentRunReplayBatchResult</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="MyAgents_Core_Execution_AgentRunReplay_ReplayBatchAsync_MyAgents_Core_Execution_IAgentRunControlPlane_MyAgents_Core_Execution_IAgentRunBackend_MyAgents_Core_Execution_AgentRunQuery_System_Func_System_DateTimeOffset__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Non-replayable runs are skipped before <a class="xref" href="MyAgents.Core.Execution.AgentRunQuery.html#MyAgents_Core_Execution_AgentRunQuery_Limit">Limit</a> applies. A non-replayable
+<a class="xref" href="MyAgents.Core.Execution.AgentRunQuery.html#MyAgents_Core_Execution_AgentRunQuery_Status">Status</a> filter returns an empty result without querying.</p>
+<p>One call examines at most 5 × <a class="xref" href="MyAgents.Core.Execution.AgentRunQuery.html#MyAgents_Core_Execution_AgentRunQuery_MaxLimit">MaxLimit</a> rows; when it stops early,
+<a class="xref" href="MyAgents.Core.Execution.AgentRunReplayBatchResult.html#MyAgents_Core_Execution_AgentRunReplayBatchResult_NextPage">NextPage</a> resumes after the last examined run.</p>
+<p>Replays created by this call are newer than the cursor (given a non-decreasing clock), so the scan does not
+revisit them; they are also <a class="xref" href="MyAgents.Core.Execution.AgentRunStatus.html#MyAgents_Core_Execution_AgentRunStatus_Queued">Queued</a>, which is not replayable.</p>
+<p>An <a class="xref" href="MyAgents.Core.Execution.AgentRunAdmissionRejectedException.html">AgentRunAdmissionRejectedException</a> stops the batch and is returned in
+<a class="xref" href="MyAgents.Core.Execution.AgentRunReplayBatchResult.html#MyAgents_Core_Execution_AgentRunReplayBatchResult_AdmissionRejection">AdmissionRejection</a>; other exceptions propagate, and because replay is
+idempotent the whole call can simply be retried.</p>
+</div>
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentRunReplay.cs/#L14" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

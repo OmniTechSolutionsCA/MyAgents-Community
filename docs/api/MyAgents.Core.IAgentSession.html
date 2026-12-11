@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_IAgentSession" data-uid="MyAgents.Core.IAgentSession" class="text-break">
-Interface IAgentSession  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L15"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface IAgentSession</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -147,11 +154,11 @@ resources are torn down cleanly.</p>
 </h2>
 
 
-  <a id="MyAgents_Core_IAgentSession_Capabilities_" data-uid="MyAgents.Core.IAgentSession.Capabilities*"></a>
+  <a id="MyAgents_Core_IAgentSession_Capabilities_" data-uid="MyAgents.Core.IAgentSession.Capabilities*" data-overload></a>
 
   <h3 id="MyAgents_Core_IAgentSession_Capabilities" data-uid="MyAgents.Core.IAgentSession.Capabilities">
-  Capabilities
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L28"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Capabilities</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L28"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the full set of capabilities for this session, merging both
@@ -182,11 +189,11 @@ need to query capabilities after features have run.</p>
 
 
 
-  <a id="MyAgents_Core_IAgentSession_SessionId_" data-uid="MyAgents.Core.IAgentSession.SessionId*"></a>
+  <a id="MyAgents_Core_IAgentSession_SessionId_" data-uid="MyAgents.Core.IAgentSession.SessionId*" data-overload></a>
 
   <h3 id="MyAgents_Core_IAgentSession_SessionId" data-uid="MyAgents.Core.IAgentSession.SessionId">
-  SessionId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L20"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SessionId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unique identifier for this session.</p>
@@ -218,11 +225,11 @@ need to query capabilities after features have run.</p>
 </h2>
 
 
-  <a id="MyAgents_Core_IAgentSession_InvokeAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync*"></a>
+  <a id="MyAgents_Core_IAgentSession_InvokeAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_IAgentSession_InvokeAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Action_MyAgents_Core_AgentTurnContext__System_Threading_CancellationToken_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Action{MyAgents.Core.AgentTurnContext},System.Threading.CancellationToken)">
-  InvokeAsync(IReadOnlyList&lt;AgentMessage&gt;, Action&lt;AgentTurnContext&gt;?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L47"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvokeAsync(IReadOnlyList&lt;AgentMessage&gt;, Action&lt;AgentTurnContext&gt;?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L47"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invokes a turn within this session and waits for the full response, optionally configuring turn context.</p>
@@ -263,11 +270,11 @@ need to query capabilities after features have run.</p>
 
 
 
-  <a id="MyAgents_Core_IAgentSession_InvokeAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync*"></a>
+  <a id="MyAgents_Core_IAgentSession_InvokeAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_IAgentSession_InvokeAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Threading_CancellationToken_" data-uid="MyAgents.Core.IAgentSession.InvokeAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Threading.CancellationToken)">
-  InvokeAsync(IReadOnlyList&lt;AgentMessage&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L36"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvokeAsync(IReadOnlyList&lt;AgentMessage&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invokes a turn within this session and waits for the full response.</p>
@@ -305,11 +312,56 @@ need to query capabilities after features have run.</p>
 
 
 
-  <a id="MyAgents_Core_IAgentSession_InvokeStreamingAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeStreamingAsync*"></a>
+  <a id="MyAgents_Core_IAgentSession_InvokeStreamingAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeStreamingAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_IAgentSession_InvokeStreamingAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Action_MyAgents_Core_AgentTurnContext__System_Threading_CancellationToken_" data-uid="MyAgents.Core.IAgentSession.InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Action{MyAgents.Core.AgentTurnContext},System.Threading.CancellationToken)">
+    <span dir="auto">InvokeStreamingAsync(IReadOnlyList&lt;AgentMessage&gt;, Action&lt;AgentTurnContext&gt;?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Invokes a turn and streams partial results as they arrive, optionally configuring turn context.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IAsyncEnumerable&lt;AgentTurnResult&gt; InvokeStreamingAsync(IReadOnlyList&lt;AgentMessage&gt; messages, Action&lt;AgentTurnContext&gt;? configureContext, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>messages</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="MyAgents.Core.AgentMessage.html">AgentMessage</a>&gt;</dt>
+    <dd><p>Messages for this turn.</p>
+</dd>
+    <dt><code>configureContext</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="MyAgents.Core.AgentTurnContext.html">AgentTurnContext</a>&gt;</dt>
+    <dd><p>Optional action to configure the turn context before pipeline execution.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancellation token.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.iasyncenumerable-1">IAsyncEnumerable</a>&lt;<a class="xref" href="MyAgents.Core.AgentTurnResult.html">AgentTurnResult</a>&gt;</dt>
+    <dd><p>An async stream of partial results.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_IAgentSession_InvokeStreamingAsync_" data-uid="MyAgents.Core.IAgentSession.InvokeStreamingAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_IAgentSession_InvokeStreamingAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Threading_CancellationToken_" data-uid="MyAgents.Core.IAgentSession.InvokeStreamingAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},System.Threading.CancellationToken)">
-  InvokeStreamingAsync(IReadOnlyList&lt;AgentMessage&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L60"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvokeStreamingAsync(IReadOnlyList&lt;AgentMessage&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/IAgentSession.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invokes a turn and streams partial results as they arrive.

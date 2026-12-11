@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -126,6 +132,7 @@ var definition = new AgentDefinition(&quot;billing-assistant&quot;, [toolsFeatur
     name: &quot;query_customers&quot;,
     description: &quot;Searches customer records asynchronously.&quot;);
 </code></pre>
+<p>Blank or whitespace arguments are treated as &quot;no arguments&quot; and the delegate's default values apply. Non-empty arguments that are not valid JSON throw a <code>JsonException</code> naming the tool, so a malformed model response fails loudly instead of silently invoking the tool with an empty object.</p>
 <hr>
 <h2 id="2-implementing-itool-directly">2. Implementing <code>ITool</code> Directly</h2>
 <p>For stateful tools, custom JSON parsing, or zero-reflection libraries without source generators, implement <code>MyAgents.Core.Tools.ITool</code>:</p>
@@ -170,7 +177,238 @@ public sealed class SqlQueryTool : ITool
 }
 </code></pre>
 <hr>
-<h2 id="3-built-in-web-search-websearchfeature">3. Built-in Web Search (<code>WebSearchFeature</code>)</h2>
+<h2 id="3-tool-error-handling-toolerrormode">3. Tool Error Handling (<code>ToolErrorMode</code>)</h2>
+<p>By default a tool exception aborts the turn. Set <code>ToolErrorMode.ReturnToModel</code> to hand the failure back to the model as a JSON payload so it can retry, pick another tool, or explain the failure:</p>
+<pre><code class="lang-csharp">var options = new ChatClientRuntimeOptions
+{
+    ToolErrorMode = ToolErrorMode.ReturnToModel,
+    IncludeToolErrorDetails = false, // true adds the exception stack trace
+};
+</code></pre>
+<p>The payload is produced by <code>ToolErrorPayload.Create</code>:</p>
+<pre><code class="lang-json">{ &quot;error&quot;: true, &quot;tool&quot;: &quot;execute_readonly_sql&quot;, &quot;type&quot;: &quot;SqlException&quot;, &quot;message&quot;: &quot;...&quot;, &quot;retryable&quot;: false }
+</code></pre>
+<p><code>OperationCanceledException</code> is always rethrown, and <code>ToolErrorMode.Throw</code> (the default) preserves the original exception instance for observers. In a parallel batch, a returned error no longer discards the results of sibling calls that already completed.</p>
+<p><code>FunctionCallingFeature</code> accepts the same settings for the text-envelope middleware path:</p>
+<pre><code class="lang-csharp">new FunctionCallingFeature(maxToolRoundTrips: 8, toolErrorMode: ToolErrorMode.ReturnToModel)
+</code></pre>
+<h3 id="unknown-tool-calls">Unknown tool calls</h3>
+<p>When the model hallucinates a tool name, the default behavior is to return a corrective payload listing the tools that actually exist, so the model can fix the call in the next round:</p>
+<pre><code class="lang-json">{
+  &quot;error&quot;: true,
+  &quot;tool&quot;: &quot;serch_web&quot;,
+  &quot;type&quot;: &quot;UnknownTool&quot;,
+  &quot;message&quot;: &quot;No tool named 'serch_web' is registered. Use one of the available tools.&quot;,
+  &quot;retryable&quot;: true,
+  &quot;availableTools&quot;: [&quot;web_search&quot;, &quot;execute_readonly_sql&quot;]
+}
+</code></pre>
+<p>Set <code>TerminateOnUnknownTool = true</code> (or <code>terminateOnUnknownTool: true</code> on <code>FunctionCallingFeature</code>) to fail the turn instead.</p>
+<h3 id="consecutive-error-budget">Consecutive error budget</h3>
+<p>Returning errors to the model is only safe if the loop is bounded. <code>MaxConsecutiveToolErrors</code> (default <code>3</code>) aborts the turn with <code>ToolErrorBudgetExceededException</code> once a single tool has failed that many times in a row. A successful call resets the counter for that tool. Set it to <code>0</code> to disable the budget.</p>
+<pre><code class="lang-csharp">var options = new ChatClientRuntimeOptions
+{
+    ToolErrorMode = ToolErrorMode.ReturnToModel,
+    MaxConsecutiveToolErrors = 3,
+};
+</code></pre>
+<h3 id="retryable-vs-terminal-failures">Retryable vs. terminal failures</h3>
+<p>Throw <code>ToolFailureException</code> to classify a failure explicitly. The classification is surfaced as <code>retryable</code> in the payload and drives the retry policy described in section 6:</p>
+<pre><code class="lang-csharp">throw new ToolFailureException(&quot;upstream returned 503&quot;, retryable: true);
+throw new ToolFailureException(&quot;the account was deleted&quot;, retryable: false);
+</code></pre>
+<p>Any other exception is treated as terminal for retry purposes unless a <code>ToolRetryPolicy.ShouldRetry</code> predicate says otherwise.</p>
+<h3 id="per-tool-overrides-toolpolicyregistry">Per-tool overrides (<code>ToolPolicyRegistry</code>)</h3>
+<p>Register a <code>ToolPolicyRegistry</code> as a session service to override the runtime-wide settings for individual tools:</p>
+<pre><code class="lang-csharp">services.AddSingleton(new ToolPolicyRegistry()
+    .SetError(&quot;execute_readonly_sql&quot;, new ToolErrorPolicy(ToolErrorMode.Throw))
+    .SetRetry(&quot;web_search&quot;, new ToolRetryPolicy { MaxAttempts = 3, Timeout = TimeSpan.FromSeconds(5) }));
+</code></pre>
+<p>Resolution order is: per-tool policy in the registry, then the runtime options, then the built-in defaults. Both tool loops honor the registry.</p>
+<hr>
+<h2 id="4-tool-choice-agenttoolchoice">4. Tool Choice (<code>AgentToolChoice</code>)</h2>
+<p>Control whether the model may, must, or must not call tools:</p>
+<pre><code class="lang-csharp">// Runtime-wide default
+var options = new ChatClientRuntimeOptions { DefaultToolChoice = AgentToolChoice.Required };
+
+// Session-wide default
+var definition = new AgentDefinition(
+    &quot;assistant&quot;,
+    [tools],
+    capabilities: [new AgentToolChoiceCapability(AgentToolChoice.None)]);
+
+// Per turn
+await session.InvokeAsync(
+    messages,
+    ctx =&gt; ctx.Capabilities.Set(new AgentToolChoiceCapability(AgentToolChoice.ForTool(&quot;search_knowledge_base&quot;))));
+</code></pre>
+<p><code>AgentToolChoice.Auto</code> (the default), <code>None</code>, <code>Required</code>, and <code>ForTool(name)</code> map to the corresponding <code>ChatToolMode</code>. Precedence is per-turn capability, then assembly/definition capability, then <code>ChatClientRuntimeOptions.DefaultToolChoice</code>.</p>
+<hr>
+<h2 id="5-multi-modal-tool-results-icontenttool">5. Multi-Modal Tool Results (<code>IContentTool</code>)</h2>
+<p><code>ITool</code> returns a string. When a tool produces images, audio, documents, or resource links, implement <code>IContentTool</code> instead so the runtime forwards every part to the model:</p>
+<pre><code class="lang-csharp">public sealed class ScreenshotTool : IContentTool
+{
+    public string Name =&gt; &quot;capture_screenshot&quot;;
+    public string? Description =&gt; &quot;Captures the current screen.&quot;;
+
+    public ValueTask&lt;string&gt; InvokeAsync(string jsonArguments, CancellationToken cancellationToken = default)
+        =&gt; ValueTask.FromResult(&quot;captured 1920x1080 screenshot&quot;);
+
+    public async ValueTask&lt;IReadOnlyList&lt;AgentContent&gt;&gt; InvokeContentAsync(
+        string jsonArguments,
+        CancellationToken cancellationToken = default)
+    {
+        var png = await CaptureAsync(cancellationToken);
+        return [new TextAgentContent(&quot;captured 1920x1080 screenshot&quot;), new ImageAgentContent(png, &quot;image/png&quot;)];
+    }
+}
+</code></pre>
+<p><code>ChatClientRuntime</code> sends the parts as <code>FunctionResultContent</code> contents. Runtimes that can only carry text — such as <code>FunctionCallingMiddleware</code> — fall back to <code>InvokeAsync</code>, so keep both members consistent. <code>ToolContentText.Summarize</code> produces the same text projection the framework uses for observers and trace sinks.</p>
+<p><code>McpToolAdapter</code> implements <code>IContentTool</code>, so MCP image, audio, and embedded-resource blocks survive the round trip instead of being flattened into text.</p>
+<hr>
+<h2 id="6-timeouts--retries-toolretrypolicy">6. Timeouts &amp; Retries (<code>ToolRetryPolicy</code>)</h2>
+<p>Retry and timeout behavior is configured with <code>ToolRetryPolicy</code> and applied by the framework to <strong>every</strong> tool — including MCP tools, delegate tools, and handoff tools that you cannot wrap yourself:</p>
+<pre><code class="lang-csharp">var options = new ChatClientRuntimeOptions
+{
+    DefaultToolRetryPolicy = new ToolRetryPolicy
+    {
+        MaxAttempts = 3,
+        Timeout = TimeSpan.FromSeconds(10),
+        InitialDelay = TimeSpan.FromMilliseconds(200),
+        BackoffMultiplier = 2.0,
+        MaxDelay = TimeSpan.FromSeconds(5),
+        JitterFactor = 0.2,
+    },
+};
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxAttempts</code></td>
+<td><code>1</code></td>
+<td>Total attempts including the first. Retries are opt-in because the framework cannot know whether a tool is idempotent.</td>
+</tr>
+<tr>
+<td><code>Timeout</code></td>
+<td><code>null</code></td>
+<td>Per-attempt timeout. Expiry surfaces as <code>TimeoutException</code>, which is retryable.</td>
+</tr>
+<tr>
+<td><code>InitialDelay</code></td>
+<td><code>0</code></td>
+<td>Delay before the second attempt.</td>
+</tr>
+<tr>
+<td><code>BackoffMultiplier</code></td>
+<td><code>1.0</code></td>
+<td>Exponential growth applied to <code>InitialDelay</code> after each failure.</td>
+</tr>
+<tr>
+<td><code>MaxDelay</code></td>
+<td><code>30s</code></td>
+<td>Upper bound on any computed delay.</td>
+</tr>
+<tr>
+<td><code>JitterFactor</code></td>
+<td><code>0</code></td>
+<td>Randomizes each delay by ±factor.</td>
+</tr>
+<tr>
+<td><code>ShouldRetry</code></td>
+<td><code>null</code></td>
+<td>Predicate overriding <code>ToolRetryExecutor.DefaultShouldRetry</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>ToolRetryExecutor.DefaultShouldRetry</code> never retries caller cancellation, retries a <code>ToolFailureException</code> only when it is marked retryable, and treats any other exception as transient. Precedence is per-tool <code>ToolPolicyRegistry</code> entry, then <code>ChatClientRuntimeOptions.DefaultToolRetryPolicy</code>, then a single attempt.</p>
+<p><code>FunctionCallingFeature</code> accepts the same policy for the text-envelope path:</p>
+<pre><code class="lang-csharp">new FunctionCallingFeature(defaultToolRetryPolicy: new ToolRetryPolicy { MaxAttempts = 2 })
+</code></pre>
+<h3 id="decorating-a-single-tool-resilienttool">Decorating a single tool (<code>ResilientTool</code>)</h3>
+<p>When you only want to harden one tool — or you are not using a framework-managed loop — wrap it in <code>ResilientTool</code>. It delegates to the same <code>ToolRetryExecutor</code>, so semantics are identical:</p>
+<pre><code class="lang-csharp">var tool = new ResilientTool(
+    inner: new HttpLookupTool(httpClient),
+    timeout: TimeSpan.FromSeconds(10),
+    maxAttempts: 3,
+    retryDelay: TimeSpan.FromMilliseconds(200));
+</code></pre>
+<p>A timeout surfaces as <code>TimeoutException</code>; caller-initiated cancellation is always propagated as <code>OperationCanceledException</code> and is never retried. <code>ResilientTool</code> also implements <code>IContentTool</code>, so rich results pass through unchanged.</p>
+<hr>
+<h2 id="7-loop-control-toollooppolicy">7. Loop Control (<code>ToolLoopPolicy</code>)</h2>
+<p><code>MaxToolRoundTrips</code> bounds the total number of model round-trips in a turn, but it does not stop a model that keeps re-calling the <em>same</em> tool. <code>ToolLoopPolicy</code> adds per-tool bounds:</p>
+<pre><code class="lang-csharp">var options = new ChatClientRuntimeOptions
+{
+    DefaultToolLoopPolicy = new ToolLoopPolicy
+    {
+        MaxCallsPerTool = 5,
+        MaxIdenticalToolCalls = 2,
+        ExitBehavior = ToolLoopExitBehavior.End,
+    },
+};
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxCallsPerTool</code></td>
+<td><code>0</code></td>
+<td>Maximum calls to a single tool within one turn. <code>0</code> disables the check.</td>
+</tr>
+<tr>
+<td><code>MaxIdenticalToolCalls</code></td>
+<td><code>0</code></td>
+<td>Maximum calls to a single tool with byte-identical arguments within one turn. <code>0</code> disables the check.</td>
+</tr>
+<tr>
+<td><code>ExitBehavior</code></td>
+<td><code>Error</code></td>
+<td>What happens when a limit is reached.</td>
+</tr>
+</tbody>
+</table>
+<p><code>ExitBehavior</code> controls the reaction:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Continue</code></td>
+<td>The limit is advisory. The call proceeds, so you can observe runaway loops without changing behavior.</td>
+</tr>
+<tr>
+<td><code>Error</code></td>
+<td>The turn aborts with <code>ToolLoopLimitExceededException</code> (<code>ToolName</code> plus the reason).</td>
+</tr>
+<tr>
+<td><code>End</code></td>
+<td>The tool is <strong>not</strong> invoked. The model receives a <code>ToolLoopLimit</code> payload telling it to answer without further tools, and the runtime disables tools for the rest of the turn.</td>
+</tr>
+</tbody>
+</table>
+<p><code>End</code> is the graceful option: the turn still produces an answer instead of failing. <code>Error</code> is the default because silently degrading a turn is usually worse than surfacing the loop.</p>
+<p><code>FunctionCallingFeature</code> accepts the same policy for the text-envelope path:</p>
+<pre><code class="lang-csharp">new FunctionCallingFeature(toolLoopPolicy: new ToolLoopPolicy { MaxCallsPerTool = 3 })
+</code></pre>
+<p><code>ToolLoopGuard</code> is the underlying counter and is public, so you can reuse it in a custom middleware. Create one instance per turn and call <code>Record(toolName, argumentsJson)</code> before dispatching; it returns <code>null</code> while within the limits and a human-readable reason once a limit is exceeded.</p>
+<hr>
+<h2 id="8-built-in-web-search-websearchfeature">8. Built-in Web Search (<code>WebSearchFeature</code>)</h2>
 <p><code>MyAgents.Agents.WebSearch</code> provides <code>IWebSearchProvider</code>, <code>BraveSearchProvider</code>, and <code>WebSearchFeature</code> to equip an agent with a <code>web_search</code> tool:</p>
 <pre><code class="lang-csharp">using MyAgents.Agents.WebSearch;
 using MyAgents.Core;
@@ -203,7 +441,7 @@ var definition = new AgentDefinition(&quot;research-agent&quot;, [
 }
 </code></pre>
 <hr>
-<h2 id="4-subprocess--crawler-tools-iprocessrunner--scrapaifeature">4. Subprocess &amp; Crawler Tools (<code>IProcessRunner</code> &amp; <code>ScrapaiFeature</code>)</h2>
+<h2 id="9-subprocess--crawler-tools-iprocessrunner--scrapaifeature">9. Subprocess &amp; Crawler Tools (<code>IProcessRunner</code> &amp; <code>ScrapaiFeature</code>)</h2>
 <p><code>MyAgents.Core.Tools</code> includes <code>IProcessRunner</code> and <code>DefaultProcessRunner</code> for safe, testable CLI subprocess execution, which powers <code>ScrapaiFeature</code> (<code>scrapai_crawl</code>, <code>scrapai_list_spiders</code>, <code>scrapai_run</code>):</p>
 <pre><code class="lang-csharp">using MyAgents.Agents.Scrapai;
 using MyAgents.Core;

@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_AgentPipeline" data-uid="MyAgents.Core.AgentPipeline" class="text-break">
-Class AgentPipeline  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L6"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class AgentPipeline</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L6"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -150,11 +157,11 @@ Class AgentPipeline  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="MyAgents_Core_AgentPipeline_BuildChain_" data-uid="MyAgents.Core.AgentPipeline.BuildChain*"></a>
+  <a id="MyAgents_Core_AgentPipeline_BuildChain_" data-uid="MyAgents.Core.AgentPipeline.BuildChain*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentPipeline_BuildChain_MyAgents_Core_IAgent_" data-uid="MyAgents.Core.AgentPipeline.BuildChain(MyAgents.Core.IAgent)">
-  BuildChain(IAgent)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L21"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BuildChain(IAgent)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the execution chain for a specific inner agent.
@@ -190,11 +197,11 @@ Useful for caching the composed invocation pipeline across multiple turns.</p>
 
 
 
-  <a id="MyAgents_Core_AgentPipeline_BuildStreamingChain_" data-uid="MyAgents.Core.AgentPipeline.BuildStreamingChain*"></a>
+  <a id="MyAgents_Core_AgentPipeline_BuildStreamingChain_" data-uid="MyAgents.Core.AgentPipeline.BuildStreamingChain*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentPipeline_BuildStreamingChain_MyAgents_Core_IAgent_" data-uid="MyAgents.Core.AgentPipeline.BuildStreamingChain(MyAgents.Core.IAgent)">
-  BuildStreamingChain(IAgent)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L46"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BuildStreamingChain(IAgent)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the streaming execution chain for a specific inner agent.
@@ -230,11 +237,11 @@ Useful for caching the composed streaming pipeline across multiple turns.</p>
 
 
 
-  <a id="MyAgents_Core_AgentPipeline_InvokeAsync_" data-uid="MyAgents.Core.AgentPipeline.InvokeAsync*"></a>
+  <a id="MyAgents_Core_AgentPipeline_InvokeAsync_" data-uid="MyAgents.Core.AgentPipeline.InvokeAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentPipeline_InvokeAsync_MyAgents_Core_IAgent_MyAgents_Core_AgentTurnContext_System_Threading_CancellationToken_" data-uid="MyAgents.Core.AgentPipeline.InvokeAsync(MyAgents.Core.IAgent,MyAgents.Core.AgentTurnContext,System.Threading.CancellationToken)">
-  InvokeAsync(IAgent, AgentTurnContext, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L69"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvokeAsync(IAgent, AgentTurnContext, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L69"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invokes the pipeline with the given agent as the inner handler.
@@ -272,11 +279,11 @@ Middleware executes in registration order; the agent is the innermost handler.</
 
 
 
-  <a id="MyAgents_Core_AgentPipeline_InvokeStreamingAsync_" data-uid="MyAgents.Core.AgentPipeline.InvokeStreamingAsync*"></a>
+  <a id="MyAgents_Core_AgentPipeline_InvokeStreamingAsync_" data-uid="MyAgents.Core.AgentPipeline.InvokeStreamingAsync*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentPipeline_InvokeStreamingAsync_MyAgents_Core_IAgent_MyAgents_Core_AgentTurnContext_System_Threading_CancellationToken_" data-uid="MyAgents.Core.AgentPipeline.InvokeStreamingAsync(MyAgents.Core.IAgent,MyAgents.Core.AgentTurnContext,System.Threading.CancellationToken)">
-  InvokeStreamingAsync(IAgent, AgentTurnContext, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L87"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvokeStreamingAsync(IAgent, AgentTurnContext, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/AgentPipeline.cs/#L87"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Streams responses through the full middleware pipeline.

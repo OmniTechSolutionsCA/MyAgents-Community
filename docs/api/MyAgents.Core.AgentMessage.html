@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Core_AgentMessage" data-uid="MyAgents.Core.AgentMessage" class="text-break">
-Class AgentMessage  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L19"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class AgentMessage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -156,11 +163,11 @@ Class AgentMessage  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="MyAgents_Core_AgentMessage__ctor_" data-uid="MyAgents.Core.AgentMessage.#ctor*"></a>
+  <a id="MyAgents_Core_AgentMessage__ctor_" data-uid="MyAgents.Core.AgentMessage.#ctor*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage__ctor_System_String_System_String_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentContent__" data-uid="MyAgents.Core.AgentMessage.#ctor(System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentContent})">
-  AgentMessage(string, string, string?, string?, string?, IReadOnlyList&lt;AgentContent&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L19"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AgentMessage(string, string, string?, string?, string?, IReadOnlyList&lt;AgentContent&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Represents a message exchanged between agents and the runtime.</p>
@@ -211,11 +218,11 @@ If null, the message is treated as plain text via <a class="xref" href="MyAgents
 </h2>
 
 
-  <a id="MyAgents_Core_AgentMessage_Content_" data-uid="MyAgents.Core.AgentMessage.Content*"></a>
+  <a id="MyAgents_Core_AgentMessage_Content_" data-uid="MyAgents.Core.AgentMessage.Content*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_Content" data-uid="MyAgents.Core.AgentMessage.Content">
-  Content
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L21"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Content</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The primary text content of the message. For text-only messages this is the full payload.
@@ -244,11 +251,11 @@ When <a class="xref" href="MyAgents.Core.AgentMessage.html#MyAgents_Core_AgentMe
 
 
 
-  <a id="MyAgents_Core_AgentMessage_ContentParts_" data-uid="MyAgents.Core.AgentMessage.ContentParts*"></a>
+  <a id="MyAgents_Core_AgentMessage_ContentParts_" data-uid="MyAgents.Core.AgentMessage.ContentParts*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_ContentParts" data-uid="MyAgents.Core.AgentMessage.ContentParts">
-  ContentParts
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L25"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ContentParts</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional multi-modal content parts. When present, the adapter layer maps each
@@ -278,11 +285,11 @@ If null, the message is treated as plain text via <a class="xref" href="MyAgents
 
 
 
-  <a id="MyAgents_Core_AgentMessage_CorrelationId_" data-uid="MyAgents.Core.AgentMessage.CorrelationId*"></a>
+  <a id="MyAgents_Core_AgentMessage_CorrelationId_" data-uid="MyAgents.Core.AgentMessage.CorrelationId*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_CorrelationId" data-uid="MyAgents.Core.AgentMessage.CorrelationId">
-  CorrelationId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L22"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CorrelationId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional correlation ID for tracing a message across agent boundaries.</p>
@@ -310,11 +317,11 @@ If null, the message is treated as plain text via <a class="xref" href="MyAgents
 
 
 
-  <a id="MyAgents_Core_AgentMessage_IsMultiModal_" data-uid="MyAgents.Core.AgentMessage.IsMultiModal*"></a>
+  <a id="MyAgents_Core_AgentMessage_IsMultiModal_" data-uid="MyAgents.Core.AgentMessage.IsMultiModal*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_IsMultiModal" data-uid="MyAgents.Core.AgentMessage.IsMultiModal">
-  IsMultiModal
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L48"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsMultiModal</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns true when this message carries multi-modal content parts
@@ -343,11 +350,11 @@ rather than a plain text payload.</p>
 
 
 
-  <a id="MyAgents_Core_AgentMessage_Role_" data-uid="MyAgents.Core.AgentMessage.Role*"></a>
+  <a id="MyAgents_Core_AgentMessage_Role_" data-uid="MyAgents.Core.AgentMessage.Role*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_Role" data-uid="MyAgents.Core.AgentMessage.Role">
-  Role
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L20"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Role</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The role of the message sender (e.g., &quot;user&quot;, &quot;assistant&quot;, &quot;system&quot;, &quot;tool&quot;).</p>
@@ -375,11 +382,11 @@ rather than a plain text payload.</p>
 
 
 
-  <a id="MyAgents_Core_AgentMessage_SenderId_" data-uid="MyAgents.Core.AgentMessage.SenderId*"></a>
+  <a id="MyAgents_Core_AgentMessage_SenderId_" data-uid="MyAgents.Core.AgentMessage.SenderId*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_SenderId" data-uid="MyAgents.Core.AgentMessage.SenderId">
-  SenderId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L24"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SenderId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional identifier for the agent or user that originated this message.</p>
@@ -407,11 +414,11 @@ rather than a plain text payload.</p>
 
 
 
-  <a id="MyAgents_Core_AgentMessage_ThreadId_" data-uid="MyAgents.Core.AgentMessage.ThreadId*"></a>
+  <a id="MyAgents_Core_AgentMessage_ThreadId_" data-uid="MyAgents.Core.AgentMessage.ThreadId*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_ThreadId" data-uid="MyAgents.Core.AgentMessage.ThreadId">
-  ThreadId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L23"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ThreadId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L23"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional thread/conversation ID grouping related turns together.</p>
@@ -443,11 +450,11 @@ rather than a plain text payload.</p>
 </h2>
 
 
-  <a id="MyAgents_Core_AgentMessage_FromParts_" data-uid="MyAgents.Core.AgentMessage.FromParts*"></a>
+  <a id="MyAgents_Core_AgentMessage_FromParts_" data-uid="MyAgents.Core.AgentMessage.FromParts*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_FromParts_System_String_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentContent__System_String_System_String_System_String_System_String_" data-uid="MyAgents.Core.AgentMessage.FromParts(System.String,System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentContent},System.String,System.String,System.String,System.String)">
-  FromParts(string, IReadOnlyList&lt;AgentContent&gt;, string?, string?, string?, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L39"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FromParts(string, IReadOnlyList&lt;AgentContent&gt;, string?, string?, string?, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L39"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a multi-modal message from an explicit list of content parts.
@@ -492,11 +499,11 @@ support multi-modal and need a text fallback.</p>
 
 
 
-  <a id="MyAgents_Core_AgentMessage_FromText_" data-uid="MyAgents.Core.AgentMessage.FromText*"></a>
+  <a id="MyAgents_Core_AgentMessage_FromText_" data-uid="MyAgents.Core.AgentMessage.FromText*" data-overload></a>
 
   <h3 id="MyAgents_Core_AgentMessage_FromText_System_String_System_String_System_String_System_String_System_String_" data-uid="MyAgents.Core.AgentMessage.FromText(System.String,System.String,System.String,System.String,System.String)">
-  FromText(string, string, string?, string?, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L30"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FromText(string, string, string?, string?, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Agents/AgentMessage.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a plain text message. Equivalent to the primary constructor with no <a class="xref" href="MyAgents.Core.AgentMessage.html#MyAgents_Core_AgentMessage_ContentParts">ContentParts</a>.</p>

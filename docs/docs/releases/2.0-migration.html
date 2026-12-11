@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Migrating to 2.0 | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Migrating to 2.0 | MyAgents Community Documentation ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/releases/2.0-migration.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="migrating-to-20">Migrating to 2.0</h1>
+
+<p>This guide lists everything that can break a build or change behaviour you can observe when moving from <strong>1.6.0</strong> to
+<strong>2.0.0</strong>. Every <code>**Breaking:**</code> entry in the <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/CHANGELOG.md">changelog</a>
+links to a section here, and a test checks that both directions stay in sync.</p>
+<p>If you are upgrading from a preview build of 1.7.0, read the sections marked <em>preview-only</em> as well: those APIs were
+never published as a stable release.</p>
+<h2 id="upgrade-checklist">Upgrade checklist</h2>
+<ol>
+<li>Read the section for each package you reference. Two packages moved; the rest is behaviour.</li>
+<li><strong>PostgreSQL: upgrade every node together.</strong> Stop all workers and control-plane hosts, upgrade, then start. A 1.6.0
+node must not run against a schema the new code has upgraded. See <a href="#postgresql-requires-every-node-to-upgrade-together">PostgreSQL requires every node to upgrade together</a>.</li>
+<li>Re-check your configured limits, retries and dashboards against <a href="#postgresql-lifecycle-rules-are-now-enforced">PostgreSQL lifecycle rules are now enforced</a>,
+<a href="#worker-outcomes-distinguish-deadlines-from-cancellations">Worker outcomes distinguish deadlines from cancellations</a> and
+<a href="#streaming-turns-enforce-execution-budgets">Streaming turns enforce execution budgets</a>.</li>
+<li>Run your test suite against the new packages before deploying. The backend conformance suite in this repository
+describes the lifecycle both InMemory and SQLite already implemented; PostgreSQL now matches it.</li>
+</ol>
+<h2 id="myagents-workflows-sqlite-package-move">MyAgents Workflows Sqlite package move</h2>
+<p><strong>Affects:</strong> anyone using <code>SqliteCheckpointer</code>. <strong>Breaking:</strong> package and namespace.</p>
+<p><code>SqliteCheckpointer</code> moved from <code>MyAgents.Core</code> (namespace <code>MyAgents.Core.Workflows</code>) to the new
+<code>MyAgents.Workflows.Sqlite</code> package (namespace <code>MyAgents.Workflows.Sqlite</code>). <code>MyAgents.Core</code> no longer depends on
+<code>Microsoft.Data.Sqlite</code>, so packages built on Core no longer pull SQLite and its native libraries.</p>
+<pre><code class="lang-diff">- using MyAgents.Core.Workflows;
++ using MyAgents.Workflows.Sqlite;
+</code></pre>
+<pre><code class="lang-xml">&lt;PackageReference Include=&quot;MyAgents.Workflows.Sqlite&quot; Version=&quot;2.0.0&quot; /&gt;
+</code></pre>
+<p>The table schema is unchanged, so an existing database keeps working. Types that referenced
+<code>MyAgents.Core.Workflows.IWorkflowCheckpointer</code> do not change: the interface stayed in Core.</p>
+<h2 id="myagents-memory-sqlite-package-move">MyAgents Memory Sqlite package move</h2>
+<p><strong>Affects:</strong> anyone using <code>SqliteMemoryStore</code> or <code>AddSqliteMemoryStore</code>. <strong>Breaking:</strong> package and namespace.</p>
+<p><code>SqliteMemoryStore</code> and the <code>AddSqliteMemoryStore</code> registration helper moved from <code>MyAgents.Memory</code> to the new
+<code>MyAgents.Memory.Sqlite</code> package (namespace <code>MyAgents.Memory.Sqlite</code>). <code>MyAgents.Memory</code> no longer depends on SQLite.</p>
+<pre><code class="lang-diff">- using MyAgents.Memory;
++ using MyAgents.Memory.Sqlite;
+</code></pre>
+<pre><code class="lang-xml">&lt;PackageReference Include=&quot;MyAgents.Memory.Sqlite&quot; Version=&quot;2.0.0&quot; /&gt;
+</code></pre>
+<p>The schema is unchanged. If you registered the store through <code>services.AddSqliteMemoryStore(...)</code>, only the <code>using</code>
+and the package reference change.</p>
+<h2 id="control-plane-endpoints-moved-to-myagents-aspnetcore">Control plane endpoints moved to MyAgents AspNetCore</h2>
+<p><strong>Affects:</strong> preview builds only (1.7.0 was never published).</p>
+<p><code>MapMyAgentsControlPlane</code> and <code>MyAgentsControlPlaneEndpointOptions</code> now live in <code>MyAgents.AspNetCore</code> (namespace
+<code>MyAgents.AspNetCore</code>), not <code>MyAgents.Aspire</code>. <code>MyAgents.Aspire</code> no longer references the ASP.NET Core shared
+framework, so it can be used from a worker or console host.</p>
+<pre><code class="lang-diff">- using MyAgents.Aspire;
++ using MyAgents.AspNetCore;
+</code></pre>
+<pre><code class="lang-xml">&lt;PackageReference Include=&quot;MyAgents.AspNetCore&quot; Version=&quot;2.0.0&quot; /&gt;
+</code></pre>
+<h2 id="postgresql-idempotency-key-conflicts-now-throw">PostgreSQL idempotency key conflicts now throw</h2>
+<p><strong>Affects:</strong> PostgreSQL submissions that reuse an idempotency key. <strong>Breaking:</strong> observable behaviour.</p>
+<p>Reusing an idempotency key in a scope for a <em>different</em> request (different handler, input, batch or case) now throws
+<code>AgentRunIdempotencyConflictException</code> on every backend. In 1.6.0, PostgreSQL silently returned the run that already
+held the key, so the second submission's work was dropped. <code>MapMyAgentsControlPlane</code> maps the exception to <code>409 Conflict</code>.</p>
+<p><strong>Action:</strong> catch the exception and either treat it as a client error or use a key derived from the payload.
+<code>AgentRunIdempotency.IsSameRequest</code> documents what counts as the same request.</p>
+<h2 id="postgresql-requires-every-node-to-upgrade-together">PostgreSQL requires every node to upgrade together</h2>
+<p><strong>Affects:</strong> PostgreSQL deployments. <strong>Breaking:</strong> operational.</p>
+<p>1.6.0 PostgreSQL uses its SQL status columns inconsistently (see the 2.0 changelog), so a mixed 1.6.0/2.0.0 cluster is
+not supported. The new code also recreates indexes at startup (<code>ix_agent_runs_waiting_deadline</code>,
+<code>ix_agent_runs_idempotency</code>, and the batch index), and 2.0 stamps a <code>myagents_schema</code> version row.</p>
+<p>Databases now record a schema version per component in a <code>myagents_schema</code> table (<code>runs</code>, <code>schedules</code>, <code>rate_limit</code>,
+<code>approvals</code>, <code>memory</code>). A node migrates the version it finds, and refuses to start when the database was migrated by a
+newer build or is older than the build can read, throwing <code>SchemaVersionMismatchException</code> with the component, the
+database version, and the version the build supports. A database created by 1.6.0 has no version row; it is recognised
+by its tables and upgraded from the 1.6.0 baseline, so the first 2.0 node migrates it in place.</p>
+<p><strong>Action:</strong> stop every worker and control-plane host, upgrade the packages, start again. Do not run a rolling upgrade
+from 1.6.0: while the first 2.0 node is running its migration, a 1.6.0 node would still accept work against a schema it
+does not understand. After the upgrade, a 1.6.0 binary that starts against the migrated database fails fast instead of
+corrupting state, which is what makes the refusal safe rather than merely loud.</p>
+<p>The guard is one-directional: 1.6.0 has no schema stamp, so a 1.6.0 node cannot detect that the database has been
+upgraded, and nothing stops it from running against the new schema. 2.0.0 refuses a database stamped by a newer build
+(<code>stored &gt; current</code>) and upgrades one written by 1.6.0 in place — <code>eng/release/rehearse-upgrade.ps1</code> proves the latter
+against the published 1.6.0 packages before every tag. Upgrade every node in one window; there is no rolling mix.</p>
+<h2 id="postgresql-leased-run-cancellation-is-now-a-request">PostgreSQL leased run cancellation is now a request</h2>
+<p><strong>Affects:</strong> anyone cancelling a leased run on PostgreSQL. <strong>Breaking:</strong> observable behaviour.</p>
+<p><code>CancelAsync</code> on a leased run keeps the run <code>Leased</code> with <code>CancellationRequested = true</code> instead of overwriting it with
+<code>Cancelled</code> while the worker still holds the fencing token. The worker learns about the request through
+<code>RenewLeaseAsync().CancellationRequested</code> and ends the run as <code>Cancelled</code> when it acknowledges. Before, a late
+<code>CompleteAsync</code> could overwrite the cancellation, and a worker that ignored cancellation left the run cancelled but
+still executing.</p>
+<p><strong>Action:</strong> treat cancellation of a leased run as a request. If you poll for <code>Cancelled</code>, expect it after the current
+attempt unwinds rather than immediately. Cancelling a queued or waiting run is still immediate.</p>
+<h2 id="postgresql-lifecycle-rules-are-now-enforced">PostgreSQL lifecycle rules are now enforced</h2>
+<p><strong>Affects:</strong> scopes with admission limits, retry policies and human-in-the-loop runs. <strong>Breaking:</strong> observable behaviour.</p>
+<p>The 1.6.0 PostgreSQL backend used the wrong status values in several statements. The documented lifecycle is now
+enforced on every backend:</p>
+<ul>
+<li><code>ResumeAsync</code> works on a run waiting for input (before, it matched the wrong status and always failed).</li>
+<li>Admission counts every nonterminal run, including <code>WaitingForInput</code>, and no longer counts <code>Succeeded</code>. A scope that
+previously accepted unbounded submissions after successful runs now rejects at <code>MaxOutstandingRunsPerScope</code>, and a
+scope whose runs are waiting for input stays full.</li>
+<li><code>RetryAsync</code> honours <code>Retryable</code> and <code>MaxAttempts</code>; a handler that keeps failing stops at the attempt limit. A worker
+whose lease expired consumes the attempt it held and counts as a failure (<code>lease_expired</code>).</li>
+<li>Deadlines are enforced on claim, renew, complete, fail and wait, not only on waiting runs.</li>
+<li>Queue depths count <code>WaitingForInput</code> as waiting and no longer count <code>Succeeded</code>.</li>
+<li>A run with no scope forms its own limit group, as InMemory and SQLite already did.</li>
+</ul>
+<p><strong>Action:</strong> re-check your configured limits and retry budgets. If you relied on a scope staying open after N successes,
+raise <code>MaxOutstandingRunsPerScope</code> or let the scope drain.</p>
+<h2 id="replayed-runs-keep-the-original-deadline-window">Replayed runs keep the original deadline window</h2>
+<p><strong>Affects:</strong> replays of runs that carry a <code>Deadline</code>. <strong>Breaking:</strong> observable behaviour.</p>
+<p><code>AgentRunReplay.CreateRequest</code> now takes the replay instant and computes <code>newDeadline = replayAt + (originalDeadline − originalCreatedAt)</code>.
+A replay of a <code>DeadlineExceeded</code> run therefore gets a fresh window of the same length instead of a copied deadline that
+had already elapsed (which made the replay expire without running).</p>
+<p><strong>Action:</strong> if you want a replayed run to have no deadline, omit <code>Deadline</code> on the source request. If you call
+<code>AgentRunReplay.CreateRequest</code> directly, pass the replay instant.</p>
+<h2 id="streaming-turns-enforce-execution-budgets">Streaming turns enforce execution budgets</h2>
+<p><strong>Affects:</strong> streaming sessions with a <code>DefaultExecutionBudget</code> or a per-turn budget. <strong>Breaking:</strong> observable behaviour.</p>
+<p><code>IAgentSession.InvokeStreamingAsync</code> now enforces duration, token and tool-call budgets and throws
+<code>ExecutionBudgetExceededException</code>, matching the non-streaming path. Previously a streaming turn had no budget at all.</p>
+<p><strong>Action:</strong> a turn that used to stream past its budget now fails. Raise <code>DefaultExecutionBudget</code> or pass a per-turn
+budget. Budget counters also survive an approval suspension: a resumed turn continues from what it already spent, and
+the approved call counts against <code>MaxToolCalls</code>.</p>
+<h2 id="worker-outcomes-distinguish-deadlines-from-cancellations">Worker outcomes distinguish deadlines from cancellations</h2>
+<p><strong>Affects:</strong> dashboards, alerts and retry policies. <strong>Breaking:</strong> observable behaviour.</p>
+<ul>
+<li>Execution cancelled by a run's deadline is recorded as <code>DeadlineExceeded</code> (with failure code <code>deadline_exceeded</code>).
+In 1.6.0 it was recorded as <code>Succeeded</code>.</li>
+<li>A handler that throws <code>OperationCanceledException</code> itself (an <code>HttpClient</code> timeout, for example) is retried as
+<code>handler_cancelled</code> instead of becoming a permanent <code>Failed</code> with <code>execution_cancelled</code>. Retries are still bounded by
+<code>MaxAttempts</code>.</li>
+<li>A user cancellation observed through lease renewal still ends the run as <code>Cancelled</code>.</li>
+</ul>
+<p><strong>Action:</strong> update alerts that key on <code>Failed</code>/<code>execution_cancelled</code>, and expect retries where a handler timeout used to
+be final.</p>
+<h2 id="batch-identifiers-are-tenant-scoped">Batch identifiers are tenant scoped</h2>
+<p><strong>Affects:</strong> custom <code>IAgentRunBackend</code> implementations and anyone using batches with tenants. <strong>Breaking:</strong> observable
+behaviour for tenant-scoped backends.</p>
+<p><code>IAgentRunBatchCatalog.GetBatchRunsAsync</code> and <code>IAgentRunBatchController.CancelBatchAsync</code> gained a <code>scopeKey</code> overload.
+<code>TenantScopedRunBackend</code> implements both interfaces and passes its tenant, so a tenant can only see and cancel its own
+batch. A backend that does not implement the scoped overload throws <code>NotSupportedException</code> rather than silently
+crossing tenants.</p>
+<p>The unscoped overload is unchanged and still applies no scope filter, which is what an administrator host wants.</p>
+<p><strong>Action:</strong> custom backends should implement the scoped overloads (the default implementation throws). Code that used a
+tenant-scoped backend and expected to see other tenants' runs through a batch now sees only its own.</p>
+<h2 id="sqlite-in-memory-stores-share-one-database">SQLite in-memory stores share one database</h2>
+<p><strong>Affects:</strong> <code>SqliteMemoryStore</code> created with <code>Data Source=:memory:</code> or <code>Mode=Memory</code>. <strong>Breaking:</strong> observable behaviour
+for tests that relied on isolated per-connection databases.</p>
+<p>The store rewrites an in-memory connection string to a single shared-cache in-memory database for its lifetime. Before,
+every operation opened a connection to its own private database, so a <code>Set</code> was invisible to a later <code>Get</code>.</p>
+<p><strong>Action:</strong> if you relied on the broken isolation, create one store instance per isolated context.</p>
+<h2 id="aspire-wiring-owns-its-data-source-and-validates-configuration">Aspire wiring owns its data source and validates configuration</h2>
+<p><strong>Affects:</strong> hosts calling <code>AddMyAgentsAspire</code>. <strong>Breaking:</strong> startup behaviour.</p>
+<ul>
+<li>The <code>NpgsqlDataSource</code> is registered as a container-owned service and disposed with the provider.</li>
+<li>Configuration values are validated: an unparsable boolean or integer fails startup instead of silently keeping the
+default.</li>
+<li>The configuration section named by the <code>configure</code> callback is the one that is bound.</li>
+<li>Registrations use <code>TryAdd</code>, so a service you register yourself wins.</li>
+<li>Calling <code>AddMyAgentsAspire</code> twice is a no-op instead of duplicating hosted services and creating a second data source.</li>
+</ul>
+<p><strong>Action:</strong> remove hand-registered duplicates, and fix configuration typos that were previously ignored. If you
+disposed the data source yourself, stop: the container does it.</p>
+<h2 id="worker-shutdown-persists-late-results">Worker shutdown persists late results</h2>
+<p><strong>Affects:</strong> none — this fixes lost work. <strong>Not breaking.</strong></p>
+<p>A handler that produces a result after host shutdown has begun is now written with <code>AgentRunWorkerOptions.ShutdownGracePeriod</code>
+(default five seconds) instead of being discarded, so the run does not execute again after its lease expires. A run
+whose handler never finishes is still left to lease expiry.</p>
+<p><strong>Action:</strong> tune <code>ShutdownGracePeriod</code> if your persistence layer needs longer than five seconds.</p>
+<h2 id="additions-that-are-not-breaking">Additions that are not breaking</h2>
+<p>These are new in 2.0 and require no action:</p>
+<ul>
+<li><code>AgentTurnCheckpoint</code> carries <code>PromptTokens</code>, <code>CompletionTokens</code> and <code>ToolCallCount</code> (all optional, so existing
+checkpoints deserialize unchanged).</li>
+<li><code>PostgresAgentRunBackend</code> implements <code>IAgentRunBatchCatalog</code> and <code>IAgentRunBatchController</code>, so batch listings and
+cancels are reachable through the control-plane endpoints.</li>
+<li><code>AgentRunWorkerOptions.ShutdownGracePeriod</code>.</li>
+<li>Scope-aware batch overloads with default implementations, so existing backends still compile.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/releases/2.0-migration.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class ChatAgentRunCheckpoint | MyAgents Community Documentation ">
       
-      <meta name="description" content="Checkpoint state persisted when a conversational  run pauses for asynchronous human-in-the-loop tool approval.">
+      <meta name="description" content="Checkpoint state persisted when a conversational  run commits a mid-turn tool-round checkpoint or pauses for asynchronous human-in-the-loop tool approval.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint" class="text-break">
-Class ChatAgentRunCheckpoint  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L12"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ChatAgentRunCheckpoint</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class ChatAgentRunCheckpoint  <a class="header-action link-secondary" title="Vie
   </div>
 
   <div class="markdown summary"><p>Checkpoint state persisted when a conversational <a class="xref" href="MyAgents.Core.IAgentSession.html">IAgentSession</a> run
-pauses for asynchronous human-in-the-loop tool approval.</p>
+commits a mid-turn tool-round checkpoint or pauses for asynchronous human-in-the-loop tool approval.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -157,20 +164,20 @@ pauses for asynchronous human-in-the-loop tool approval.</p>
 </h2>
 
 
-  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor*"></a>
+  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor*" data-overload></a>
 
-  <h3 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__MyAgents_Core_PendingToolApproval_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},MyAgents.Core.PendingToolApproval)">
-  ChatAgentRunCheckpoint(IReadOnlyList&lt;AgentMessage&gt;, PendingToolApproval)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  <h3 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint__ctor_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__MyAgents_Core_PendingToolApproval_MyAgents_Core_Execution_AgentTurnCheckpoint_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.#ctor(System.Collections.Generic.IReadOnlyList{MyAgents.Core.AgentMessage},MyAgents.Core.PendingToolApproval,MyAgents.Core.Execution.AgentTurnCheckpoint)">
+    <span dir="auto">ChatAgentRunCheckpoint(IReadOnlyList&lt;AgentMessage&gt;, PendingToolApproval?, AgentTurnCheckpoint?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Checkpoint state persisted when a conversational <a class="xref" href="MyAgents.Core.IAgentSession.html">IAgentSession</a> run
-pauses for asynchronous human-in-the-loop tool approval.</p>
+commits a mid-turn tool-round checkpoint or pauses for asynchronous human-in-the-loop tool approval.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ChatAgentRunCheckpoint(IReadOnlyList&lt;AgentMessage&gt; Messages, PendingToolApproval PendingToolApproval)</code></pre>
+    <pre><code class="lang-csharp hljs">public ChatAgentRunCheckpoint(IReadOnlyList&lt;AgentMessage&gt; Messages, PendingToolApproval? PendingToolApproval = null, AgentTurnCheckpoint? TurnCheckpoint = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -178,6 +185,8 @@ pauses for asynchronous human-in-the-loop tool approval.</p>
     <dt><code>Messages</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="MyAgents.Core.AgentMessage.html">AgentMessage</a>&gt;</dt>
     <dd></dd>
     <dt><code>PendingToolApproval</code> <a class="xref" href="MyAgents.Core.PendingToolApproval.html">PendingToolApproval</a></dt>
+    <dd></dd>
+    <dt><code>TurnCheckpoint</code> <a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a></dt>
     <dd></dd>
   </dl>
 
@@ -196,11 +205,11 @@ pauses for asynchronous human-in-the-loop tool approval.</p>
 </h2>
 
 
-  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_Messages_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages*"></a>
+  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_Messages_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_Messages" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.Messages">
-  Messages
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L13"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Messages</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L13"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -227,18 +236,18 @@ pauses for asynchronous human-in-the-loop tool approval.</p>
 
 
 
-  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_PendingToolApproval_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval*"></a>
+  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_PendingToolApproval_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_PendingToolApproval" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.PendingToolApproval">
-  PendingToolApproval
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L14"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PendingToolApproval</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public PendingToolApproval PendingToolApproval { get; init; }</code></pre>
+    <pre><code class="lang-csharp hljs">public PendingToolApproval? PendingToolApproval { get; init; }</code></pre>
   </div>
 
 
@@ -248,6 +257,37 @@ pauses for asynchronous human-in-the-loop tool approval.</p>
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="MyAgents.Core.PendingToolApproval.html">PendingToolApproval</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_TurnCheckpoint_" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.TurnCheckpoint*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ChatAgentRunCheckpoint_TurnCheckpoint" data-uid="MyAgents.Runtime.Workers.ChatAgentRunCheckpoint.TurnCheckpoint">
+    <span dir="auto">TurnCheckpoint</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Workers/ChatAgentRunHandler.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AgentTurnCheckpoint? TurnCheckpoint { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a></dt>
     <dd></dd>
   </dl>
 

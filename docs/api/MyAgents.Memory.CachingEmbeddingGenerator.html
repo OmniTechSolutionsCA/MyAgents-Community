@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Memory_CachingEmbeddingGenerator" data-uid="MyAgents.Memory.CachingEmbeddingGenerator" class="text-break">
-Class CachingEmbeddingGenerator  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L12"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CachingEmbeddingGenerator</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -159,11 +166,11 @@ Eliminates redundant embedding generation calls across identical queries and unc
 </h2>
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator__ctor_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.#ctor*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator__ctor_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.#ctor*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator__ctor_Microsoft_Extensions_AI_IEmbeddingGenerator_System_String_Microsoft_Extensions_AI_Embedding_System_Single___System_Int32_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.#ctor(Microsoft.Extensions.AI.IEmbeddingGenerator{System.String,Microsoft.Extensions.AI.Embedding{System.Single}},System.Int32)">
-  CachingEmbeddingGenerator(IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L27"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CachingEmbeddingGenerator(IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new <a class="xref" href="MyAgents.Memory.CachingEmbeddingGenerator.html">CachingEmbeddingGenerator</a> wrapping <code class="paramref">inner</code>.</p>
@@ -199,75 +206,11 @@ Eliminates redundant embedding generation calls across identical queries and unc
 </h2>
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CacheHits_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheHits*"></a>
-
-  <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_CacheHits" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheHits">
-  CacheHits
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L40"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Total number of embedding requests served directly from the content-hash cache.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public long CacheHits { get; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CacheMisses_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheMisses*"></a>
-
-  <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_CacheMisses" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheMisses">
-  CacheMisses
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L45"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Total number of embedding requests forwarded to the inner <span class="xref">Microsoft.Extensions.AI.IEmbeddingGenerator&lt;TInput, TEmbedding&gt;</span>.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public long CacheMisses { get; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CachedCount_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CachedCount*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CachedCount_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CachedCount*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_CachedCount" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CachedCount">
-  CachedCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L50"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CachedCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current number of cached embeddings.</p>
@@ -295,15 +238,79 @@ Eliminates redundant embedding generation calls across identical queries and unc
 
 
 
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CacheHits_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheHits*" data-overload></a>
+
+  <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_CacheHits" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheHits">
+    <span dir="auto">CacheHits</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Total number of embedding requests served directly from the content-hash cache.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long CacheHits { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_CacheMisses_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheMisses*" data-overload></a>
+
+  <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_CacheMisses" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.CacheMisses">
+    <span dir="auto">CacheMisses</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Total number of embedding requests forwarded to the inner <span class="xref">Microsoft.Extensions.AI.IEmbeddingGenerator&lt;TInput, TEmbedding&gt;</span>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long CacheMisses { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_Clear_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Clear*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_Clear_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Clear*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_Clear" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Clear">
-  Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L139"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L139"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears all cached embeddings and resets hit/miss counters.</p>
@@ -326,11 +333,11 @@ Eliminates redundant embedding generation calls across identical queries and unc
 
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_Dispose_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Dispose*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_Dispose_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Dispose*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_Dispose" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.Dispose">
-  Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L161"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Dispose()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L161"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</p>
@@ -353,11 +360,11 @@ Eliminates redundant embedding generation calls across identical queries and unc
 
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_GenerateAsync_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GenerateAsync*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_GenerateAsync_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GenerateAsync*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_GenerateAsync_System_Collections_Generic_IEnumerable_System_String__Microsoft_Extensions_AI_EmbeddingGenerationOptions_System_Threading_CancellationToken_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GenerateAsync(System.Collections.Generic.IEnumerable{System.String},Microsoft.Extensions.AI.EmbeddingGenerationOptions,System.Threading.CancellationToken)">
-  GenerateAsync(IEnumerable&lt;string&gt;, EmbeddingGenerationOptions?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L53"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GenerateAsync(IEnumerable&lt;string&gt;, EmbeddingGenerationOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Generates embeddings for each of the supplied <code class="paramref">values</code>.</p>
@@ -404,11 +411,11 @@ Eliminates redundant embedding generation calls across identical queries and unc
 
 
 
-  <a id="MyAgents_Memory_CachingEmbeddingGenerator_GetService_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GetService*"></a>
+  <a id="MyAgents_Memory_CachingEmbeddingGenerator_GetService_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GetService*" data-overload></a>
 
   <h3 id="MyAgents_Memory_CachingEmbeddingGenerator_GetService_System_Type_System_Object_" data-uid="MyAgents.Memory.CachingEmbeddingGenerator.GetService(System.Type,System.Object)">
-  GetService(Type, object?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L152"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetService(Type, object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Memory/CachingEmbeddingGenerator.cs/#L152"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Asks the <span class="xref">Microsoft.Extensions.AI.IEmbeddingGenerator&lt;TInput, TEmbedding&gt;</span> for an object of the specified type <code class="paramref">serviceType</code>.</p>

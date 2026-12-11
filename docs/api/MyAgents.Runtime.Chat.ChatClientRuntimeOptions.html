@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions" class="text-break">
-Class ChatClientRuntimeOptions  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L4"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ChatClientRuntimeOptions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L9"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -150,11 +157,44 @@ Class ChatClientRuntimeOptions  <a class="header-action link-secondary" title="V
 </h2>
 
 
-  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultModelId_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultModelId*"></a>
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultExecutionBudget_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultExecutionBudget*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultExecutionBudget" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultExecutionBudget">
+    <span dir="auto">DefaultExecutionBudget</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L86"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional runtime-wide default <a class="xref" href="MyAgents.Core.Execution.ExecutionBudget.html">ExecutionBudget</a> bounding tokens, tool calls,
+and wall-clock duration per turn. Can be overridden per turn via <a class="xref" href="MyAgents.Core.AgentTurnContext.html#MyAgents_Core_AgentTurnContext_Capabilities">Capabilities</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionBudget? DefaultExecutionBudget { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Execution.ExecutionBudget.html">ExecutionBudget</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultModelId_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultModelId*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultModelId" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultModelId">
-  DefaultModelId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L7"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DefaultModelId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Model ID used when an agent does not declare an <a class="xref" href="MyAgents.Core.AgentModelCapability.html">AgentModelCapability</a>.</p>
@@ -182,11 +222,180 @@ Class ChatClientRuntimeOptions  <a class="header-action link-secondary" title="V
 
 
 
-  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxOutputTokens_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxOutputTokens*"></a>
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolChoice_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolChoice*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolChoice" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolChoice">
+    <span dir="auto">DefaultToolChoice</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Runtime-wide default <a class="xref" href="MyAgents.Core.AgentToolChoice.html">AgentToolChoice</a> applied when neither the turn nor the
+agent declares one. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> leaves the provider default (auto) in place.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AgentToolChoice? DefaultToolChoice { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.AgentToolChoice.html">AgentToolChoice</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolLoopPolicy_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolLoopPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolLoopPolicy" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolLoopPolicy">
+    <span dir="auto">DefaultToolLoopPolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Runtime-wide default <a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html">ToolLoopPolicy</a> bounding how often a single tool may be
+called within one turn. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> disables the per-tool loop checks; the
+overall <a class="xref" href="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.html#MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxToolRoundTrips">MaxToolRoundTrips</a> limit still applies.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ToolLoopPolicy? DefaultToolLoopPolicy { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Tools.ToolLoopPolicy.html">ToolLoopPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolRetryPolicy_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolRetryPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_DefaultToolRetryPolicy" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.DefaultToolRetryPolicy">
+    <span dir="auto">DefaultToolRetryPolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Runtime-wide default retry and timeout policy applied to every tool that has no override in
+a <a class="xref" href="MyAgents.Core.Tools.ToolPolicyRegistry.html">ToolPolicyRegistry</a>. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> means a
+single attempt with no timeout.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ToolRetryPolicy? DefaultToolRetryPolicy { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Tools.ToolRetryPolicy.html">ToolRetryPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_IncludeToolErrorDetails_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.IncludeToolErrorDetails*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_IncludeToolErrorDetails" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.IncludeToolErrorDetails">
+    <span dir="auto">IncludeToolErrorDetails</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>When <a class="xref" href="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.html#MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolErrorMode">ToolErrorMode</a> is <a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html#MyAgents_Core_Tools_ToolErrorMode_ReturnToModel">ReturnToModel</a>, includes the
+full exception (including stack trace) in the error payload. Defaults to <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IncludeToolErrorDetails { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxConsecutiveToolErrors_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxConsecutiveToolErrors*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxConsecutiveToolErrors" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxConsecutiveToolErrors">
+    <span dir="auto">MaxConsecutiveToolErrors</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The number of consecutive tool rounds in which every call failed before the turn aborts
+with <a class="xref" href="MyAgents.Core.Tools.ToolErrorBudgetExceededException.html">ToolErrorBudgetExceededException</a>. Only applies when
+<a class="xref" href="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.html#MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolErrorMode">ToolErrorMode</a> is <a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html#MyAgents_Core_Tools_ToolErrorMode_ReturnToModel">ReturnToModel</a>. Zero disables the
+budget. Defaults to 3.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int MaxConsecutiveToolErrors { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxOutputTokens_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxOutputTokens*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxOutputTokens" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxOutputTokens">
-  MaxOutputTokens
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L13"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxOutputTokens</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional maximum number of output tokens requested from the model.</p>
@@ -214,11 +423,11 @@ Class ChatClientRuntimeOptions  <a class="header-action link-secondary" title="V
 
 
 
-  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxParallelToolCalls_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxParallelToolCalls*"></a>
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxParallelToolCalls_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxParallelToolCalls*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxParallelToolCalls" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxParallelToolCalls">
-  MaxParallelToolCalls
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L22"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxParallelToolCalls</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum degree of parallelism when executing multiple tool calls returned in a single turn.
@@ -247,11 +456,11 @@ Set to 1 for sequential execution. Defaults to -1 (unbounded parallel execution)
 
 
 
-  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxToolRoundTrips_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxToolRoundTrips*"></a>
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxToolRoundTrips_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxToolRoundTrips*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_MaxToolRoundTrips" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.MaxToolRoundTrips">
-  MaxToolRoundTrips
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L16"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxToolRoundTrips</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of model round trips allowed to complete tool calls.</p>
@@ -279,11 +488,11 @@ Set to 1 for sequential execution. Defaults to -1 (unbounded parallel execution)
 
 
 
-  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_Temperature_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.Temperature*"></a>
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_Temperature_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.Temperature*" data-overload></a>
 
   <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_Temperature" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.Temperature">
-  Temperature
-  <a class="header-action link-secondary" title="View source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L10"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Temperature</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional sampling temperature forwarded to the configured chat client.</p>
@@ -311,11 +520,142 @@ Set to 1 for sequential execution. Defaults to -1 (unbounded parallel execution)
 
 
 
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TenantContextAccessor_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TenantContextAccessor*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TenantContextAccessor" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TenantContextAccessor">
+    <span dir="auto">TenantContextAccessor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional ambient tenant context accessor used to resolve per-tenant default budgets.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IAgentTenantContextAccessor? TenantContextAccessor { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Security.IAgentTenantContextAccessor.html">IAgentTenantContextAccessor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TenantQuotaProvider_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TenantQuotaProvider*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TenantQuotaProvider" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TenantQuotaProvider">
+    <span dir="auto">TenantQuotaProvider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional per-tenant quota provider used to resolve <a class="xref" href="MyAgents.Core.Execution.AgentTenantQuota.html#MyAgents_Core_Execution_AgentTenantQuota_DefaultBudget">DefaultBudget</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IAgentTenantQuotaProvider? TenantQuotaProvider { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Execution.IAgentTenantQuotaProvider.html">IAgentTenantQuotaProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TerminateOnUnknownTool_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TerminateOnUnknownTool*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_TerminateOnUnknownTool" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.TerminateOnUnknownTool">
+    <span dir="auto">TerminateOnUnknownTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a> (the default), a model request for a tool that is not
+registered is answered with a &quot;tool not found&quot; payload listing the available tools, so the
+model can correct itself. When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a>, the turn fails instead.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool TerminateOnUnknownTool { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolErrorMode_" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolErrorMode*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolErrorMode" data-uid="MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolErrorMode">
+    <span dir="auto">ToolErrorMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Controls whether a tool invocation failure aborts the turn or is returned to the model
+as an error payload. Defaults to <a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html#MyAgents_Core_Tools_ToolErrorMode_Throw">Throw</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ToolErrorMode ToolErrorMode { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Tools.ToolErrorMode.html">ToolErrorMode</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L4" class="edit-link">Edit this page</a>
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Runtime.Chat/ChatClientRuntimeOptions.cs/#L9" class="edit-link">Edit this page</a>
         </div>
 
 

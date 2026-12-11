@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Multi-Tenant Control Plane (RFC 0009) | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Multi-Tenant Control Plane (RFC 0009) | MyAgents Community Documentation ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/execution/multi-tenant-control-plane.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="multi-tenant-control-plane-rfc-0009">Multi-Tenant Control Plane (RFC 0009)</h1>
+
+<p>MyAgents Community provides an end-to-end multi-tenant control plane covering ambient tenant context propagation, per-tenant quotas and budgets, and durable run inspection and replay.</p>
+<h2 id="ambient-tenant-context">Ambient Tenant Context</h2>
+<p><code>IAgentTenantContextAccessor</code> (default implementation: <code>AsyncLocalAgentTenantContextAccessor</code>) flows the active <code>AgentTenantContext</code> across async boundaries:</p>
+<pre><code class="lang-csharp">using (tenantAccessor.BeginScope(new AgentTenantContext(&quot;acme&quot;)))
+{
+    var tenantId = tenantAccessor.Current?.TenantId; // &quot;acme&quot;
+}
+</code></pre>
+<p>When using <code>AddMyAgentsRunWorker()</code> or <code>AddMyAgentsAspire()</code>, <code>IAgentTenantContextAccessor</code> is registered automatically, and <code>AgentRunWorkerService</code> enters a tenant scope from <code>lease.Request.ScopeKey</code> before invoking each <code>IAgentRunHandler</code>.</p>
+<h2 id="per-tenant-quotas--default-budgets">Per-Tenant Quotas &amp; Default Budgets</h2>
+<p>Configure <code>IAgentTenantQuotaProvider</code> (or the built-in <code>InMemoryAgentTenantQuotaProvider</code>) on <code>AgentRunBackendOptions.QuotaProvider</code> to enforce per-tenant <code>MaxOutstandingRuns</code> and <code>MaxLeasedRuns</code> with global fallback:</p>
+<pre><code class="lang-csharp">var quotas = new InMemoryAgentTenantQuotaProvider(
+    new Dictionary&lt;string, AgentTenantQuota&gt;
+    {
+        [&quot;free&quot;] = new(MaxOutstandingRuns: 5, MaxLeasedRuns: 1, DefaultBudget: new ExecutionBudget(MaxTotalTokens: 10_000)),
+        [&quot;enterprise&quot;] = new(MaxOutstandingRuns: 200, MaxLeasedRuns: 20, DefaultBudget: new ExecutionBudget(MaxTotalTokens: 250_000)),
+    },
+    defaultQuota: new AgentTenantQuota(MaxOutstandingRuns: 20, MaxLeasedRuns: 4));
+</code></pre>
+<p>When <code>ChatClientRuntimeOptions.TenantContextAccessor</code> and <code>TenantQuotaProvider</code> are configured, <code>AgentTenantQuota.DefaultBudget</code> is automatically applied to turns that do not specify an explicit <code>ExecutionBudget</code>.</p>
+<h2 id="run-inspection-queue-depths--replay">Run Inspection, Queue Depths &amp; Replay</h2>
+<p><code>IAgentRunControlPlane</code> is implemented by <code>InMemoryAgentRunBackend</code>, <code>SqliteAgentRunBackend</code>, <code>PostgresAgentRunBackend</code>, and <code>TenantScopedRunBackend</code> (fail-closed per tenant), and is registered automatically by <code>AddMyAgentsRunWorker()</code> and <code>AddMyAgentsAspire()</code>:</p>
+<pre><code class="lang-csharp">// List failed runs for a tenant, newest first
+var failed = await controlPlane.ListRunsAsync(new AgentRunQuery(
+    ScopeKey: &quot;acme&quot;,
+    Status: AgentRunStatus.Failed,
+    Limit: 50));
+
+// Inspect queue depths per scope
+var depths = await controlPlane.GetQueueDepthsAsync();
+
+// Replay a single failed/cancelled/deadline-exceeded run or a filtered batch
+var replayed = await controlPlane.ReplayAsync(runId);
+var batch = await controlPlane.ReplayBatchAsync(new AgentRunQuery(ScopeKey: &quot;acme&quot;, Status: AgentRunStatus.Failed, Limit: 25));
+</code></pre>
+<h3 id="replay-semantics">Replay Semantics</h3>
+<p>Replay is <strong>idempotent</strong>. A replay resubmits the source run's request with the idempotency key <code>replay:{sourceRunId}</code> (see <code>AgentRunReplay.CreateRequest</code>), so replaying the same run twice returns the existing replay with <code>WasDeduplicated = true</code> instead of creating a duplicate. This holds even when the scope is at its outstanding-run limit, because backends check idempotency before admission. To retry a replay that itself failed, replay the replay run.</p>
+<p><strong>Idempotency keys are per tenant.</strong> Every backend deduplicates an <code>IdempotencyKey</code> within its <code>ScopeKey</code> only, so two tenants can use the same key without colliding. A null scope is its own scope. PostgreSQL databases created before 1.7.0 had a global key index; <code>EnsureSchemaAsync</code> replaces it automatically. Upgrade every node that submits runs at the same time, because after the migration a 1.6.0 node's submissions that carry an idempotency key fail.</p>
+<p><code>ReplayBatchAsync</code> returns an <code>AgentRunReplayBatchResult</code>:</p>
+<ul>
+<li><code>Replayed</code> — each <code>AgentRunReplayedRun(SourceRunId, Submission)</code>, newest source first.</li>
+<li><code>NextPage</code> — <code>null</code> when the filter is exhausted; otherwise pass it back to continue.</li>
+<li><code>AdmissionRejection</code> — set when the scope's admission limit stopped the batch. Runs already replayed are kept in <code>Replayed</code>, and <code>NextPage</code> includes the rejected run, so you can resume once capacity frees up.</li>
+</ul>
+<p>Non-replayable runs are skipped <strong>before</strong> <code>Limit</code> applies, so <code>Limit: 25</code> with no <code>Status</code> filter replays up to 25 replayable runs rather than examining only the 25 newest runs. A non-replayable <code>Status</code> filter (for example <code>Succeeded</code>) returns an empty result without querying. One call examines at most 5 × <code>AgentRunQuery.MaxLimit</code> rows and then returns a resumable <code>NextPage</code>. Replays are submitted straight from the listed records, without a read per run.</p>
+<pre><code class="lang-csharp">AgentRunQuery? next = new(ScopeKey: &quot;acme&quot;, Status: AgentRunStatus.Failed, Limit: 100);
+while (next is not null)
+{
+    var result = await controlPlane.ReplayBatchAsync(next);
+    if (result.AdmissionRejection is not null)
+        break; // retry later from result.NextPage
+    next = result.NextPage;
+}
+</code></pre>
+<p>Custom <code>IAgentRunControlPlane</code> implementations should delegate to <code>AgentRunReplay.ReplayBatchAsync(listing, submitter, filter)</code> to get these semantics.</p>
+<h3 id="cursor-pagination">Cursor Pagination</h3>
+<p>Runs are listed by <code>CreatedAt</code> descending, then <code>RunId</code> descending. To fetch the next page, pass <strong>both</strong> the <code>CreatedAt</code> and the <code>RunId</code> of the last record of the previous page. The run ID breaks ties, so runs created at the same instant (for example a batch submitted in one tick) are never skipped:</p>
+<pre><code class="lang-csharp">DateTimeOffset? createdBefore = null;
+string? createdBeforeRunId = null;
+while (true)
+{
+    var page = await controlPlane.ListRunsAsync(new AgentRunQuery(
+        ScopeKey: &quot;acme&quot;,
+        Limit: 50,
+        CreatedBefore: createdBefore,
+        CreatedBeforeRunId: createdBeforeRunId));
+
+    // ... process page ...
+    if (page.Count &lt; 50)
+        break;
+
+    createdBefore = page[^1].CreatedAt;
+    createdBeforeRunId = page[^1].RunId;
+}
+</code></pre>
+<p><code>CreatedBefore</code> on its own keeps its exclusive-timestamp meaning. <code>AgentRunQuery.Validate()</code> rejects <code>CreatedBeforeRunId</code> without <code>CreatedBefore</code>, and a <code>Limit</code> outside 1 to <code>AgentRunQuery.MaxLimit</code> (1000).</p>
+<p>Pass the cursor values back exactly as returned. The PostgreSQL backend stores <code>CreatedAt</code> at microsecond precision (the <code>timestamptz</code> resolution), so record timestamps match the order the database pages by.</p>
+<p><strong>Performance.</strong> The SQLite and PostgreSQL backends index <code>(scope_key, created, run_id)</code> and <code>(created, run_id)</code>, and build the <code>WHERE</code> clause from only the filters you supply. A page is read by walking the index backward from the cursor, with no full scan or sort, so its cost depends on the page size rather than on the table size.</p>
+<h2 id="http-control-plane-endpoints">HTTP Control-Plane Endpoints</h2>
+<p><code>MapMyAgentsControlPlane</code> (in the <code>MyAgents.AspNetCore</code> package, namespace <code>MyAgents.AspNetCore</code>) exposes the control plane as Minimal API endpoints. They are <strong>tenant-isolated by default</strong>:</p>
+<pre><code class="lang-csharp">app.MapMyAgentsControlPlane(&quot;/myagents&quot;, controlPlane =&gt;
+{
+    controlPlane.TenantResolver = httpContext =&gt; httpContext.User.FindFirst(&quot;tenant_id&quot;)?.Value;
+}).RequireAuthorization();
+</code></pre>
+<ul>
+<li>The tenant comes from <code>TenantResolver</code> or, when the resolver is unset or returns nothing, the ambient <code>IAgentTenantContextAccessor</code> scope (for example one set by your own middleware).</li>
+<li>Every operation runs through <code>TenantScopedRunBackend</code>:
+<ul>
+<li>Another tenant's run returns <code>404 Not Found</code>, so existence is not disclosed.</li>
+<li>Submitting with, listing, querying depths for, or batch-replaying another tenant's <code>scopeKey</code> returns <code>403 Forbidden</code>.</li>
+<li>A submitted run with no <code>scopeKey</code> is stamped with the caller's tenant.</li>
+</ul>
+</li>
+<li>A request that resolves no tenant returns <code>403 Forbidden</code>. Set <code>AllowUnscopedAccess = true</code> only for trusted single-tenant or administrative hosts.</li>
+<li>Admission rejections return <code>429 Too Many Requests</code>, and invalid query arguments (for example <code>limit=0</code> or <code>limit</code> above 1000) return <code>400 Bad Request</code>.</li>
+<li><code>POST /runs/replay-batch</code> returns <code>202 Accepted</code> with an <code>AgentRunReplayBatchResult</code>, or <code>429</code> with the same body (including the partial <code>replayed</code> list and <code>nextPage</code>) when admission stopped the batch.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/runs</code></td>
+<td>Submit a run</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/runs/{runId}</code></td>
+<td>Get a run</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/runs?status=&amp;handlerId=&amp;limit=&amp;createdBefore=&amp;createdBeforeRunId=</code></td>
+<td>List runs (cursor pagination)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/runs/depths</code></td>
+<td>Queue depths</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/runs/{runId}/replay</code></td>
+<td>Replay a terminal run</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/runs/replay-batch</code></td>
+<td>Replay terminal runs matching an <code>AgentRunQuery</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/runs/{runId}/cancel</code></td>
+<td>Cancel a run</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/runs/{runId}/resume</code></td>
+<td>Resume a <code>WaitingForInput</code> run</td>
+</tr>
+</tbody>
+</table>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/docs-src/docs/execution/multi-tenant-control-plane.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

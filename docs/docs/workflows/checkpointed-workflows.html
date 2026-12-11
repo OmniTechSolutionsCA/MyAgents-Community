@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -144,11 +150,12 @@ public sealed class ReleasePipelineWorkflow : IWorkflow&lt;ReleaseWorkflowState&
 <h2 id="2-running-checkpointing--resuming-with-workflowhost">2. Running, Checkpointing &amp; Resuming with <code>WorkflowHost</code></h2>
 <p><code>WorkflowHost</code> executes <code>IWorkflow&lt;TState&gt;</code> instances and integrates with <code>IWorkflowCheckpointer</code> implementations:</p>
 <ul>
-<li><strong><code>SqliteCheckpointer</code></strong>: Persists snapshots in a local SQLite database table.</li>
+<li><strong><code>SqliteCheckpointer</code></strong> (<code>MyAgents.Workflows.Sqlite</code> package): Persists snapshots in a local SQLite database table.</li>
 <li><strong><code>FileSystemCheckpointer</code></strong>: Persists snapshots as JSON files on disk.</li>
 <li><strong><code>DistributedCacheCheckpointer</code></strong>: Persists snapshots in any <code>IDistributedCache</code> (Redis, SQL Server, etc.).</li>
 </ul>
 <pre><code class="lang-csharp">using MyAgents.Core.Workflows;
+using MyAgents.Workflows.Sqlite; // dotnet add package MyAgents.Workflows.Sqlite
 
 var host = new WorkflowHost(sessionFactory)
     .RegisterAgent(&quot;release-writer&quot;, writerDefinition);
