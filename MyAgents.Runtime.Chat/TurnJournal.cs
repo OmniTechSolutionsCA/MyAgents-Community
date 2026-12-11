@@ -29,8 +29,11 @@ internal sealed class TurnJournal
     /// <summary>True when an entry exists with a new state or payload that has not been checkpointed yet.</summary>
     public bool HasUncheckpointedChanges { get; private set; }
 
-    /// <summary>Entries in the order they were first recorded.</summary>
-    public IReadOnlyList<AgentTurnJournalEntry> Snapshot => _entries;
+    /// <summary>
+    /// A copy of the entries in the order they were first recorded. It is a copy so that a checkpoint already handed
+    /// to a sink keeps the state it was saved with when the turn goes on to change the journal.
+    /// </summary>
+    public IReadOnlyList<AgentTurnJournalEntry> Snapshot => _entries.ToArray();
 
     public bool TryGetCompleted(string callId, out AgentTurnJournalEntry entry)
     {

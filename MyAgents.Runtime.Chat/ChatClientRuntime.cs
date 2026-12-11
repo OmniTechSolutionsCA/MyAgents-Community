@@ -141,54 +141,67 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     startRound++;
                 }
 
+                var interruptedCalls = FindInterruptedToolCalls(resumeState, history);
+
                 for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
                 {
                     CheckDurationBudget(budget, started);
 
-                    ChatResponse response;
-                    try
+                    FunctionCallContent[] functionCalls;
+                    if (interruptedCalls is not null)
                     {
-                        response = await chatClient.GetResponseAsync(history, requestOptions, effectiveCt)
-                            .ConfigureAwait(false);
+                        // RFC 0013: the previous attempt died inside this round. Its calls are already in history, so they
+                        // are retried as recorded instead of asking the model to issue them again under new call ids.
+                        functionCalls = interruptedCalls;
+                        interruptedCalls = null;
                     }
-                    catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
+                    else
                     {
-                        ThrowBudgetExceeded(
-                            ExecutionBudgetKind.Duration,
-                            budget!.MaxDuration!.Value.TotalMilliseconds,
-                            Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-                        throw;
+                        ChatResponse response;
+                        try
+                        {
+                            response = await chatClient.GetResponseAsync(history, requestOptions, effectiveCt)
+                                .ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (budgetCts is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested)
+                        {
+                            ThrowBudgetExceeded(
+                                ExecutionBudgetKind.Duration,
+                                budget!.MaxDuration!.Value.TotalMilliseconds,
+                                Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                            throw;
+                        }
+
+                        promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
+                        completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
+                        CheckTokenBudget(budget, promptTokens, completionTokens);
+
+                        var message = response.Messages.LastOrDefault()
+                            ?? throw new InvalidOperationException("The configured chat client returned no response message.");
+                        history.Add(message);
+
+                        functionCalls = ExtractFunctionCalls(message);
+                        if (functionCalls.Length == 0)
+                        {
+                            var output = ToAgentMessage(message);
+                            turnSucceeded = true;
+                            return new AgentTurnResult(
+                                [output],
+                                new AgentTurnTelemetry(
+                                    Stopwatch.GetElapsedTime(started),
+                                    toolCallCount,
+                                    ToTelemetryTokenCount(promptTokens),
+                                    ToTelemetryTokenCount(completionTokens),
+                                    modelId));
+                        }
+
+                        if (round == options.MaxToolRoundTrips)
+                            throw new InvalidOperationException(
+                                $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
+
+                        if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
+                            continue;
                     }
-
-                    promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
-                    completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
-                    CheckTokenBudget(budget, promptTokens, completionTokens);
-
-                    var message = response.Messages.LastOrDefault()
-                        ?? throw new InvalidOperationException("The configured chat client returned no response message.");
-                    history.Add(message);
-
-                    var functionCalls = ExtractFunctionCalls(message);
-                    if (functionCalls.Length == 0)
-                    {
-                        var output = ToAgentMessage(message);
-                        turnSucceeded = true;
-                        return new AgentTurnResult(
-                            [output],
-                            new AgentTurnTelemetry(
-                                Stopwatch.GetElapsedTime(started),
-                                toolCallCount,
-                                ToTelemetryTokenCount(promptTokens),
-                                ToTelemetryTokenCount(completionTokens),
-                                modelId));
-                    }
-
-                    if (round == options.MaxToolRoundTrips)
-                        throw new InvalidOperationException(
-                            $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
-
-                    if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
-                        continue;
 
                     CheckToolCallBudget(budget, toolCallCount, functionCalls.Length);
 
@@ -301,65 +314,77 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 startRound++;
             }
 
+            var interruptedCalls = FindInterruptedToolCalls(resumeState, history);
+
             for (var round = startRound; round <= options.MaxToolRoundTrips; round++)
             {
                 CheckDurationBudget(budget, started);
 
-                var updates = new List<ChatResponseUpdate>();
-                var currentRole = ChatRole.Assistant;
-
-                var stream = GuardStreamingResponseAsync(
-                    chatClient.GetStreamingResponseAsync(history, requestOptions, effectiveCt),
-                    budgetCts,
-                    budget,
-                    started,
-                    cancellationToken);
-                await foreach (var update in stream.ConfigureAwait(false))
+                FunctionCallContent[] functionCalls;
+                if (interruptedCalls is not null)
                 {
-                    updates.Add(update);
-                    if (update.Role.HasValue)
+                    // RFC 0013: retry the calls of the round the previous attempt died in, as recorded.
+                    functionCalls = interruptedCalls;
+                    interruptedCalls = null;
+                }
+                else
+                {
+                    var updates = new List<ChatResponseUpdate>();
+                    var currentRole = ChatRole.Assistant;
+
+                    var stream = GuardStreamingResponseAsync(
+                        chatClient.GetStreamingResponseAsync(history, requestOptions, effectiveCt),
+                        budgetCts,
+                        budget,
+                        started,
+                        cancellationToken);
+                    await foreach (var update in stream.ConfigureAwait(false))
                     {
-                        currentRole = update.Role.Value;
+                        updates.Add(update);
+                        if (update.Role.HasValue)
+                        {
+                            currentRole = update.Role.Value;
+                        }
+
+                        if (!string.IsNullOrEmpty(update.Text))
+                        {
+                            var chunkMessage = AgentMessage.FromText(MapRoleToString(currentRole), update.Text);
+                            yield return new AgentTurnResult(
+                                [chunkMessage],
+                                new AgentTurnTelemetry(
+                                    Stopwatch.GetElapsedTime(started),
+                                    toolCallCount,
+                                    ToTelemetryTokenCount(promptTokens),
+                                    ToTelemetryTokenCount(completionTokens),
+                                    modelId));
+                        }
                     }
 
-                    if (!string.IsNullOrEmpty(update.Text))
+                    var response = updates.ToChatResponse();
+                    promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
+                    completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
+                    CheckTokenBudget(budget, promptTokens, completionTokens);
+
+                    var message = response.Messages.LastOrDefault();
+                    if (message is not null)
                     {
-                        var chunkMessage = AgentMessage.FromText(MapRoleToString(currentRole), update.Text);
-                        yield return new AgentTurnResult(
-                            [chunkMessage],
-                            new AgentTurnTelemetry(
-                                Stopwatch.GetElapsedTime(started),
-                                toolCallCount,
-                                ToTelemetryTokenCount(promptTokens),
-                                ToTelemetryTokenCount(completionTokens),
-                                modelId));
+                        history.Add(message);
                     }
+
+                    functionCalls = ExtractFunctionCalls(message);
+
+                    if (functionCalls.Length == 0)
+                    {
+                        yield break;
+                    }
+
+                    if (round == options.MaxToolRoundTrips)
+                        throw new InvalidOperationException(
+                            $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
+
+                    if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
+                        continue;
                 }
-
-                var response = updates.ToChatResponse();
-                promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
-                completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
-                CheckTokenBudget(budget, promptTokens, completionTokens);
-
-                var message = response.Messages.LastOrDefault();
-                if (message is not null)
-                {
-                    history.Add(message);
-                }
-
-                var functionCalls = ExtractFunctionCalls(message);
-
-                if (functionCalls.Length == 0)
-                {
-                    yield break;
-                }
-
-                if (round == options.MaxToolRoundTrips)
-                    throw new InvalidOperationException(
-                        $"The chat client exceeded the configured tool round-trip limit of {options.MaxToolRoundTrips}.");
-
-                if (!TryApplyLoopPolicy(loopGuard, loopPolicy, functionCalls, history, requestOptions))
-                    continue;
 
                 CheckToolCallBudget(budget, toolCallCount, functionCalls.Length);
 
@@ -492,6 +517,45 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The tool calls of a round that was interrupted before its results were checkpointed (RFC 0013): the resumed
+        /// history ends with the assistant message that issued them, and some have no result. They must be retried as
+        /// recorded. Asking the model again would send it a tool call with no result, which providers reject, and any
+        /// reissued call would carry a new call id and therefore a new operation id.
+        /// </summary>
+        private static FunctionCallContent[]? FindInterruptedToolCalls(TurnResumeState? resumeState, List<ChatMessage> history)
+        {
+            // A turn suspended for approval resumes through its own path.
+            if (resumeState is null || resumeState.Checkpoint.PendingApproval is not null)
+                return null;
+
+            for (var index = history.Count - 1; index >= 0; index--)
+            {
+                var message = history[index];
+                if (message.Role == ChatRole.Tool)
+                    continue;
+
+                var calls = ExtractFunctionCalls(message);
+                if (calls.Length == 0)
+                    return null;
+
+                var answered = new HashSet<string>(StringComparer.Ordinal);
+                for (var later = index + 1; later < history.Count; later++)
+                {
+                    foreach (var content in history[later].Contents)
+                    {
+                        if (content is FunctionResultContent result)
+                            answered.Add(result.CallId);
+                    }
+                }
+
+                var pending = calls.Where(call => !answered.Contains(call.CallId)).ToArray();
+                return pending.Length == 0 ? null : pending;
+            }
+
+            return null;
         }
 
         private static FunctionCallContent[] ExtractFunctionCalls(ChatMessage? message)

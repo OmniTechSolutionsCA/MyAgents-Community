@@ -78,6 +78,43 @@ public sealed class ReplaySafeTurnTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_turn_interrupted_after_the_intent_flush_retries_the_call_without_asking_the_model_again(
+        bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var sink = new DyingCheckpointSink(dieAfterSaves: 1);
+
+        // First attempt: the intent flush is saved, then the process "dies" at the next checkpoint write. The saved
+        // checkpoint is the real one, so its transcript already holds the assistant message that issued the call.
+        client.EnqueueToolCall("clock");
+        Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await RunTurnAsync(client, [clock], sink, resume: null, streaming));
+
+        var interrupted = sink.Latest!;
+        Assert.That(interrupted.Journal!.Single().State, Is.EqualTo(AgentTurnJournalState.Started));
+        var operationId = interrupted.Journal!.Single().OperationId;
+        var requestsBeforeResume = client.Requests;
+
+        // Resume with nothing scripted: a provider issues a new call id every time it is asked, so the recorded
+        // operation id only survives if the runtime retries the recorded call itself.
+        var resumedSink = new RecordingCheckpointSink();
+        await RunTurnAsync(client, [clock], resumedSink, new TurnResumeState(interrupted), streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(2), "the interrupted call was retried");
+            Assert.That(clock.LastOperationId, Is.EqualTo(operationId), "the retry reused the recorded operation id");
+            Assert.That(client.Requests - requestsBeforeResume, Is.EqualTo(1),
+                "the model was asked once, with the result, not asked to issue the call again");
+            Assert.That(client.MalformedRequests, Is.Zero,
+                "no request held a tool call without its result, which providers reject");
+            Assert.That(resumedSink.Latest!.Journal!.Single().State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
     [Test]
     public void A_checkpoint_written_before_2_1_resumes_with_an_empty_journal()
     {
@@ -100,7 +137,8 @@ public sealed class ReplaySafeTurnTests
         IChatClient client,
         ITool[] tools,
         ITurnCheckpointSink sink,
-        TurnResumeState? resume)
+        TurnResumeState? resume,
+        bool streaming = false)
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
         var runtime = new ChatClientRuntime(client, Microsoft.Extensions.Options.Options.Create(new ChatClientRuntimeOptions()));
@@ -108,14 +146,23 @@ public sealed class ReplaySafeTurnTests
         var definition = new AgentDefinition("replay-agent", features);
 
         var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync("session-1", definition);
-        var turn = await session.InvokeAsync(
-            [AgentMessage.FromText("user", "what time is it?")],
-            context =>
-            {
-                context.Capabilities.Set<ITurnCheckpointSink>(sink);
-                if (resume is not null)
-                    context.Capabilities.Set(resume);
-            });
+        AgentMessage[] input = [AgentMessage.FromText("user", "what time is it?")];
+        void Configure(AgentTurnContext context)
+        {
+            context.Capabilities.Set<ITurnCheckpointSink>(sink);
+            if (resume is not null)
+                context.Capabilities.Set(resume);
+        }
+
+        if (streaming)
+        {
+            var text = new List<string>();
+            await foreach (var chunk in session.InvokeStreamingAsync(input, Configure))
+                text.AddRange(chunk.Output.Select(message => message.Content));
+            return string.Join(" ", text);
+        }
+
+        var turn = await session.InvokeAsync(input, Configure);
         return string.Join(" ", turn.Output.Select(message => message.Content));
     }
 
@@ -150,6 +197,23 @@ public sealed class ReplaySafeTurnTests
         }
     }
 
+    /// <summary>Saves the first checkpoints, then fails every later write, as a process that died would.</summary>
+    private sealed class DyingCheckpointSink(int dieAfterSaves) : ITurnCheckpointSink
+    {
+        private int _saves;
+
+        public AgentTurnCheckpoint? Latest { get; private set; }
+
+        public ValueTask SaveAsync(AgentTurnCheckpoint checkpoint, CancellationToken cancellationToken = default)
+        {
+            if (++_saves > dieAfterSaves)
+                throw new InvalidOperationException("The process died before this checkpoint was written.");
+
+            Latest = checkpoint;
+            return ValueTask.CompletedTask;
+        }
+    }
+
     /// <summary>Replays one tool call, then a final text answer.</summary>
     private sealed class ScriptedChatClient : IChatClient
     {
@@ -158,6 +222,12 @@ public sealed class ReplaySafeTurnTests
 
         /// <summary>Tool results the model was given, so a test can assert the journal result was replayed.</summary>
         public List<string> ToolResultsSeen { get; } = [];
+
+        /// <summary>How many times the model was asked.</summary>
+        public int Requests { get; private set; }
+
+        /// <summary>Requests holding a tool call with no result, or the same call id twice: a provider rejects both.</summary>
+        public int MalformedRequests { get; private set; }
 
         public void EnqueueToolCall(string toolName, string callId = "call-1")
         {
@@ -170,6 +240,18 @@ public sealed class ReplaySafeTurnTests
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            Requests++;
+            var answered = messages
+                .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
+                .Select(content => content.CallId)
+                .ToHashSet(StringComparer.Ordinal);
+            var issued = messages
+                .SelectMany(message => message.Contents.OfType<FunctionCallContent>())
+                .Select(content => content.CallId)
+                .ToArray();
+            if (issued.Any(callId => !answered.Contains(callId)) || issued.Distinct().Count() != issued.Length)
+                MalformedRequests++;
+
             foreach (var result in messages
                          .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
                          .Select(content => content.Result?.ToString() ?? string.Empty))
