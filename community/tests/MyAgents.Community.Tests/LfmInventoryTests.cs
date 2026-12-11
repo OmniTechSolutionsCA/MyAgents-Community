@@ -13,9 +13,14 @@ public sealed class LfmInventoryTests
         string warehouse, string answer, bool tracePassed, bool answerPassed)
     {
         var requests = 0;
-        using var client = new ScriptedClient((_, _) => ++requests == 1
-            ? Call("stock-1", "get_stock", ("sku", "P104"), ("warehouse", warehouse))
-            : new ChatMessage(ChatRole.Assistant, answer));
+        using var client = new ScriptedClient((_, options) =>
+        {
+            Assert.That(options!.Tools!.OfType<AIFunction>().Select(tool => tool.Name),
+                Is.EqualTo(new[] { "get_stock" }));
+            return ++requests == 1
+                ? Call("stock-1", "get_stock", ("sku", "P104"), ("warehouse", warehouse))
+                : new ChatMessage(ChatRole.Assistant, answer);
+        });
 
         var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[0], CancellationToken.None);
 
@@ -58,20 +63,23 @@ public sealed class LfmInventoryTests
         });
     }
 
-    [TestCase("Which warehouse should I check?", true)]
-    [TestCase("Which SKU should I check?", false)]
-    [TestCase("I need a warehouse.", false)]
-    public async Task Clarification_checks_the_missing_field_and_requires_no_tool_call(string answer, bool expected)
+    [TestCase(7, "Which warehouse should I check?")]
+    [TestCase(8, "Which product or SKU should I check?")]
+    [TestCase(9, "Which warehouse should I check?")]
+    public async Task Missing_input_is_clarified_without_contacting_the_model(int index, string expected)
     {
-        using var client = new ScriptedClient((_, _) => new ChatMessage(ChatRole.Assistant, answer));
+        using var client = new ScriptedClient((_, _) =>
+            throw new AssertionException("Incomplete input should never reach the model."));
 
-        var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[7], CancellationToken.None);
+        var result = await InventorySmoke.RunAsync(client, InventoryCase.Measured[index], CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Passed, Is.EqualTo(expected));
+            Assert.That(result.Passed, Is.True);
+            Assert.That(result.Answer, Is.EqualTo(expected));
             Assert.That(result.TracePassed, Is.True);
             Assert.That(result.ToolCalls, Is.Zero);
+            Assert.That(result.ModelRequests, Is.Zero);
         });
     }
 

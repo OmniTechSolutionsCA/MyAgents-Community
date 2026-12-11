@@ -6,6 +6,10 @@
 
 The [first milestone](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/88) runs one direct lookup after an unscored warm-up. It validates the actual call and a tool-derived quantity, then records cold setup and warm turn timing. The remaining fixtures and tuning experiments follow after compatibility is established.
 
+### Input routing experiment
+
+The [unguided ten-case baseline](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/runs/48710073023) exposed redundant SKU resolution and tool calls with incomplete inputs. The sample now validates the prompt against its inventory vocabulary before creating a session. A missing or ambiguous field yields a deterministic clarification with zero model requests. An explicit SKU exposes only the stock tool to MyAgents. A known product name still exercises the dependent tools in order. The same prompts and expected tool traces are scored again, with zero expected model requests for application-generated clarifications. Those cases measure the application path, while the direct and dependent cases continue to measure live LFM3 tool use.
+
 ## Problem and goals
 
 Show whether a 1.7B model can complete useful tool-driven tasks through MyAgents on a standard GitHub CPU runner. Publish enough evidence to reproduce the run and identify failures. The demo uses synthetic inventory and read-only tools. A hosted chat service, general model ranking, and runtime API changes are outside scope.

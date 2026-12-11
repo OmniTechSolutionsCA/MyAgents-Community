@@ -89,10 +89,10 @@ jobs:
           rows = [json.loads(line) for line in report.read_text().splitlines()] if report.exists() else []
           print("### Warm turns")
           print()
-          print("| Case | Tool trace | Answer | Passed | Turn (ms) | Error |")
-          print("| --- | --- | --- | --- | ---: | --- |")
+          print("| Case | Answer source | Tool trace | Answer | Passed | Turn (ms) | Error |")
+          print("| --- | --- | --- | --- | --- | ---: | --- |")
           for row in rows:
-              print(f"| {row['Id']} | {row['TracePassed']} | {row['AnswerPassed']} | {row['Passed']} "
+              print(f"| {row['Id']} | {row['AnswerSource']} | {row['TracePassed']} | {row['AnswerPassed']} | {row['Passed']} "
                     f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
           print()
           print(f"Passed **{sum(row['Passed'] for row in rows)}/10** planned cases.")

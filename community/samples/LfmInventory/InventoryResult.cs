@@ -1,6 +1,6 @@
 namespace LfmInventory;
 
-internal sealed record InventoryResult(string Id, string Category, bool TracePassed, bool AnswerPassed,
+internal sealed record InventoryResult(string Id, string Category, string AnswerSource, bool TracePassed, bool AnswerPassed,
     double TurnMilliseconds, double ModelMilliseconds, double ToolMilliseconds, int ModelRequests,
     int ToolCalls, int? PromptTokens, int? CompletionTokens, string Prompt, string ExpectedAnswer,
     string Answer, InventoryCall[] ExpectedCalls,

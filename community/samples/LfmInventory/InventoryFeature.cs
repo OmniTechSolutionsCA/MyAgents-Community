@@ -2,7 +2,7 @@ using MyAgents.Core;
 
 namespace LfmInventory;
 
-internal sealed class InventoryFeature(List<InventoryCall> calls) : IAgentFeature
+internal sealed class InventoryFeature(List<InventoryCall> calls, bool usesSku) : IAgentFeature
 {
     private static readonly Dictionary<string, string> Products = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -35,14 +35,17 @@ internal sealed class InventoryFeature(List<InventoryCall> calls) : IAgentFeatur
         calls);
 
     public double ToolMilliseconds => _findSku.ElapsedMilliseconds + _getStock.ElapsedMilliseconds;
+    public static IEnumerable<string> ProductNames => Products.Keys;
 
     public void Contribute(AgentAssembly assembly)
     {
-        assembly.Prompts.AddSystem(
-            "Answer inventory questions. If the product or warehouse is missing, ask for that field before calling any tool. "
-            + "If the user provides a product name instead of a SKU, call find_sku first. "
-            + "Call get_stock with the SKU and warehouse. Return only the integer from the stock result.");
-        assembly.Tools.Add(_findSku);
+        assembly.Prompts.AddSystem(usesSku
+            ? "Call get_stock with the requested SKU and warehouse. Return only the integer from the stock result."
+            : "Call find_sku with the product name, then call get_stock with the returned SKU and requested warehouse. "
+                + "Return only the integer from the stock result.");
+        if (!usesSku)
+            assembly.Tools.Add(_findSku);
+
         assembly.Tools.Add(_getStock);
     }
 }
