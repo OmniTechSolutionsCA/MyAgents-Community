@@ -13,6 +13,8 @@ must not be added.
    build output, or dependencies whose redistribution rights are unclear.
 5. If making changes to hot execution paths, run the relevant benchmarks to verify
    no regressions in latency or allocations.
+6. Target `main`, and do not stack pull requests. See [Pull requests](#pull-requests)
+   for why a pull request based on another branch is not validated.
 
 ## Versioning and compatibility
 
@@ -138,6 +140,37 @@ When contributing to core dispatch loops or memory indexing paths, maintain thes
 Use the pull request template. Describe the user-visible change, compatibility
 impact, and validation performed. Keep commits reviewable, and do not merge or
 publish a release from a pull request.
+
+### Target `main`, and do not stack
+
+Every workflow here filters on `pull_request` for `main`:
+
+```yaml
+on:
+  pull_request:
+    branches: [main]
+```
+
+A pull request based on another branch therefore runs **no checks at all** and can
+sit unvalidated while looking ready. Changing the base does not start them either,
+because a base edit is not one of the default `pull_request` activities (opened,
+synchronize, reopened) — the workflows only fire on a new push.
+
+If a change needs a prerequisite, land the prerequisite first and rebase. Do not
+chain branches. Two changes that both edit `Baselines/*.approved.txt` are the usual
+reason people stack, and the baseline file is exactly what makes this bite: the
+conflict is trivial to resolve and the missing validation is not.
+
+When you do need validation for a branch outside a pull request, dispatch the
+workflow by hand:
+
+```powershell
+gh workflow run community-validation.yml --ref <branch>
+```
+
+The run is real, but it does not appear in that pull request's check list, so do
+not rely on it for merge readiness — and never treat "no failing checks" as
+"passing checks" on a non-`main` pull request.
 
 By submitting a contribution, you confirm that you have the right to submit it
 under the repository's MIT license. No separate contributor agreement is
