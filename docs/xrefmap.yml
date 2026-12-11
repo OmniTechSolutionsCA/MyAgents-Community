@@ -5882,6 +5882,19 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.AgentTurnTelemetry.ToolCalls
   nameWithType: AgentTurnTelemetry.ToolCalls
+- uid: MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided
+  name: ToolOutputCharsElided
+  href: api/MyAgents.Core.AgentTurnTelemetry.html#MyAgents_Core_AgentTurnTelemetry_ToolOutputCharsElided
+  commentId: P:MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided
+  fullName: MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided
+  nameWithType: AgentTurnTelemetry.ToolOutputCharsElided
+- uid: MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided*
+  name: ToolOutputCharsElided
+  href: api/MyAgents.Core.AgentTurnTelemetry.html#MyAgents_Core_AgentTurnTelemetry_ToolOutputCharsElided_
+  commentId: Overload:MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided
+  isSpec: "True"
+  fullName: MyAgents.Core.AgentTurnTelemetry.ToolOutputCharsElided
+  nameWithType: AgentTurnTelemetry.ToolOutputCharsElided
 - uid: MyAgents.Core.AgentTurnTelemetry.TotalTokens
   name: TotalTokens
   href: api/MyAgents.Core.AgentTurnTelemetry.html#MyAgents_Core_AgentTurnTelemetry_TotalTokens
@@ -6160,6 +6173,19 @@ references:
   commentId: T:MyAgents.Core.CharacterTokenCounter
   fullName: MyAgents.Core.CharacterTokenCounter
   nameWithType: CharacterTokenCounter
+- uid: MyAgents.Core.CharacterTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  name: CountContent(AgentContent)
+  href: api/MyAgents.Core.CharacterTokenCounter.html#MyAgents_Core_CharacterTokenCounter_CountContent_MyAgents_Core_AgentContent_
+  commentId: M:MyAgents.Core.CharacterTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  fullName: MyAgents.Core.CharacterTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  nameWithType: CharacterTokenCounter.CountContent(AgentContent)
+- uid: MyAgents.Core.CharacterTokenCounter.CountContent*
+  name: CountContent
+  href: api/MyAgents.Core.CharacterTokenCounter.html#MyAgents_Core_CharacterTokenCounter_CountContent_
+  commentId: Overload:MyAgents.Core.CharacterTokenCounter.CountContent
+  isSpec: "True"
+  fullName: MyAgents.Core.CharacterTokenCounter.CountContent
+  nameWithType: CharacterTokenCounter.CountContent
 - uid: MyAgents.Core.CharacterTokenCounter.CountTokens(System.String)
   name: CountTokens(string)
   href: api/MyAgents.Core.CharacterTokenCounter.html#MyAgents_Core_CharacterTokenCounter_CountTokens_System_String_
@@ -9010,6 +9036,19 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.Execution.AgentTurnCheckpoint.PromptTokens
   nameWithType: AgentTurnCheckpoint.PromptTokens
+- uid: MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds
+  name: ReducedToolCallIds
+  href: api/MyAgents.Core.Execution.AgentTurnCheckpoint.html#MyAgents_Core_Execution_AgentTurnCheckpoint_ReducedToolCallIds
+  commentId: P:MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds
+  fullName: MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds
+  nameWithType: AgentTurnCheckpoint.ReducedToolCallIds
+- uid: MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds*
+  name: ReducedToolCallIds
+  href: api/MyAgents.Core.Execution.AgentTurnCheckpoint.html#MyAgents_Core_Execution_AgentTurnCheckpoint_ReducedToolCallIds_
+  commentId: Overload:MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds
+  nameWithType: AgentTurnCheckpoint.ReducedToolCallIds
 - uid: MyAgents.Core.Execution.AgentTurnCheckpoint.ToolCallCount
   name: ToolCallCount
   href: api/MyAgents.Core.Execution.AgentTurnCheckpoint.html#MyAgents_Core_Execution_AgentTurnCheckpoint_ToolCallCount
@@ -10142,6 +10181,25 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.Execution.IModelRateLimiter.AcquireAsync
   nameWithType: IModelRateLimiter.AcquireAsync
+- uid: MyAgents.Core.Execution.IToolOutputReducer
+  name: IToolOutputReducer
+  href: api/MyAgents.Core.Execution.IToolOutputReducer.html
+  commentId: T:MyAgents.Core.Execution.IToolOutputReducer
+  fullName: MyAgents.Core.Execution.IToolOutputReducer
+  nameWithType: IToolOutputReducer
+- uid: MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync(MyAgents.Core.Execution.ToolOutputReduction,System.Threading.CancellationToken)
+  name: ReduceAsync(ToolOutputReduction, CancellationToken)
+  href: api/MyAgents.Core.Execution.IToolOutputReducer.html#MyAgents_Core_Execution_IToolOutputReducer_ReduceAsync_MyAgents_Core_Execution_ToolOutputReduction_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync(MyAgents.Core.Execution.ToolOutputReduction,System.Threading.CancellationToken)
+  fullName: MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync(MyAgents.Core.Execution.ToolOutputReduction, System.Threading.CancellationToken)
+  nameWithType: IToolOutputReducer.ReduceAsync(ToolOutputReduction, CancellationToken)
+- uid: MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync*
+  name: ReduceAsync
+  href: api/MyAgents.Core.Execution.IToolOutputReducer.html#MyAgents_Core_Execution_IToolOutputReducer_ReduceAsync_
+  commentId: Overload:MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.IToolOutputReducer.ReduceAsync
+  nameWithType: IToolOutputReducer.ReduceAsync
 - uid: MyAgents.Core.Execution.ITurnCheckpointSink
   name: ITurnCheckpointSink
   href: api/MyAgents.Core.Execution.ITurnCheckpointSink.html
@@ -10851,6 +10909,109 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.Execution.TokenBucketModelRateLimiter.Dispose
   nameWithType: TokenBucketModelRateLimiter.Dispose
+- uid: MyAgents.Core.Execution.ToolOutputReduction
+  name: ToolOutputReduction
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html
+  commentId: T:MyAgents.Core.Execution.ToolOutputReduction
+  fullName: MyAgents.Core.Execution.ToolOutputReduction
+  nameWithType: ToolOutputReduction
+- uid: MyAgents.Core.Execution.ToolOutputReduction.#ctor(System.String,System.String,System.String,System.Int32,System.Int32,System.Int32)
+  name: ToolOutputReduction(string, string, string, int, int, int)
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction__ctor_System_String_System_String_System_String_System_Int32_System_Int32_System_Int32_
+  commentId: M:MyAgents.Core.Execution.ToolOutputReduction.#ctor(System.String,System.String,System.String,System.Int32,System.Int32,System.Int32)
+  name.vb: New(String, String, String, Integer, Integer, Integer)
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.ToolOutputReduction(string, string, string, int, int, int)
+  fullName.vb: MyAgents.Core.Execution.ToolOutputReduction.New(String, String, String, Integer, Integer, Integer)
+  nameWithType: ToolOutputReduction.ToolOutputReduction(string, string, string, int, int, int)
+  nameWithType.vb: ToolOutputReduction.New(String, String, String, Integer, Integer, Integer)
+- uid: MyAgents.Core.Execution.ToolOutputReduction.#ctor*
+  name: ToolOutputReduction
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction__ctor_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.ToolOutputReduction
+  fullName.vb: MyAgents.Core.Execution.ToolOutputReduction.New
+  nameWithType: ToolOutputReduction.ToolOutputReduction
+  nameWithType.vb: ToolOutputReduction.New
+- uid: MyAgents.Core.Execution.ToolOutputReduction.CallId
+  name: CallId
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_CallId
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.CallId
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.CallId
+  nameWithType: ToolOutputReduction.CallId
+- uid: MyAgents.Core.Execution.ToolOutputReduction.CallId*
+  name: CallId
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_CallId_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.CallId
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.CallId
+  nameWithType: ToolOutputReduction.CallId
+- uid: MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters
+  name: MaxCharacters
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_MaxCharacters
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters
+  nameWithType: ToolOutputReduction.MaxCharacters
+- uid: MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters*
+  name: MaxCharacters
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_MaxCharacters_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.MaxCharacters
+  nameWithType: ToolOutputReduction.MaxCharacters
+- uid: MyAgents.Core.Execution.ToolOutputReduction.OriginalLength
+  name: OriginalLength
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_OriginalLength
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.OriginalLength
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.OriginalLength
+  nameWithType: ToolOutputReduction.OriginalLength
+- uid: MyAgents.Core.Execution.ToolOutputReduction.OriginalLength*
+  name: OriginalLength
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_OriginalLength_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.OriginalLength
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.OriginalLength
+  nameWithType: ToolOutputReduction.OriginalLength
+- uid: MyAgents.Core.Execution.ToolOutputReduction.Preview
+  name: Preview
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_Preview
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.Preview
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.Preview
+  nameWithType: ToolOutputReduction.Preview
+- uid: MyAgents.Core.Execution.ToolOutputReduction.Preview*
+  name: Preview
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_Preview_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.Preview
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.Preview
+  nameWithType: ToolOutputReduction.Preview
+- uid: MyAgents.Core.Execution.ToolOutputReduction.Round
+  name: Round
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_Round
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.Round
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.Round
+  nameWithType: ToolOutputReduction.Round
+- uid: MyAgents.Core.Execution.ToolOutputReduction.Round*
+  name: Round
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_Round_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.Round
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.Round
+  nameWithType: ToolOutputReduction.Round
+- uid: MyAgents.Core.Execution.ToolOutputReduction.ToolName
+  name: ToolName
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_ToolName
+  commentId: P:MyAgents.Core.Execution.ToolOutputReduction.ToolName
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.ToolName
+  nameWithType: ToolOutputReduction.ToolName
+- uid: MyAgents.Core.Execution.ToolOutputReduction.ToolName*
+  name: ToolName
+  href: api/MyAgents.Core.Execution.ToolOutputReduction.html#MyAgents_Core_Execution_ToolOutputReduction_ToolName_
+  commentId: Overload:MyAgents.Core.Execution.ToolOutputReduction.ToolName
+  isSpec: "True"
+  fullName: MyAgents.Core.Execution.ToolOutputReduction.ToolName
+  nameWithType: ToolOutputReduction.ToolName
 - uid: MyAgents.Core.Execution.TurnResumeState
   name: TurnResumeState
   href: api/MyAgents.Core.Execution.TurnResumeState.html
@@ -11305,6 +11466,25 @@ references:
   isSpec: "True"
   fullName: MyAgents.Core.IAgentSessionFactory.CreateSession
   nameWithType: IAgentSessionFactory.CreateSession
+- uid: MyAgents.Core.IContentTokenCounter
+  name: IContentTokenCounter
+  href: api/MyAgents.Core.IContentTokenCounter.html
+  commentId: T:MyAgents.Core.IContentTokenCounter
+  fullName: MyAgents.Core.IContentTokenCounter
+  nameWithType: IContentTokenCounter
+- uid: MyAgents.Core.IContentTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  name: CountContent(AgentContent)
+  href: api/MyAgents.Core.IContentTokenCounter.html#MyAgents_Core_IContentTokenCounter_CountContent_MyAgents_Core_AgentContent_
+  commentId: M:MyAgents.Core.IContentTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  fullName: MyAgents.Core.IContentTokenCounter.CountContent(MyAgents.Core.AgentContent)
+  nameWithType: IContentTokenCounter.CountContent(AgentContent)
+- uid: MyAgents.Core.IContentTokenCounter.CountContent*
+  name: CountContent
+  href: api/MyAgents.Core.IContentTokenCounter.html#MyAgents_Core_IContentTokenCounter_CountContent_
+  commentId: Overload:MyAgents.Core.IContentTokenCounter.CountContent
+  isSpec: "True"
+  fullName: MyAgents.Core.IContentTokenCounter.CountContent
+  nameWithType: IContentTokenCounter.CountContent
 - uid: MyAgents.Core.IContextWindowTrimmer
   name: IContextWindowTrimmer
   href: api/MyAgents.Core.IContextWindowTrimmer.html
@@ -29168,6 +29348,19 @@ references:
   isSpec: "True"
   fullName: MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolErrorMode
   nameWithType: ChatClientRuntimeOptions.ToolErrorMode
+- uid: MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget
+  name: ToolOutputBudget
+  href: api/MyAgents.Runtime.Chat.ChatClientRuntimeOptions.html#MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolOutputBudget
+  commentId: P:MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget
+  fullName: MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget
+  nameWithType: ChatClientRuntimeOptions.ToolOutputBudget
+- uid: MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget*
+  name: ToolOutputBudget
+  href: api/MyAgents.Runtime.Chat.ChatClientRuntimeOptions.html#MyAgents_Runtime_Chat_ChatClientRuntimeOptions_ToolOutputBudget_
+  commentId: Overload:MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Chat.ChatClientRuntimeOptions.ToolOutputBudget
+  nameWithType: ChatClientRuntimeOptions.ToolOutputBudget
 - uid: MyAgents.Runtime.Chat.ChatClientRuntimeServiceCollectionExtensions
   name: ChatClientRuntimeServiceCollectionExtensions
   href: api/MyAgents.Runtime.Chat.ChatClientRuntimeServiceCollectionExtensions.html
@@ -29190,6 +29383,51 @@ references:
   isSpec: "True"
   fullName: MyAgents.Runtime.Chat.ChatClientRuntimeServiceCollectionExtensions.AddMyAgentsChatRuntime
   nameWithType: ChatClientRuntimeServiceCollectionExtensions.AddMyAgentsChatRuntime
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget
+  name: ToolOutputBudget
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html
+  commentId: T:MyAgents.Runtime.Chat.ToolOutputBudget
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget
+  nameWithType: ToolOutputBudget
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults
+  name: KeepRecentResults
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_KeepRecentResults
+  commentId: P:MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults
+  nameWithType: ToolOutputBudget.KeepRecentResults
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults*
+  name: KeepRecentResults
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_KeepRecentResults_
+  commentId: Overload:MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.KeepRecentResults
+  nameWithType: ToolOutputBudget.KeepRecentResults
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters
+  name: MaxResultCharacters
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_MaxResultCharacters
+  commentId: P:MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters
+  nameWithType: ToolOutputBudget.MaxResultCharacters
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters*
+  name: MaxResultCharacters
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_MaxResultCharacters_
+  commentId: Overload:MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.MaxResultCharacters
+  nameWithType: ToolOutputBudget.MaxResultCharacters
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.Reducer
+  name: Reducer
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_Reducer
+  commentId: P:MyAgents.Runtime.Chat.ToolOutputBudget.Reducer
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.Reducer
+  nameWithType: ToolOutputBudget.Reducer
+- uid: MyAgents.Runtime.Chat.ToolOutputBudget.Reducer*
+  name: Reducer
+  href: api/MyAgents.Runtime.Chat.ToolOutputBudget.html#MyAgents_Runtime_Chat_ToolOutputBudget_Reducer_
+  commentId: Overload:MyAgents.Runtime.Chat.ToolOutputBudget.Reducer
+  isSpec: "True"
+  fullName: MyAgents.Runtime.Chat.ToolOutputBudget.Reducer
+  nameWithType: ToolOutputBudget.Reducer
 - uid: MyAgents.Runtime.Workers
   name: MyAgents.Runtime.Workers
   href: api/MyAgents.Runtime.Workers.html

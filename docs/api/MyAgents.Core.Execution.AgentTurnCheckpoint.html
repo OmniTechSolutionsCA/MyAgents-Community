@@ -173,7 +173,7 @@ deserialize to zero.</p>
 
   <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint__ctor_System_Int32_System_Int32_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentTurnCheckpointMessage__MyAgents_Core_PendingToolApproval_System_String_" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.#ctor(System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentTurnCheckpointMessage},MyAgents.Core.PendingToolApproval,System.String)">
     <span dir="auto">AgentTurnCheckpoint(int, int, IReadOnlyList&lt;AgentTurnCheckpointMessage&gt;, PendingToolApproval?, string?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L52"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget
@@ -214,7 +214,7 @@ counters start at zero, which is what a checkpoint written before they existed m
 
   <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint__ctor_System_Int32_System_Int32_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentTurnCheckpointMessage__MyAgents_Core_PendingToolApproval_System_String_System_Nullable_System_Int64__System_Nullable_System_Int64__System_Int32_" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.#ctor(System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentTurnCheckpointMessage},MyAgents.Core.PendingToolApproval,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Int32)">
     <span dir="auto">AgentTurnCheckpoint(int, int, IReadOnlyList&lt;AgentTurnCheckpointMessage&gt;, PendingToolApproval?, string?, long?, long?, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a checkpoint with the 2.0.0 shape, so assemblies compiled against 2.0.0 keep working now that the journal
@@ -519,6 +519,39 @@ before 2.1.0, which is exactly the behaviour those checkpoints had.</p>
 
 
 
+  <a id="MyAgents_Core_Execution_AgentTurnCheckpoint_ReducedToolCallIds_" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint_ReducedToolCallIds" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.ReducedToolCallIds">
+    <span dir="auto">ReducedToolCallIds</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Call identifiers whose tool results were already reduced by <code>ToolOutputBudget</code> before this checkpoint,
+so a resumed turn does not reduce them a second time (RFC 0016).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt;? ReducedToolCallIds { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="MyAgents_Core_Execution_AgentTurnCheckpoint_ToolCallCount_" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.ToolCallCount*" data-overload></a>
 
   <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint_ToolCallCount" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.ToolCallCount">
@@ -623,7 +656,7 @@ before 2.1.0, which is exactly the behaviour those checkpoints had.</p>
 
   <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint_Deconstruct_System_Int32__System_Int32__System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentTurnCheckpointMessage___MyAgents_Core_PendingToolApproval__System_String__" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.Deconstruct(System.Int32@,System.Int32@,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentTurnCheckpointMessage}@,MyAgents.Core.PendingToolApproval@,System.String@)">
     <span dir="auto">Deconstruct(out int, out int, out IReadOnlyList&lt;AgentTurnCheckpointMessage&gt;, out PendingToolApproval?, out string?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L103"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Deconstructs the pre-2.0 shape for callers that wrote positional deconstruction against 1.6.0.</p>
@@ -663,7 +696,7 @@ before 2.1.0, which is exactly the behaviour those checkpoints had.</p>
 
   <h3 id="MyAgents_Core_Execution_AgentTurnCheckpoint_Deconstruct_System_Int32__System_Int32__System_Collections_Generic_IReadOnlyList_MyAgents_Core_Execution_AgentTurnCheckpointMessage___MyAgents_Core_PendingToolApproval__System_String__System_Nullable_System_Int64___System_Nullable_System_Int64___System_Int32__" data-uid="MyAgents.Core.Execution.AgentTurnCheckpoint.Deconstruct(System.Int32@,System.Int32@,System.Collections.Generic.IReadOnlyList{MyAgents.Core.Execution.AgentTurnCheckpointMessage}@,MyAgents.Core.PendingToolApproval@,System.String@,System.Nullable{System.Int64}@,System.Nullable{System.Int64}@,System.Int32@)">
     <span dir="auto">Deconstruct(out int, out int, out IReadOnlyList&lt;AgentTurnCheckpointMessage&gt;, out PendingToolApproval?, out string?, out long?, out long?, out int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Execution/AgentTurnCheckpoint.cs/#L82"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Deconstructs the 2.0.0 shape for callers that wrote positional deconstruction against 2.0.0.</p>

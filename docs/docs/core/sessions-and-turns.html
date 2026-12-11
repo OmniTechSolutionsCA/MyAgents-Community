@@ -204,6 +204,43 @@ var definition = new AgentDefinition(&quot;token-bounded-agent&quot;, [
         .WithTokenBudget(maxTokens: 4000, tokenCounter: ApproximateTokenCounter.Instance)
 ]);
 </code></pre>
+<p>The budget is charged for the whole message, not just its text. A message that carries <code>ContentParts</code> is charged for
+each part: text parts by their text, and binary parts by the size of their base-64 encoding, because <code>AgentMessage.Content</code>
+holds only a summary or an empty string once parts are present. <code>CharacterTokenCounter</code> implements
+<code>IContentTokenCounter</code> to do this.</p>
+<p>If you supply your own <code>ITokenCounter</code>, its text parts are still counted — <code>Content</code> is added only when the message has
+no text part, so a <code>textSummary</code> is never charged twice. A counter that also implements <code>IContentTokenCounter</code>
+estimates binary parts too; without it, a binary part is uncountable and the budget cannot see it. That is the one case
+where a budget can still be exceeded, so implement <code>IContentTokenCounter</code> if you send images, audio or documents.</p>
+<hr>
+<h2 id="bounding-tool-output">Bounding Tool Output</h2>
+<p>The trimmers above run once per turn, on the messages the caller passes in. Tool results do not exist at that point:
+the runtime appends them to the turn's own history as tools execute, and that history is what the next provider request
+contains. A short turn with a few large tool results can therefore send a prompt far larger than any window configured
+here.</p>
+<p>Set <code>ToolOutputBudget</code> on the runtime to bound them:</p>
+<pre><code class="lang-csharp">services.AddMyAgentsChatRuntime(options =&gt;
+{
+    options.ToolOutputBudget = new ToolOutputBudget
+    {
+        KeepRecentResults = 2,      // most recent results stay verbatim
+        MaxResultCharacters = 4_000 // anything longer is previewed instead
+    };
+});
+</code></pre>
+<p>A result is reduced when it is longer than <code>MaxResultCharacters</code> or older than the most recent <code>KeepRecentResults</code>
+results. Reduction keeps the message and its call identifier and replaces only the text, so every tool call still has
+exactly one result — providers reject a call without one. The default reducer renders the head of the payload plus a
+marker:</p>
+<pre><code class="lang-json">{&quot;elided&quot;:true,&quot;tool&quot;:&quot;get_stock&quot;,&quot;callId&quot;:&quot;call-3&quot;,&quot;originalChars&quot;:20481,&quot;keptChars&quot;:4000,
+ &quot;maxCharacters&quot;:4000,&quot;round&quot;:2,&quot;preview&quot;:&quot;{\&quot;sku\&quot;:\&quot;P104\&quot;,…&quot;}
+</code></pre>
+<p>The budget is applied before the checkpoint for the round is written, so a durable run that suspends and resumes does
+not replay a transcript larger than a fresh turn would hold. <code>AgentTurnTelemetry.ToolOutputCharsElided</code> reports how many
+characters the budget removed.</p>
+<p>The budget is off by default. Leaving it <code>null</code> passes tool results through verbatim, which is what releases before
+it did. Supply your own <code>IToolOutputReducer</code> to change the representation — for example to drop the preview entirely —
+and keep it deterministic, because a resumed turn must produce the same request as a fresh one.</p>
 
 </article>
 

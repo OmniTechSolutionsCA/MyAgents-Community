@@ -111,7 +111,7 @@ tokenizer isn’t available.</p>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class CharacterTokenCounter : ITokenCounter</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class CharacterTokenCounter : ITokenCounter, IContentTokenCounter</code></pre>
   </div>
 
 
@@ -129,6 +129,7 @@ tokenizer isn’t available.</p>
     <dt>Implements</dt>
     <dd>
       <div><a class="xref" href="MyAgents.Core.ITokenCounter.html">ITokenCounter</a></div>
+      <div><a class="xref" href="MyAgents.Core.IContentTokenCounter.html">IContentTokenCounter</a></div>
     </dd>
   </dl>
 
@@ -163,6 +164,50 @@ tokenizer isn’t available.</p>
 
   <h2 class="section" id="methods">Methods
 </h2>
+
+
+  <a id="MyAgents_Core_CharacterTokenCounter_CountContent_" data-uid="MyAgents.Core.CharacterTokenCounter.CountContent*" data-overload></a>
+
+  <h3 id="MyAgents_Core_CharacterTokenCounter_CountContent_MyAgents_Core_AgentContent_" data-uid="MyAgents.Core.CharacterTokenCounter.CountContent(MyAgents.Core.AgentContent)">
+    <span dir="auto">CountContent(AgentContent)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Middleware/ContextWindowMiddleware.cs/#L216"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Counts a content part. Text is measured exactly. A binary part is charged by the size of its base64
+encoding, which is the form it is sent in: 3 bytes become 4 characters, so a 3 000-byte image costs about
+1 000 tokens under the same four-characters-per-token heuristic.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int CountContent(AgentContent content)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>content</code> <a class="xref" href="MyAgents.Core.AgentContent.html">AgentContent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="MyAgents_Core_CharacterTokenCounter_CountContent_MyAgents_Core_AgentContent__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This is a deliberate, documented approximation rather than a free pass. It over-charges small images that a
+provider might price per tile and under-charges nothing, so a budget built on it trims early rather than
+late. Supply a provider-aware <a class="xref" href="MyAgents.Core.IContentTokenCounter.html">IContentTokenCounter</a> for exact figures.</p>
+</div>
+
+
 
 
   <a id="MyAgents_Core_CharacterTokenCounter_CountTokens_" data-uid="MyAgents.Core.CharacterTokenCounter.CountTokens*" data-overload></a>
