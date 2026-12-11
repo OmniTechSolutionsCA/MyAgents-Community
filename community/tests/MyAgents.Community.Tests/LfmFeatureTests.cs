@@ -1,5 +1,6 @@
 using LfmInventory;
 using Microsoft.Extensions.AI;
+using MyAgents.Core;
 using NUnit.Framework;
 
 namespace MyAgents.Community.Tests;
@@ -66,6 +67,43 @@ public sealed class LfmFeatureTests
             Assert.That(result.RuntimePassed, Is.True);
             Assert.That(result.ModelPassed, Is.EqualTo(expected));
             Assert.That(result.Answer, Is.EqualTo(reply));
+        });
+    }
+
+    [TestCase(12, true)]
+    [TestCase(7, false)]
+    public async Task Rejected_approval_commits_no_write_and_scores_the_proposal(int quantity, bool expected)
+    {
+        using var client = new ScriptedClient(_ => new ChatMessage(ChatRole.Assistant,
+            [new FunctionCallContent("adjust-1", "adjust_stock",
+                new Dictionary<string, object?> { ["sku"] = "P104", ["quantity"] = quantity })]));
+
+        var result = await FeatureChecks.ApprovalRejectsAsync(client, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.RuntimePassed, Is.True);
+            Assert.That(result.ModelPassed, Is.EqualTo(expected));
+            Assert.That(result.Error, Is.Null);
+            Assert.That(result.Answer, Does.Contain("rejected"));
+        });
+    }
+
+    [Test]
+    public async Task Rejected_approval_case_fails_when_the_policy_approves()
+    {
+        using var client = new ScriptedClient(_ => new ChatMessage(ChatRole.Assistant,
+            [new FunctionCallContent("adjust-1", "adjust_stock",
+                new Dictionary<string, object?> { ["sku"] = "P104", ["quantity"] = 12 })]));
+
+        var result = await FeatureChecks.ApprovalRejectsAsync(client,
+            ToolApprovalDecision.Approve("demo-supervisor"), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.RuntimePassed, Is.False,
+                "A policy that approves must not satisfy a case that asserts no write on rejection.");
+            Assert.That(result.ModelPassed, Is.True);
         });
     }
 

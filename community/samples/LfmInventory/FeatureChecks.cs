@@ -19,6 +19,8 @@ internal static class FeatureChecks
     private const string Followup = "What reference code did I give you earlier? Return only the code.";
     private const int ProposedQuantity = 12;
     private const int EditedQuantity = 9;
+    private static readonly string AdjustmentPrompt =
+        $"Call adjust_stock for SKU P104 with quantity {ProposedQuantity}.";
     private const string ReceiptSchema =
         """{"type":"object","properties":{"sku":{"type":"string"},"quantity":{"type":"integer"}},"required":["sku","quantity"],"additionalProperties":false}""";
 
@@ -30,6 +32,7 @@ internal static class FeatureChecks
             ("session-streaming", StreamingAsync),
             ("structured-receipt", ReceiptAsync),
             ("approval-edits", ApprovalAsync),
+            ("approval-rejects", ApprovalRejectsAsync),
         ];
         foreach (var (id, check) in checks)
         {
@@ -107,7 +110,7 @@ internal static class FeatureChecks
         await using var provider = CreateProvider(client, approval);
         await using var session = CreateSession(provider, "approval-edits", [feature]);
         var pending = session.InvokeAsync(
-            [AgentMessage.FromText("user", $"Call adjust_stock for SKU P104 with quantity {ProposedQuantity}. After the tool runs, return only the quantity the tool reports.")],
+            [AgentMessage.FromText("user", AdjustmentPrompt + " After the tool runs, return only the quantity the tool reports.")],
             cancellationToken).AsTask();
         var requested = await Task.WhenAny(approval.Request.Task, pending) == approval.Request.Task;
         var heldBeforeDecision = requested && !pending.IsCompleted && writes.Count == 0 && feature.StockQuantity == 0;
@@ -139,6 +142,49 @@ internal static class FeatureChecks
 
     private static HashSet<int> Integers(string text) =>
         Regex.Matches(text, @"\b\d+\b").Select(match => int.Parse(match.Value, CultureInfo.InvariantCulture)).ToHashSet();
+
+    public static Task<FeatureResult> ApprovalRejectsAsync(IChatClient client, CancellationToken cancellationToken)
+        => ApprovalRejectsAsync(client,
+            ToolApprovalDecision.Reject("demo-supervisor", "Sample policy rejects stock adjustments."),
+            cancellationToken);
+
+    public static async Task<FeatureResult> ApprovalRejectsAsync(IChatClient client, ToolApprovalDecision decision,
+        CancellationToken cancellationToken)
+    {
+        var approval = new HeldApproval();
+        var writes = new List<InventoryCall>();
+        var feature = new AdjustmentFeature(writes);
+        await using var provider = CreateProvider(client, approval);
+        await using var session = CreateSession(provider, "approval-rejects", [feature]);
+        var pending = session.InvokeAsync([AgentMessage.FromText("user", AdjustmentPrompt)], cancellationToken).AsTask();
+        var requested = await Task.WhenAny(approval.Request.Task, pending) == approval.Request.Task;
+        var heldBeforeDecision = requested && !pending.IsCompleted && writes.Count == 0 && feature.StockQuantity == 0;
+        var proposal = requested ? (await approval.Request.Task).ArgumentsJson : "";
+        approval.Decision.TrySetResult(decision);
+
+        var refusal = "";
+        var rejected = false;
+        try
+        {
+            await pending;
+        }
+        catch (InvalidOperationException exception)
+        {
+            // A rejected call fails the turn instead of running the tool, so the refusal is the turn's observable result.
+            rejected = true;
+            refusal = exception.Message;
+        }
+
+        var (_, proposedOriginal) = ReadReceipt(proposal, ProposedQuantity);
+        var noWrite = writes.Count == 0 && feature.StockQuantity == 0;
+        return new FeatureResult("approval-rejects", heldBeforeDecision && rejected && noWrite,
+            proposedOriginal, refusal,
+            new
+            {
+                HeldBeforeDecision = heldBeforeDecision, Proposal = proposal, Rejected = rejected, Writes = writes,
+                feature.StockQuantity, NoWrite = noWrite, ProposedOriginal = proposedOriginal, Refusal = refusal,
+            });
+    }
 
     private static (bool ValidShape, bool ExpectedValues) ReadReceipt(string text, int expectedQuantity)
     {

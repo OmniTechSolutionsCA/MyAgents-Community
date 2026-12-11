@@ -330,15 +330,16 @@ gh attestation verify MyAgents.Core.2.1.0.nupkg --repo OmniTechSolutionsCA/MyAge
 
 The gates above run against deterministic test doubles, so they establish the runtime rather than the provider
 integration. One CPU-only workflow complements them with a real model in the loop: `.github/workflows/lfm3-inventory.yml`
-starts a pinned LFM3-1.7B Q4_K_M server on a GitHub-hosted Ubuntu runner and runs 13 cases against it — ten inventory
-cases (seven model lookups and three application-side clarifications) and three feature cohorts, covering streamed
-history recall, schema-constrained output, and tool approval with edits.
+starts a pinned LFM3-1.7B Q4_K_M server on a GitHub-hosted Ubuntu runner and runs 14 cases against it — ten inventory
+cases (seven model lookups and three application-side clarifications) and four feature cohorts, covering streamed
+history recall, schema-constrained output, and tool approval with both edits and rejection.
 
-Every run reports a runtime verdict and a model verdict per case, in a downloadable JSONL scorecard that keeps failures
-and partial runs. The scope is deliberately narrow: one pinned model, one quantization, one runner configuration. It is
-not a claim of general model compatibility, and timing figures stay out of this repository until the suite has been
-repeated across several jobs. See [Local model demo](docs-src/docs/getting-started/local-model-demo.md) for the cases,
-the scoring rules, and the capabilities that remain unverified against a live model.
+Each case reports a **runtime** verdict and a **model** verdict, and the suite runs as three repeats whose runtime
+verdicts must agree. Every run uploads a JSONL scorecard per repeat, keeping failures and partial runs. The scope is
+deliberately narrow: one pinned model, one quantization, one runner configuration, dispatched by hand rather than on
+every pull request. It is not a claim of general model compatibility. See
+[Local model demo](docs-src/docs/getting-started/local-model-demo.md) for the cases, the scoring rules, and the
+capabilities that remain unverified against a live model.
 
 ## Upgrading from 1.x
 

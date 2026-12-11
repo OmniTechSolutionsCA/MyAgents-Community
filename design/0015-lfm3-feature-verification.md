@@ -12,13 +12,33 @@ The [optimized inventory run](https://github.com/OmniTechSolutionsCA/MyAgents-Co
 
 ### First feature cohort
 
-[Issue #90](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/90) tracks three live cases in the inventory CPU workflow:
+[Issue #90](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/90) tracks four live cases in the inventory CPU workflow:
 
 - Session continuity and streaming give the model a reference code in one turn and recall it in a streamed follow-up. The sample passes the previous user and assistant messages explicitly, as [the session implementation](../MyAgents.Core/Agents/DefaultAgentSessionFactory.cs#L180-L204) constructs each turn from the supplied messages. Inspect the provider-bound history, count nonempty chunks, and compare their assembled text with the original code.
 - Structured output supplies a receipt schema through the turn capabilities. Check that the runtime attaches the schema to the provider request, including the restriction against extra fields. Independently validate the returned JSON shape and its SKU and quantity values.
 - Approval with edits gates a synthetic stock adjustment on an asynchronous approval decision. Check that the tool has made zero writes while the decision is pending and executes once with the edited quantity. Score the original model proposal and its use of the edited tool result separately. This case exercises the in-process approval path.
+- Approval rejection gates the same adjustment and then refuses it. [The tool loop throws instead of running the tool](../MyAgents.Core/Middleware/FunctionCallingMiddleware.cs#L214-L233), so the refusal is the turn's observable result. Check that the turn fails with a message naming the rejection, that no write reached the store, and that the store value is unchanged. Persistent session grants stay in the deterministic suite ([`SqliteSessionApprovalMemory`](../community/tests/MyAgents.Community.Tests/AsyncHitlSuspendResumeTests.cs#L356-L390)); this cohort does not re-pin them live.
 
 The workflow publishes inventory and feature verdicts independently. Infrastructure failures and partial reports remain visible. Scripted clients exercise successful results, missing or invalid output, and incorrect model proposals before live runs.
+
+### Repeats and dispatch policy
+
+A single run cannot support a repeatability or timing claim, so the workflow runs the suite as three independent matrix
+jobs and adds a comparison job. That job reads every repeat scorecard and requires: all three present, every planned case
+present in every repeat, and identical runtime verdicts for each case. Model verdicts are reported as a pass rate,
+because a small model may decide differently between runs; timings are reported as a range with the median, never as a
+claimed p50 from one run.
+
+The trigger is `workflow_dispatch` only. GitHub evaluates `pull_request` path filters against every file in the diff, so
+while the sample path was filtered in, each subsequent documentation commit to the same pull request started a full CPU
+inference job.
+
+Both scorecard scripts run under `set -o pipefail`; piping the summary through `tee` previously masked a failing exit
+status. The comparison script was exercised against fixtures for four cases before dispatch: three agreeing repeats, a
+repeat with a disagreeing runtime verdict (must fail), a repeat where the model verdict varies (must pass and report a
+rate), and a missing repeat (must fail). It maps inventory rows (`TracePassed`/`AnswerPassed`) and feature rows
+(`RuntimePassed`/`ModelPassed`) onto one verdict pair; the first draft assumed the feature field names for every row and
+failed on the first inventory case.
 
 ### First live run and scorer correction
 
