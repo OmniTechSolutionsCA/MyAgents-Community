@@ -147,6 +147,16 @@ var definition = new AgentDefinition("token-bounded-agent", [
 ]);
 ```
 
+The budget is charged for the whole message, not just its text. A message that carries `ContentParts` is charged for
+each part: text parts by their text, and binary parts by the size of their base-64 encoding, because `AgentMessage.Content`
+holds only a summary or an empty string once parts are present. `CharacterTokenCounter` implements
+`IContentTokenCounter` to do this.
+
+If you supply your own `ITokenCounter`, its text parts are still counted — `Content` is added only when the message has
+no text part, so a `textSummary` is never charged twice. A counter that also implements `IContentTokenCounter`
+estimates binary parts too; without it, a binary part is uncountable and the budget cannot see it. That is the one case
+where a budget can still be exceeded, so implement `IContentTokenCounter` if you send images, audio or documents.
+
 ---
 
 ## Bounding Tool Output

@@ -195,13 +195,43 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
     /// the well‑known heuristic used by many BPE tokenizers when an exact
     /// tokenizer isn’t available.
     /// </summary>
-    public sealed class CharacterTokenCounter : ITokenCounter
+    public sealed class CharacterTokenCounter : ITokenCounter, IContentTokenCounter
     {
         public int CountTokens(string text)
         {
             ArgumentNullException.ThrowIfNull(text);
-            return Math.Max(1, (int)Math.Ceiling(text.Length / 4.0));
+            return TokensFor(text.Length);
         }
+
+        /// <summary>
+        /// Counts a content part. Text is measured exactly. A binary part is charged by the size of its base64
+        /// encoding, which is the form it is sent in: 3 bytes become 4 characters, so a 3 000-byte image costs about
+        /// 1 000 tokens under the same four-characters-per-token heuristic.
+        /// </summary>
+        /// <remarks>
+        /// This is a deliberate, documented approximation rather than a free pass. It over-charges small images that a
+        /// provider might price per tile and under-charges nothing, so a budget built on it trims early rather than
+        /// late. Supply a provider-aware <see cref="IContentTokenCounter"/> for exact figures.
+        /// </remarks>
+        public int CountContent(AgentContent content)
+        {
+            ArgumentNullException.ThrowIfNull(content);
+            return content switch
+            {
+                TextAgentContent text => CountTokens(text.Text),
+                ImageAgentContent image => TokensFor(Base64Length(image.Data.Length)),
+                DataAgentContent data => TokensFor(Base64Length(data.Data.Length)),
+                AudioAgentContent audio => TokensFor(Base64Length(audio.Data.Length)),
+                VideoAgentContent video => TokensFor(Base64Length(video.Data.Length)),
+                DocumentAgentContent document => TokensFor(Base64Length(document.Data.Length)),
+                UriImageAgentContent uri => CountTokens(uri.Uri.ToString()),
+                _ => CountTokens(content.ToString() ?? string.Empty),
+            };
+        }
+
+        private static int TokensFor(int characters) => Math.Max(1, (int)Math.Ceiling(characters / 4.0));
+
+        private static int Base64Length(int byteCount) => ((byteCount + 2) / 3) * 4;
     }
 
     /// <summary>
@@ -241,7 +271,7 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
             // calculate total tokens across all messages (system + non-system)
             int total = 0;
             foreach (var m in messages)
-                total += _tokenCounter.CountTokens(m.Content ?? string.Empty);
+                total += CountMessage(m);
 
             if (total <= _maxTokens)
                 return ValueTask.FromResult(messages);
@@ -260,7 +290,7 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
             while (currentTotal > _maxTokens && dropIndex < nonSystem.Count)
             {
                 var msg = nonSystem[dropIndex];
-                currentTotal -= _tokenCounter.CountTokens(msg.Content ?? string.Empty);
+                currentTotal -= CountMessage(msg);
                 dropIndex++;
             }
 
@@ -277,5 +307,44 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
             result.AddRange(remainingNonSystem);
 
             return ValueTask.FromResult<IReadOnlyList<AgentMessage>>(result.AsReadOnly());
+        }
+
+        /// <summary>
+        /// Counts what a message actually contributes to the prompt. A message carrying
+        /// <see cref="AgentMessage.ContentParts"/> is charged for its parts, because <see cref="AgentMessage.Content"/>
+        /// is documented as a summary or empty in that case; the summary is added only when no text part already
+        /// carries the same text, so a message is never counted twice.
+        /// </summary>
+        private int CountMessage(AgentMessage message)
+        {
+            var content = message.Content ?? string.Empty;
+            if (message.ContentParts is not { Count: > 0 } parts)
+                return _tokenCounter.CountTokens(content);
+
+            var total = 0;
+            var hasTextPart = false;
+            if (_tokenCounter is IContentTokenCounter partCounter)
+            {
+                foreach (var part in parts)
+                {
+                    hasTextPart |= part is TextAgentContent;
+                    total += partCounter.CountContent(part);
+                }
+            }
+            else
+            {
+                // A counter that cannot estimate binary parts still measures the text parts it is given; leaving them
+                // uncounted is what made a part-only message free.
+                foreach (var part in parts)
+                {
+                    if (part is not TextAgentContent text)
+                        continue;
+
+                    hasTextPart = true;
+                    total += _tokenCounter.CountTokens(text.Text);
+                }
+            }
+
+            return hasTextPart ? total : total + _tokenCounter.CountTokens(content);
         }
     }

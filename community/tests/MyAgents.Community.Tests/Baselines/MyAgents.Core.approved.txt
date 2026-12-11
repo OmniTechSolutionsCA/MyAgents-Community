@@ -257,6 +257,7 @@ TYPE class MyAgents.Core.CallbackToolApprovalGate
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.ToolApprovalDecision> EvaluateOrPromptAsync(MyAgents.Core.ToolApprovalRequest request, MyAgents.Core.ToolApprovalDecision pendingDecision, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.CharacterTokenCounter
   CTOR CharacterTokenCounter()
+  METHOD int CountContent(MyAgents.Core.AgentContent content)
   METHOD int CountTokens(string text)
 TYPE class MyAgents.Core.CircuitBreakerMiddleware
   CTOR CircuitBreakerMiddleware(Microsoft.Extensions.Options.IOptions<MyAgents.Core.CircuitBreakerOptions> options, MyAgents.Core.ITransientErrorClassifier classifier, Microsoft.Extensions.Logging.ILogger<MyAgents.Core.CircuitBreakerMiddleware> logger)
@@ -857,6 +858,8 @@ TYPE interface MyAgents.Core.IAgentSession
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.IAgentSessionFactory
   METHOD MyAgents.Core.IAgentSession CreateSession(string sessionId, MyAgents.Core.AgentDefinition definition)
+TYPE interface MyAgents.Core.IContentTokenCounter
+  METHOD int CountContent(MyAgents.Core.AgentContent content)
 TYPE interface MyAgents.Core.IContextWindowTrimmer
   METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>> TrimAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.IDeadLetterQueue
