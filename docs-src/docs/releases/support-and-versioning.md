@@ -100,12 +100,28 @@ The rules above are not conventions; they fail the build:
 | An intentional break is recorded, with a reason and a migration note | `Compatibility_suppressions_name_a_migration_note` |
 | A break is announced | `Every_breaking_change_links_to_a_migration_note` (both directions) |
 | The next version number matches the kind of change | `Unreleased_version_bump_matches_its_changes` (breaking → major, additions → minor, fixes → patch) |
+| The next version number matches the **measured** API delta, not just what the changelog says | `Public_api_delta_since_the_published_release_requires_a_matching_version_bump` — compares the approved baselines at tag `v<published>` against the baselines now, so adding surface without an entry is no longer invisible |
 | The package metadata properties agree, and binding stability is preserved | `Version_properties_agree_and_assembly_version_is_stable` |
 | The support documents quote one policy | `Support_policy_documents_agree_with_the_repository_version` |
 | A node refuses a schema it cannot read, and upgrades in place otherwise | `SchemaVersionTests` (SQLite and PostgreSQL, including a mixed-version node) |
 | A real database from the previous release upgrades, with its data still usable | `eng/release/rehearse-upgrade.ps1` (run before a tag; output recorded in the tracking issue) |
 | Coverage does not fall below the committed floors | `eng/coverage/check-coverage.py` in both release-blocking workflows |
 | A tagged version is the version that was tested | `publish-nuget.yml` refuses a tag that is not `v<Version>` |
+
+### Why the changelog sections alone were not enough
+
+The section-based check reads `[Unreleased]`, so a release that added public surface and wrote no entry looked exactly
+like a release that changed nothing: no `### Added` heading, no additions, patch accepted. That is how two additive API
+changes reached `main` while `[Unreleased]` still declared a patch.
+
+The gate now measures the delta from the artifacts that record it — the approved API baselines — against the tag of the
+version users actually have, taken from the `myagents-support` metadata in `SUPPORT.md`. Adding a public member forces a
+minor or major decision, whether or not anyone documented it, and the failure message names the members so the fix is a
+version decision rather than a hunt.
+
+The check needs tags and history, so the validation workflow checks out with `fetch-depth: 0`. Where that is missing it
+**fails** under GitHub Actions rather than skipping, because a version gate that quietly opts out in CI would recreate
+the blind spot.
 
 ## Reporting a problem
 
