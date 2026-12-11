@@ -2323,6 +2323,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.IToolOutputReducer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.IToolOutputReducer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.IToolOutputReducer",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.IToolOutputReducer.yml\" sourcestartlinenumber=\"1\">Renders the replacement text kept in the turn transcript for a tool result that exceeds the turn's allowance.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.ITurnCheckpointSink.yml",
       "output": {
         ".html": {
@@ -2418,6 +2432,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.TokenBucketModelRateLimiter",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.TokenBucketModelRateLimiter.yml\" sourcestartlinenumber=\"1\">In-process concurrency + requests-per-minute (RPM) limiter for <xref href=\"MyAgents.Core.Execution.IModelRateLimiter\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.ToolOutputReduction.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.ToolOutputReduction.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.ToolOutputReduction",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.ToolOutputReduction.yml\" sourcestartlinenumber=\"1\">The inputs a <xref href=\"MyAgents.Core.Execution.IToolOutputReducer\" data-throw-if-not-resolved=\"false\"></xref> receives when a tool result is larger than the turn's allowance\nor older than the turn's keep window (RFC 0016).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2586,6 +2614,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.IAgentSessionFactory",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.IAgentSessionFactory.yml\" sourcestartlinenumber=\"1\">Factory for creating agent sessions from definitions.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.IContentTokenCounter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.IContentTokenCounter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.IContentTokenCounter",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.IContentTokenCounter.yml\" sourcestartlinenumber=\"1\">Counts the tokens a single <xref href=\"MyAgents.Core.AgentContent\" data-throw-if-not-resolved=\"false\"></xref> part contributes to a message.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -6621,6 +6663,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Chat.ToolOutputBudget.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Chat.ToolOutputBudget.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Chat.ToolOutputBudget",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Chat.ToolOutputBudget.yml\" sourcestartlinenumber=\"1\">Bounds how much of a tool result a turn carries into subsequent provider requests and checkpoints (RFC 0016).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Runtime.Chat.yml",
       "output": {
         ".html": {
@@ -7280,6 +7336,16 @@
       "output": {
         ".html": {
           "relative_path": "docs/execution/scoped-worker-claiming.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/getting-started/local-model-demo.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/getting-started/local-model-demo.html"
         }
       },
       "version": ""

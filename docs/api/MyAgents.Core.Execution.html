@@ -290,6 +290,15 @@ by <a class="xref" href="MyAgents.Core.Execution.AgentScheduleDefinition.html#My
 a conversational turn from a previously persisted <a class="xref" href="MyAgents.Core.Execution.AgentTurnCheckpoint.html">AgentTurnCheckpoint</a>.</p>
 </dd>
     </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.ToolOutputReduction.html">ToolOutputReduction</a></dt>
+      <dd><p>The inputs a <a class="xref" href="MyAgents.Core.Execution.IToolOutputReducer.html">IToolOutputReducer</a> receives when a tool result is larger than the turn's allowance
+or older than the turn's keep window (RFC 0016).</p>
+</dd>
+    </dl>
     <h3 id="interfaces">
 Interfaces
 </h3>
@@ -340,6 +349,11 @@ transport is unavailable — a worker treats a missing notification as a slow po
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a></dt>
       <dd><p>Controls concurrent and rate-limited access to an AI model across parallel agents.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Execution.IToolOutputReducer.html">IToolOutputReducer</a></dt>
+      <dd><p>Renders the replacement text kept in the turn transcript for a tool result that exceeds the turn's allowance.</p>
 </dd>
     </dl>
     <dl class="jumplist">

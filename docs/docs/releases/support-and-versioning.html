@@ -111,9 +111,9 @@ a test (<code>RepositoryHygieneTests.Support_policy_documents_agree_with_the_rep
 <tbody>
 <tr>
 <td style="text-align: left;"><code>2.x</code></td>
-<td style="text-align: left;">Current published line (2.1.0)</td>
+<td style="text-align: left;">Current published line (2.2.0)</td>
 <td style="text-align: left;">Yes</td>
-<td style="text-align: left;">Replay-safe tool recovery and opt-in PostgreSQL notification dispatch</td>
+<td style="text-align: left;">Bounded tool output and content-part token accounting</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>1.x</code></td>
@@ -221,6 +221,10 @@ with gates 2, 4 and 5 as the replacement for a bake window.</p>
 <td style="text-align: left;"><code>Unreleased_version_bump_matches_its_changes</code> (breaking → major, additions → minor, fixes → patch)</td>
 </tr>
 <tr>
+<td style="text-align: left;">The next version number matches the <strong>measured</strong> API delta, not just what the changelog says</td>
+<td style="text-align: left;"><code>Public_api_delta_since_the_published_release_requires_a_matching_version_bump</code> — compares the approved baselines at tag <code>v&lt;published&gt;</code> against the baselines now, so adding surface without an entry is no longer invisible</td>
+</tr>
+<tr>
 <td style="text-align: left;">The package metadata properties agree, and binding stability is preserved</td>
 <td style="text-align: left;"><code>Version_properties_agree_and_assembly_version_is_stable</code></td>
 </tr>
@@ -246,6 +250,17 @@ with gates 2, 4 and 5 as the replacement for a bake window.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="why-the-changelog-sections-alone-were-not-enough">Why the changelog sections alone were not enough</h3>
+<p>The section-based check reads <code>[Unreleased]</code>, so a release that added public surface and wrote no entry looked exactly
+like a release that changed nothing: no <code>### Added</code> heading, no additions, patch accepted. That is how two additive API
+changes reached <code>main</code> while <code>[Unreleased]</code> still declared a patch.</p>
+<p>The gate now measures the delta from the artifacts that record it — the approved API baselines — against the tag of the
+version users actually have, taken from the <code>myagents-support</code> metadata in <code>SUPPORT.md</code>. Adding a public member forces a
+minor or major decision, whether or not anyone documented it, and the failure message names the members so the fix is a
+version decision rather than a hunt.</p>
+<p>The check needs tags and history, so the validation workflow checks out with <code>fetch-depth: 0</code>. Where that is missing it
+<strong>fails</strong> under GitHub Actions rather than skipping, because a version gate that quietly opts out in CI would recreate
+the blind spot.</p>
 <h2 id="reporting-a-problem">Reporting a problem</h2>
 <p>Use the repository issue forms for defects and questions, and the private reporting path in <code>SECURITY.md</code> for suspected
 vulnerabilities. Include the package versions, the .NET SDK version, the backend (InMemory, SQLite or PostgreSQL) and a
