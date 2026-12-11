@@ -1,0 +1,40 @@
+name: Pre-pull test images
+description: >-
+  Pulls the container images the PostgreSQL fixtures start through Testcontainers, with retries, so that a registry
+  outage fails one clearly labelled step instead of five database tests.
+
+# Why this exists: a 504 from the registry's token endpoint made PostgresMultiNodeIntegrationTests fail during fixture
+# setup, which reported as five failing PostgreSQL tests and looked like a database regression. Testcontainers retries
+# the pull itself, but by the time it gives up the cause is buried in a fixture stack trace.
+
+runs:
+  using: composite
+  steps:
+    - name: Pull PostgreSQL images
+      shell: bash
+      run: |
+        set -euo pipefail
+        images=(
+          postgres:16-alpine
+          pgvector/pgvector:pg16
+          pgvector/pgvector:pg17
+        )
+        max_attempts=3
+
+        for image in "${images[@]}"; do
+          for attempt in $(seq 1 "$max_attempts"); do
+            if docker pull --quiet "$image"; then
+              echo "Pulled $image"
+              break
+            fi
+            if [ "$attempt" -eq "$max_attempts" ]; then
+              {
+                echo "::error title=Container registry unavailable::Could not pull $image after $max_attempts attempts."
+                echo "This is a registry failure, not a test failure: no database test ran. Re-run the job once the registry recovers."
+              }
+              exit 1
+            fi
+            echo "Pull of $image failed (attempt $attempt/$max_attempts); retrying in $((attempt * 15))s."
+            sleep $((attempt * 15))
+          done
+        done
