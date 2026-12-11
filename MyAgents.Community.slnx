@@ -18,6 +18,7 @@
   <Project Path="community/tests/MyAgents.Community.Tests/MyAgents.Community.Tests.csproj" />
   <Project Path="community/tests/MyAgents.Community.LoadTests/MyAgents.Community.LoadTests.csproj" />
   <Project Path="community/samples/ChatWithTools/ChatWithTools.csproj" />
+  <Project Path="community/samples/LfmInventory/LfmInventory.csproj" />
   <Project Path="community/samples/DurableAgentRuns/DurableAgentRuns.csproj" />
   <Project Path="community/samples/NativeAotTools/NativeAotTools.csproj" />
   <Project Path="community/samples/SelfHostedPostgres/SelfHostedPostgres.csproj" />

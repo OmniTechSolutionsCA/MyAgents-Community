@@ -1,0 +1,229 @@
+name: LFM3 inventory smoke test
+
+# Opt-in by design (design/0015): a live CPU inference run is expensive, and `pull_request` path
+# filters are evaluated against every file in the diff, so a sample change would make each later
+# documentation commit pay for a model run. Dispatch this workflow from the Actions tab instead.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LLAMA_BUILD: b13146
+  LLAMA_SHA256: 804a500dba2cd0096970128fa826a8ba9b60c614ec190407d6ca520183aa9dda
+  MODEL_REVISION: cd0c74c575b5c416f3011b5b4c298077f26ca8c2
+  MODEL_SHA256: 3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4
+
+jobs:
+  inventory:
+    name: inventory (repeat ${{ matrix.repeat }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      # Three independent jobs, so a single slow or failing model run cannot hide behind a retry.
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build sample
+        run: dotnet build community/samples/LfmInventory -c Release
+      - name: Fetch pinned CPU runtime and weights
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          started=$(date +%s%3N)
+          curl --fail --location --silent --show-error --retry 2 --max-time 180 \
+            -o llama.tar.gz "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD/llama-$LLAMA_BUILD-bin-ubuntu-x64.tar.gz"
+          printf '%s  llama.tar.gz\n' "$LLAMA_SHA256" | sha256sum --check
+          mkdir llama
+          tar -xzf llama.tar.gz -C llama
+          echo "Repeat ${{ matrix.repeat }} runtime setup: $(( $(date +%s%3N) - started )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          started=$(date +%s%3N)
+          curl --fail --location --silent --show-error --retry 2 --max-time 240 \
+            -o lfm3.gguf "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/$MODEL_REVISION/LFM3-1.7B-Q4_K_M.gguf"
+          printf '%s  lfm3.gguf\n' "$MODEL_SHA256" | sha256sum --check
+          echo "Repeat ${{ matrix.repeat }} model download and checksum: $(( $(date +%s%3N) - started )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run inventory and MyAgents feature cases
+        shell: bash
+        run: |
+          server=$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)
+          test -x "$server"
+          started=$(date +%s%3N)
+          "$server" --model "$RUNNER_TEMP/lfm3.gguf" --alias lfm3 --host 127.0.0.1 --port 8080 \
+            --ctx-size 2048 --parallel 1 --threads 4 --jinja --reasoning-budget 32 \
+            > "$RUNNER_TEMP/llama.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in {1..90}; do
+            if curl --fail --silent --max-time 1 http://127.0.0.1:8080/health > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null || [[ $attempt == 90 ]]; then
+              tail -n 40 "$RUNNER_TEMP/llama.log"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          {
+            echo "Repeat ${{ matrix.repeat }} server startup: $(( $(date +%s%3N) - started )) ms"
+            echo
+            echo "Model: LiquidAI/LFM3-1.7B-GGUF Q4_K_M at $MODEL_REVISION"
+            echo
+            echo "Runtime: $LLAMA_BUILD, 4 CPU threads, 2048 context, 32 reasoning tokens"
+            echo
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          dotnet run --project community/samples/LfmInventory -c Release --no-build -- http://127.0.0.1:8080/v1 \
+            | tee "$RUNNER_TEMP/lfm3-results.jsonl"
+      - name: Publish scorecard
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from pathlib import Path
+          from statistics import median
+
+          EXPECTED_INVENTORY = 10
+          EXPECTED_FEATURES = 4
+
+          repeat = os.environ["REPEAT"]
+          report = Path(os.environ["RUNNER_TEMP"]) / "lfm3-results.jsonl"
+          rows = [json.loads(line) for line in report.read_text().splitlines()] if report.exists() else []
+          inventory = [row for row in rows if row["Category"] != "feature"]
+          features = [row for row in rows if row["Category"] == "feature"]
+          print(f"### Repeat {repeat} — inventory warm turns")
+          print()
+          print("| Case | Answer source | Tool trace | Answer | Passed | Turn (ms) | Error |")
+          print("| --- | --- | --- | --- | --- | ---: | --- |")
+          for row in inventory:
+              print(f"| {row['Id']} | {row['AnswerSource']} | {row['TracePassed']} | {row['AnswerPassed']} | {row['Passed']} "
+                    f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
+          print()
+          print(f"Passed **{sum(row['Passed'] for row in inventory)}/{EXPECTED_INVENTORY}** planned inventory cases.")
+          for category in ("direct", "dependent", "clarification"):
+              group = [row for row in inventory if row["Category"] == category]
+              if group:
+                  print(f"- {category}: {sum(row['Passed'] for row in group)}/{len(group)} passed, "
+                        f"median {median(row['TurnMilliseconds'] for row in group):.0f} ms.")
+          print()
+          print(f"### Repeat {repeat} — MyAgents feature checks")
+          print()
+          print("| Case | Runtime | Model | Passed | Elapsed (ms) | Error |")
+          print("| --- | --- | --- | --- | ---: | --- |")
+          for row in features:
+              print(f"| {row['Id']} | {row['RuntimePassed']} | {row['ModelPassed']} | {row['Passed']} "
+                    f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
+          print(f"\nPassed **{sum(row['Passed'] for row in features)}/{EXPECTED_FEATURES}** planned feature cases.")
+          if len(inventory) != EXPECTED_INVENTORY or len(features) != EXPECTED_FEATURES:
+              raise SystemExit("Incomplete inventory or feature scorecard")
+          PY
+        env:
+          REPEAT: ${{ matrix.repeat }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lfm3-scorecard-${{ matrix.repeat }}
+          path: ${{ runner.temp }}/lfm3-results.jsonl
+          if-no-files-found: ignore
+
+  repeatability:
+    name: repeatability across repeats
+    needs: inventory
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          pattern: lfm3-scorecard-*
+          path: ${{ runner.temp }}/scorecards
+      - name: Compare repeats
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from pathlib import Path
+          from statistics import median
+
+          EXPECTED_REPEATS = 3
+          EXPECTED_INVENTORY = 10
+          EXPECTED_FEATURES = 4
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "scorecards"
+          repeats = {}
+          for directory in sorted(root.glob("lfm3-scorecard-*")):
+              repeat = directory.name.rsplit("-", 1)[-1]
+              report = directory / "lfm3-results.jsonl"
+              if report.exists():
+                  repeats[repeat] = [json.loads(line) for line in report.read_text().splitlines()]
+
+          print("### Repeatability")
+          print()
+          if len(repeats) != EXPECTED_REPEATS:
+              print(f"Found {len(repeats)} of {EXPECTED_REPEATS} repeat scorecards: {sorted(repeats)}")
+              raise SystemExit("Missing repeat scorecards")
+
+          cases = {}
+          for repeat, rows in repeats.items():
+              for row in rows:
+                  cases.setdefault(row["Id"], {"category": row["Category"]})[repeat] = row
+
+          # Inventory rows record a tool-trace verdict and an answer verdict; feature rows record a runtime
+          # verdict and a model verdict. Map both onto the same pair so one comparison covers every case.
+          def runtime_verdict(row):
+              return row["RuntimePassed"] if row["Category"] == "feature" else row["TracePassed"]
+
+          def model_verdict(row):
+              return row["ModelPassed"] if row["Category"] == "feature" else row["AnswerPassed"]
+
+          disagreements = []
+          for table, expected, category in (
+              ("Inventory", EXPECTED_INVENTORY, "inventory"),
+              ("MyAgents features", EXPECTED_FEATURES, "feature"),
+          ):
+              selected = {k: v for k, v in cases.items()
+                          if (v["category"] == "feature") == (category == "feature")}
+              print(f"**{table}** — {len(selected)} cases, {len(repeats)} repeats")
+              print()
+              print("| Case | Repeats | Runtime | Model passes | Turn (ms) min–max | Error |")
+              print("| --- | ---: | --- | --- | ---: | --- |")
+              for case_id, entry in selected.items():
+                  observed = [entry[repeat] for repeat in sorted(repeats) if repeat in entry]
+                  if len(observed) != len(repeats):
+                      print(f"| {case_id} | {len(observed)}/{len(repeats)} | missing | — | — | incomplete |")
+                      disagreements.append(f"{case_id} is missing from {len(repeats) - len(observed)} repeats")
+                      continue
+                  runtimes = {runtime_verdict(row) for row in observed}
+                  models = sum(model_verdict(row) for row in observed)
+                  timings = [row["TurnMilliseconds"] for row in observed]
+                  errors = {row["Error"] for row in observed if row["Error"]}
+                  print(f"| {case_id} | {len(observed)} | {'agree' if len(runtimes) == 1 else 'DISAGREE'} "
+                        f"| {models}/{len(observed)} | {min(timings):.0f}–{max(timings):.0f} "
+                        f"(median {median(timings):.0f}) | {', '.join(sorted(errors)) or '—'} |")
+                  if len(runtimes) != 1:
+                      disagreements.append(f"{case_id} runtime verdict differs across repeats")
+              print()
+              if len(selected) != expected:
+                  disagreements.append(f"{table.lower()} scored {len(selected)} of {expected} planned cases")
+
+          print("Runtime verdicts must agree across repeats; model verdicts may vary and are reported as a rate.")
+          print("Timings are given as a range over repeats, not as a claimed p50.")
+          if disagreements:
+              for problem in disagreements:
+                  print(f"- {problem}")
+              raise SystemExit("Repeatability check failed")
+          print("\nAll repeats agree on every runtime verdict.")
+          PY

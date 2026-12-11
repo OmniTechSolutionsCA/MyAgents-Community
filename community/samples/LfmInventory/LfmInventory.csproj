@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../MyAgents.Runtime.Chat/MyAgents.Runtime.Chat.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <InternalsVisibleTo Include="MyAgents.Community.Tests" />
+  </ItemGroup>
+</Project>

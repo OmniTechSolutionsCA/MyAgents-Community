@@ -6,6 +6,8 @@
       href: getting-started/quickstart.md
     - name: Packages Matrix
       href: getting-started/packages.md
+    - name: Local Model Demo
+      href: getting-started/local-model-demo.md
 - name: Core Concepts
   items:
     - name: Architecture & Lifecycle
