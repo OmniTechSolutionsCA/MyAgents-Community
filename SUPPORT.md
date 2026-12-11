@@ -9,14 +9,14 @@
   previous-major:   the line that receives security fixes only (empty until the next major ships)
   window-months:    how long the previous major receives security fixes after the next major's GA
 -->
-<!-- myagents-support: published=2.0.0; current-major=2; previous-major=1; window-months=12 -->
+<!-- myagents-support: published=2.1.0; current-major=2; previous-major=1; window-months=12 -->
 
 ## What is supported
 
 MyAgents Community follows the policy in
 [Support & Versioning](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/support-and-versioning.html):
 
-- **Current line (`2.x`, published 2.0.0):** features, fixes and security updates.
+- **Current line (`2.x`, published 2.1.0):** features, fixes and security updates.
 - **Previous line (`1.x`, last published 1.6.0):** security fixes only, for twelve months after the 2.0.0 GA
   (until 2027-12-10). No new features, and no patch for the 1.6.0 lifecycle defects: those are fixed in 2.0.0 — see
   [Migrating to 2.0](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/2.0-migration.html).

@@ -7,7 +7,7 @@ Security fixes are made on the supported release lines below, which follow the
 
 | Release line | Published version | Security fixes |
 | :--- | :--- | :--- |
-| `2.x` (current) | 2.0.0 | Yes |
+| `2.x` (current) | 2.1.0 | Yes |
 | `1.x` (previous) | 1.6.0 | Yes — security fixes only, until 2027-12-10 |
 | `0.x` | Preview releases only | No |
 
@@ -26,7 +26,7 @@ the 2.0.0 decision was to rely on provenance attestations instead (RFC 0012 D2).
 before trusting it:
 
 ```bash
-gh attestation verify path/to/MyAgents.Core.2.0.0.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
+gh attestation verify path/to/MyAgents.Core.2.1.0.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
 ```
 
 The signing decision is revisited if a consumer requires author signing, and the outcome is recorded here.

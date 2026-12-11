@@ -11,7 +11,7 @@ a test (`RepositoryHygieneTests.Support_policy_documents_agree_with_the_reposito
 
 | Release line | Status | Security fixes | Notes |
 | :--- | :--- | :--- | :--- |
-| `2.x` | Current published line (2.0.0) | Yes | The multi-tenant control plane, the RFC 0011 lifecycle fixes, and the 2.0 breaking changes |
+| `2.x` | Current published line (2.1.0) | Yes | Replay-safe tool recovery and opt-in PostgreSQL notification dispatch |
 | `1.x` | Previous line (last published 1.6.0) | Yes — security fixes only, for 12 months after the 2.0.0 GA (until 2027-12-10) | No new features; no patch for the 1.6.0 lifecycle defects, which are fixed in 2.0.0 |
 | `0.x` | Unsupported | No | Preview releases only |
 

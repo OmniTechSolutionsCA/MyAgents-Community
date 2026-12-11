@@ -158,6 +158,16 @@ builder.Services.AddMyAgentsRunWorker(options =&gt;
 using var host = builder.Build();
 await host.RunAsync();
 </code></pre>
+<h3 id="postgresql-notification-dispatch">PostgreSQL notification dispatch</h3>
+<p>Starting in 2.1.0, workers using <code>PostgresAgentRunBackend</code> can wake when PostgreSQL sends a run notification. Enable this on the hosted worker registration.</p>
+<pre><code class="lang-csharp">builder.Services.AddMyAgentsRunWorker(options =&gt;
+{
+    options.UseNotifications = true;
+    options.IdlePollInterval = TimeSpan.FromSeconds(1);
+});
+</code></pre>
+<p>Notifications are off by default. With notifications enabled, <code>IdlePollInterval</code> bounds the wait for a notification before the worker checks for work again. The worker uses polling when the backend lacks notification support or the listener fails.</p>
+<p>For durable chat workers, see <a href="mid-turn-checkpointing.html">mid-turn checkpointing and crash recovery</a>.</p>
 <hr>
 <h2 id="2-implementing-iagentrunhandler">2. Implementing <code>IAgentRunHandler</code></h2>
 <p>Each <code>IAgentRunHandler</code> declares a stable <code>HandlerId</code> and implements <code>ExecuteAsync(AgentRunContext, CancellationToken)</code>:</p>

@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.1.0**.
+Targets **2.1.1**.
+
+## [2.1.0] - 2026-12-10
 
 ### Added
 - **Replay-safe turns (RFC 0013, #52):** a tool call that completed before an interruption is replayed from a journal in the checkpoint instead of being invoked again, and a call that was only started is retried with the **operation id** it recorded, so an external system can deduplicate it. `AgentTurnCheckpoint` gains a `Journal` and writes payload version 2; 2.0.0 checkpoints (version 1, no journal) resume unchanged. The journal is persisted before a round's tools run and again at the round boundary, which shrinks the re-execution window from a whole tool round to one call in flight. `AgentToolContext.Current` exposes the invocation (`RunId`, `CallId`, `OperationId`, `Attempt`) to the tool. Delivery is still at-least-once; what changed is that a completed call is no longer repeated, and an interrupted one is deduplicable.
