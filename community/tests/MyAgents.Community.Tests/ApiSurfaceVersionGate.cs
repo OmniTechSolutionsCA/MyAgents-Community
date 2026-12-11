@@ -73,12 +73,14 @@ internal static class ApiSurfaceVersionGate
                    "depend on whether an entry was written.";
         }
 
-        if (!hasChangelogEntries)
+        if (!hasChangelogEntries && delta.RequiredBump != BumpKind.Patch)
         {
-            return $"The changelog targets {target} but [Unreleased] has no entry. A version cannot move forward " +
-                   "without a line explaining what changed.";
+            return $"The changelog targets {target}, which needs a {Name(delta.RequiredBump)} bump, but [Unreleased] has no " +
+                   "entry explaining what changed. Surface growth cannot go undocumented.";
         }
 
+        // A patch target with no entries is the normal state immediately after a release, when [Unreleased] has been
+        // reset to the next patch. Requiring an entry there would fail every commit between releases.
         return null;
     }
 

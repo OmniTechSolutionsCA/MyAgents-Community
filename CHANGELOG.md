@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.2.0**.
+Targets **2.2.1**.
+
+## [2.2.0] - 2026-12-11
 
 ### Added
 - **Bounded tool output (RFC 0016, #91):** `ChatClientRuntimeOptions.ToolOutputBudget` caps how much of a tool result a turn carries into later provider requests and into its checkpoints. A result longer than `MaxResultCharacters` or older than the most recent `KeepRecentResults` results is reduced to a deterministic preview by `IToolOutputReducer` — `ToolOutputReduction` and the default implementation live in `MyAgents.Core` / `MyAgents.Runtime.Chat`. Tool messages and their `CallId`s are never removed, so every call still answers with exactly one result, and reduction happens before each checkpoint write so a resumed turn is no larger than a fresh one. `AgentTurnTelemetry.ToolOutputCharsElided` reports what was dropped. Off by default: leaving the budget unset passes tool results through verbatim, as before.

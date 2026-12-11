@@ -94,15 +94,25 @@ public sealed class ApiSurfaceVersionGateTests
     }
 
     [Test]
-    public void A_version_bump_without_any_changelog_entry_is_rejected()
+    public void Surface_growth_without_a_changelog_entry_is_rejected()
     {
-        var delta = ApiSurfaceVersionGate.Compare(Released, Released);
+        var current = Released.Append("  PROP int Count { get; }").ToArray();
+        var delta = ApiSurfaceVersionGate.Compare(Released, current);
 
-        var failure = ApiSurfaceVersionGate.Verify("2.1.0", "2.1.1", delta, hasChangelogEntries: false);
+        var failure = ApiSurfaceVersionGate.Verify("2.1.0", "2.2.0", delta, hasChangelogEntries: false);
 
         Assert.That(failure, Is.Not.Null);
         Assert.That(failure, Does.Contain("entry"));
-        Assert.That(ApiSurfaceVersionGate.Verify("2.1.0", "2.1.1", delta, hasChangelogEntries: true), Is.Null);
+        Assert.That(ApiSurfaceVersionGate.Verify("2.1.0", "2.2.0", delta, hasChangelogEntries: true), Is.Null);
+    }
+
+    [Test]
+    public void An_empty_unreleased_section_is_allowed_until_the_surface_changes()
+    {
+        var delta = ApiSurfaceVersionGate.Compare(Released, Released);
+
+        Assert.That(ApiSurfaceVersionGate.Verify("2.2.0", "2.2.1", delta, hasChangelogEntries: false), Is.Null,
+            "Immediately after a release [Unreleased] declares the next patch and has no entries; that state must build.");
     }
 
     [Test]
