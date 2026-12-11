@@ -298,6 +298,68 @@ public sealed class ToolOutputBudgetTests
         }
     }
 
+    [Test]
+    public async Task Already_reduced_results_are_not_re_reduced_on_subsequent_rounds()
+    {
+        var client = new QueuedChatClient();
+        // Round 1: oversized (reduced immediately)
+        // Round 2, 3, 4: small results (pushing earlier results past KeepRecentResults = 1)
+        client.EnqueueResponse(ToolCall("call-1", "big"));
+        client.EnqueueResponse(ToolCall("call-2", "small"));
+        client.EnqueueResponse(ToolCall("call-3", "small"));
+        client.EnqueueResponse(ToolCall("call-4", "small"));
+        client.EnqueueResponse(Text("done"));
+
+        var invocations = new Dictionary<string, int>(StringComparer.Ordinal);
+        var countingReducer = new CountingReducer(invocations);
+        var budget = new ToolOutputBudget
+        {
+            KeepRecentResults = 1,
+            MaxResultCharacters = 50,
+            Reducer = countingReducer
+        };
+
+        var bigTool = new BigTool(new string('X', 200));
+        var smallTool = new NamedTool("small", "ok");
+        var services = new ServiceCollection().BuildServiceProvider();
+        await using var _ = services;
+        var runtime = new ChatClientRuntime(
+            client,
+            Options.Create(new ChatClientRuntimeOptions { ToolOutputBudget = budget }));
+        await using var session = new DefaultAgentSessionFactory(runtime, services).CreateSession(
+            "tool-output-budget",
+            new AgentDefinition("agent", [new StaticToolFeature(bigTool), new StaticToolFeature(smallTool)]));
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "go")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(invocations["call-1"], Is.EqualTo(1), "Oversized call-1 must be reduced once.");
+            Assert.That(invocations["call-2"], Is.EqualTo(1), "Aged call-2 must be reduced once.");
+            Assert.That(invocations["call-3"], Is.EqualTo(1), "Aged call-3 must be reduced once.");
+            Assert.That(invocations.ContainsKey("call-4"), Is.False, "Most recent call-4 stays inside KeepRecentResults.");
+            Assert.That(result.Telemetry.ToolOutputCharsElided, Is.EqualTo(150));
+        });
+    }
+
+    private sealed class CountingReducer(Dictionary<string, int> counts) : IToolOutputReducer
+    {
+        public ValueTask<string> ReduceAsync(ToolOutputReduction reduction, CancellationToken cancellationToken = default)
+        {
+            counts[reduction.CallId] = counts.GetValueOrDefault(reduction.CallId) + 1;
+            // Intentionally return a string longer than MaxResultCharacters (50) to prove re-reduction does not trigger.
+            return ValueTask.FromResult($"{{\"reduced\":\"{reduction.CallId}\",\"padding\":\"{new string('P', 80)}\"}}");
+        }
+    }
+
+    private sealed class NamedTool(string name, string output) : ITool
+    {
+        public string Name { get; } = name;
+        public string? Description => Name;
+        public ValueTask<string> InvokeAsync(string argumentsJson, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(output);
+    }
+
     private class QueuedChatClient : IChatClient
     {
         private readonly Queue<ChatResponse> _responses = new();

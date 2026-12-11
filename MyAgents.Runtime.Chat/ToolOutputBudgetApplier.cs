@@ -10,23 +10,34 @@ namespace MyAgents.Runtime.Chat;
 /// One instance per turn. It walks the transcript newest-first on each completed round, so a result's age is measured
 /// in results rather than in rounds, and it rewrites only the text of a <see cref="FunctionResultContent"/>. The
 /// message and its call identifier are left in place, which is what keeps every call paired with exactly one result.
+/// Each result is reduced at most once per turn (and across durable checkpoint resumes).
 /// </remarks>
 internal sealed class ToolOutputBudgetApplier
 {
     private readonly ToolOutputBudget? _budget;
     private readonly IToolOutputReducer? _reducer;
+    private HashSet<string>? _reducedCallIds;
+    private HashSet<(int MessageIndex, int ContentIndex)>? _reducedPositions;
 
-    public ToolOutputBudgetApplier(ToolOutputBudget? budget)
+    public ToolOutputBudgetApplier(
+        ToolOutputBudget? budget,
+        IReadOnlyList<string>? alreadyReducedCallIds = null)
     {
         _budget = budget;
         _reducer = budget?.ResolveReducer();
+        if (alreadyReducedCallIds is { Count: > 0 })
+            _reducedCallIds = new HashSet<string>(alreadyReducedCallIds, StringComparer.Ordinal);
     }
 
     /// <summary>Characters dropped from the transcript so far this turn.</summary>
     public int ElidedCharacters { get; private set; }
 
+    /// <summary>Snapshot of reduced call identifiers for checkpoint persistence, or <see langword="null"/> if none.</summary>
+    public IReadOnlyList<string>? ReducedCallIdsSnapshot =>
+        _reducedCallIds is { Count: > 0 } ? [.. _reducedCallIds] : null;
+
     /// <summary>
-    /// Reduces every tool result that is older than the keep window or longer than the character allowance.
+    /// Reduces every unreduced tool result that is older than the keep window or longer than the character allowance.
     /// </summary>
     /// <returns>Characters dropped by this call.</returns>
     public async ValueTask<int> ApplyAsync(
@@ -37,7 +48,7 @@ internal sealed class ToolOutputBudgetApplier
         if (_budget is null || _reducer is null || history.Count == 0)
             return 0;
 
-        var toolNames = ResolveToolNames(history);
+        Dictionary<string, string>? toolNames = null;
         var elidedThisRound = 0;
         var age = 0;
 
@@ -52,18 +63,22 @@ internal sealed class ToolOutputBudgetApplier
                 if (message.Contents[contentIndex] is not FunctionResultContent result)
                     continue;
 
+                age++;
+                var callId = result.CallId ?? string.Empty;
+                if (IsAlreadyReduced(callId, messageIndex, contentIndex))
+                    continue;
+
                 var payload = ToText(result.Result);
                 var tooLong = payload.Length > _budget.MaxResultCharacters;
-                var beyondKeepWindow = age >= _budget.KeepRecentResults;
-                age++;
+                var beyondKeepWindow = (age - 1) >= _budget.KeepRecentResults;
 
                 if (!tooLong && !beyondKeepWindow)
                     continue;
 
+                toolNames ??= ResolveToolNames(history);
                 var preview = payload.Length <= _budget.MaxResultCharacters
                     ? payload
                     : payload[.._budget.MaxResultCharacters];
-                var callId = result.CallId ?? string.Empty;
                 var replacement = await _reducer.ReduceAsync(
                     new ToolOutputReduction(
                         ToolName: toolNames.GetValueOrDefault(callId, string.Empty),
@@ -78,6 +93,8 @@ internal sealed class ToolOutputBudgetApplier
                 contents[contentIndex] = new FunctionResultContent(callId, replacement);
                 history[messageIndex] = new ChatMessage(message.Role, contents);
 
+                MarkReduced(callId, messageIndex, contentIndex);
+
                 var dropped = payload.Length - preview.Length;
                 elidedThisRound += dropped;
             }
@@ -85,6 +102,25 @@ internal sealed class ToolOutputBudgetApplier
 
         ElidedCharacters += elidedThisRound;
         return elidedThisRound;
+    }
+
+    private bool IsAlreadyReduced(string callId, int messageIndex, int contentIndex) =>
+        callId.Length > 0
+            ? _reducedCallIds?.Contains(callId) == true
+            : _reducedPositions?.Contains((messageIndex, contentIndex)) == true;
+
+    private void MarkReduced(string callId, int messageIndex, int contentIndex)
+    {
+        if (callId.Length > 0)
+        {
+            _reducedCallIds ??= new HashSet<string>(StringComparer.Ordinal);
+            _reducedCallIds.Add(callId);
+        }
+        else
+        {
+            _reducedPositions ??= [];
+            _reducedPositions.Add((messageIndex, contentIndex));
+        }
     }
 
     private static Dictionary<string, string> ResolveToolNames(List<ChatMessage> history)

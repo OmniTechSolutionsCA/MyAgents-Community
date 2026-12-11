@@ -124,7 +124,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var turnSucceeded = false;
             // RFC 0016: one reducer per turn, applied at each round boundary so both the next provider request and the
             // checkpoint that captures it are bounded.
-            var toolOutput = new ToolOutputBudgetApplier(options.ToolOutputBudget);
+            var toolOutput = new ToolOutputBudgetApplier(
+                options.ToolOutputBudget,
+                resumeState?.Checkpoint.ReducedToolCallIds);
 
             try
             {
@@ -245,7 +247,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             completionTokens,
                             toolCallCount,
                             exception.Approval,
-                            exception.Approval.Request.CallId);
+                            exception.Approval.Request.CallId,
+                            reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                         await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
                         throw;
                     }
@@ -256,7 +259,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     if (checkpointSink is not null)
                     {
                         var roundCheckpoint = CreateCheckpoint(
-                            history, round + 1, promptTokens, completionTokens, toolCallCount, journal: journal);
+                            history, round + 1, promptTokens, completionTokens, toolCallCount,
+                            journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                         await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                     }
                 }
@@ -305,7 +309,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
             long? promptTokens = resumeState?.Checkpoint.PromptTokens;
             long? completionTokens = resumeState?.Checkpoint.CompletionTokens;
-            var toolOutput = new ToolOutputBudgetApplier(options.ToolOutputBudget);
+            var toolOutput = new ToolOutputBudgetApplier(
+                options.ToolOutputBudget,
+                resumeState?.Checkpoint.ReducedToolCallIds);
 
             if (resumeState?.Checkpoint.PendingApproval is not null)
             {
@@ -434,7 +440,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         completionTokens,
                         toolCallCount,
                         exception.Approval,
-                        exception.Approval.Request.CallId);
+                        exception.Approval.Request.CallId,
+                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                     await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
                     throw;
                 }
@@ -445,7 +452,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (checkpointSink is not null)
                 {
                     var roundCheckpoint = CreateCheckpoint(
-                        history, round + 1, promptTokens, completionTokens, toolCallCount, journal: journal);
+                        history, round + 1, promptTokens, completionTokens, toolCallCount,
+                        journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                     await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -1134,22 +1142,25 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         completionTokens,
                         toolCallCount + executedCount,
                         exception.Approval,
-                        exception.Approval.Request.CallId);
+                        exception.Approval.Request.CallId,
+                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                     await checkpointSink.SaveAsync(chainedSuspend, cancellationToken).ConfigureAwait(false);
                     throw;
                 }
             }
 
+            await toolOutput.ApplyAsync(history, resumeState.Checkpoint.CompletedRounds + 1, cancellationToken)
+                .ConfigureAwait(false);
+
             if (checkpointSink is not null)
             {
-                await toolOutput.ApplyAsync(history, resumeState.Checkpoint.CompletedRounds + 1, cancellationToken)
-                    .ConfigureAwait(false);
                 var postResumeCheckpoint = CreateCheckpoint(
                     history,
                     resumeState.Checkpoint.CompletedRounds + 1,
                     promptTokens,
                     completionTokens,
-                    toolCallCount + executedCount);
+                    toolCallCount + executedCount,
+                    reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                 await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
             }
 
@@ -1271,7 +1282,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             int toolCallCount = 0,
             PendingToolApproval? pendingApproval = null,
             string? pendingToolCallId = null,
-            TurnJournal? journal = null)
+            TurnJournal? journal = null,
+            IReadOnlyList<string>? reducedToolCallIds = null)
         {
             var transcript = new List<AgentTurnCheckpointMessage>(history.Count);
             foreach (var msg in history)
@@ -1331,7 +1343,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 PromptTokens: promptTokens,
                 CompletionTokens: completionTokens,
                 ToolCallCount: toolCallCount,
-                Journal: persistJournal ? journal!.Snapshot : null);
+                Journal: persistJournal ? journal!.Snapshot : null)
+            {
+                ReducedToolCallIds = reducedToolCallIds,
+            };
         }
 
         private static void RecordToolFailure(Activity? activity, string sessionId, string toolName, Exception exception)

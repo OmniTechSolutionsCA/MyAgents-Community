@@ -605,6 +605,7 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
   PROP string PendingToolCallId { get; set; }
   PROP System.Nullable<long> PromptTokens { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<string> ReducedToolCallIds { get; set; }
   PROP int ToolCallCount { get; set; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript { get; set; }
   PROP int Version { get; set; }
