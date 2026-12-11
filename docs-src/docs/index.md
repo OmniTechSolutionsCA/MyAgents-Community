@@ -6,7 +6,7 @@ Welcome to the MyAgents Community documentation. Explore guides, architectural p
 
 ## 🚀 Getting Started
 - **[Quick Start](getting-started/quickstart.md)**: Build and run your first tool-calling AI agent in under 5 minutes.
-- **[Package Ecosystem](getting-started/packages.md)**: Explore the 9 modular packages for .NET 10.
+- **[Package Ecosystem](getting-started/packages.md)**: Explore the 16 modular packages for .NET 10 — install only what your application needs.
 
 ---
 
