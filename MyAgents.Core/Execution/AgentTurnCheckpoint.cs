@@ -40,6 +40,12 @@ public sealed record AgentTurnCheckpoint(
     IReadOnlyList<AgentTurnJournalEntry>? Journal = null)
 {
     /// <summary>
+    /// Call identifiers whose tool results were already reduced by <c>ToolOutputBudget</c> before this checkpoint,
+    /// so a resumed turn does not reduce them a second time (RFC 0016).
+    /// </summary>
+    public IReadOnlyList<string>? ReducedToolCallIds { get; init; }
+
+    /// <summary>
     /// Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget
     /// counters start at zero, which is what a checkpoint written before they existed means.
     /// </summary>

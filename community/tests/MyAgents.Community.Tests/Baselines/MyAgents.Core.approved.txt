@@ -215,6 +215,7 @@ TYPE class MyAgents.Core.AgentTurnTelemetry
   PROP string ModelId { get; set; }
   PROP System.Nullable<int> PromptTokens { get; set; }
   PROP int ToolCalls { get; set; }
+  PROP int ToolOutputCharsElided { get; set; }
   PROP System.Nullable<int> TotalTokens { get; }
   PROP System.TimeSpan TurnDuration { get; set; }
   METHOD MyAgents.Core.AgentTurnTelemetry <Clone>$()
@@ -604,6 +605,7 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
   PROP string PendingToolCallId { get; set; }
   PROP System.Nullable<long> PromptTokens { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<string> ReducedToolCallIds { get; set; }
   PROP int ToolCallCount { get; set; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript { get; set; }
   PROP int Version { get; set; }
@@ -735,6 +737,8 @@ TYPE interface MyAgents.Core.Execution.IAgentTenantQuotaProvider
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentTenantQuota> GetQuotaAsync(string scopeKey, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.IModelRateLimiter
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Execution.IToolOutputReducer
+  METHOD System.Threading.Tasks.ValueTask<string> ReduceAsync(MyAgents.Core.Execution.ToolOutputReduction reduction, System.Threading.CancellationToken cancellationToken)
 TYPE interface MyAgents.Core.Execution.ITurnCheckpointSink
   METHOD System.Threading.Tasks.ValueTask SaveAsync(MyAgents.Core.Execution.AgentTurnCheckpoint checkpoint, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Execution.InMemoryAgentTenantQuotaProvider
@@ -790,6 +794,19 @@ TYPE class MyAgents.Core.Execution.TokenBucketModelRateLimiter
   CTOR TokenBucketModelRateLimiter(int maxConcurrentPerModel, int requestsPerMinute)
   METHOD System.Threading.Tasks.ValueTask<System.IAsyncDisposable> AcquireAsync(string modelId, int estimatedTokens, System.Threading.CancellationToken cancellationToken)
   METHOD void Dispose()
+TYPE struct MyAgents.Core.Execution.ToolOutputReduction
+  CTOR ToolOutputReduction(string ToolName, string CallId, string Preview, int OriginalLength, int MaxCharacters, int Round)
+  PROP string CallId { get; set; }
+  PROP int MaxCharacters { get; set; }
+  PROP int OriginalLength { get; set; }
+  PROP string Preview { get; set; }
+  PROP int Round { get; set; }
+  PROP string ToolName { get; set; }
+  METHOD bool Equals(MyAgents.Core.Execution.ToolOutputReduction other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& ToolName, string& CallId, string& Preview, int& OriginalLength, int& MaxCharacters, int& Round)
 TYPE class MyAgents.Core.Execution.TurnResumeState
   CTOR TurnResumeState(MyAgents.Core.Execution.AgentTurnCheckpoint Checkpoint, MyAgents.Core.ToolApprovalDecision ApprovalDecision)
   PROP MyAgents.Core.ToolApprovalDecision ApprovalDecision { get; set; }

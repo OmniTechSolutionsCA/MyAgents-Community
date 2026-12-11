@@ -21,6 +21,12 @@ public sealed class ChatClientRuntimeOptions
     public int MaxToolRoundTrips { get; set; } = 8;
 
     /// <summary>
+    /// Optional bound on how much tool output a turn carries into later provider requests and checkpoints
+    /// (RFC 0016). <see langword="null"/> passes tool results through verbatim, which is the pre-3.0 behaviour.
+    /// </summary>
+    public ToolOutputBudget? ToolOutputBudget { get; set; }
+
+    /// <summary>
     /// Maximum degree of parallelism when executing multiple tool calls returned in a single turn.
     /// Set to 1 for sequential execution. Defaults to -1 (unbounded parallel execution).
     /// </summary>

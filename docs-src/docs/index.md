@@ -12,7 +12,7 @@ Welcome to the MyAgents Community documentation. Explore guides, architectural p
 
 ## 🏗️ Core Concepts
 - **[Architecture & Execution Lifecycle](core/architecture.md)**: Understand how session factories, feature pipelines, and turn loops interact with `IChatClient`.
-- **[Sessions & Turns](core/sessions-and-turns.md)**: Manage isolated conversation state, streaming responses, and context windows.
+- **[Sessions & Turns](core/sessions-and-turns.md)**: Manage per-turn context, streaming responses, context-window trimming, and tool-output budgets.
 - **[Structured Output & Multi-Modal](core/structured-output-and-multimodal.md)**: Enforce JSON schemas with automatic self-correction retries and send image, audio, video, or document inputs.
 - **[Prompt Registry & Templates](core/prompt-registry.md)**: Manage versioned system prompt templates with variable interpolation.
 
