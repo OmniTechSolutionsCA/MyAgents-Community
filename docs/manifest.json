@@ -1049,6 +1049,90 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions",
+      "Summary": "<p sourcefile=\"api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.yml\" sourcestartlinenumber=\"1\">Tenant-isolation options for <xref href=\"MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder%2cSystem.String%2cSystem.Action%7bMyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions%7d)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.yml\" sourcestartlinenumber=\"1\">ASP.NET Core Minimal API endpoint extensions for exposing the MyAgents durable run control plane.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.AspNetCore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.AspNetCore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.AspNetCore",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.yml\" sourcestartlinenumber=\"1\">.NET Aspire host builder extensions for wiring the MyAgents durable execution runtime,\nUTC scheduler, PostgreSQL persistence, session approvals, distributed rate limiting,\nchat runtime, health checks, and OpenTelemetry dashboard telemetry.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Aspire.MyAgentsAspireOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Aspire.MyAgentsAspireOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Aspire.MyAgentsAspireOptions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Aspire.MyAgentsAspireOptions.yml\" sourcestartlinenumber=\"1\">Configuration options for <xref href=\"MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder%2cSystem.String%2cSystem.Action%7bMyAgents.Aspire.MyAgentsAspireOptions%7d)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Aspire.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Aspire.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Aspire",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.AgentAssembly.yml",
       "output": {
         ".html": {
@@ -6341,6 +6425,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.yml\" sourcestartlinenumber=\"1\">Registers <xref href=\"MyAgents.Memory.Sqlite.SqliteMemoryStore\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Memory.Sqlite.SqliteMemoryStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Memory.Sqlite.SqliteMemoryStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Memory.Sqlite.SqliteMemoryStore.yml\" sourcestartlinenumber=\"1\">Durable SQLite-backed implementation of <xref href=\"MyAgents.Memory.IVectorMemoryStore\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"MyAgents.Core.Memory.IMemoryStoreChangeNotifier\" data-throw-if-not-resolved=\"false\"></xref>.\nPersists <xref href=\"MyAgents.Core.Memory.MemoryEntry\" data-throw-if-not-resolved=\"false\"></xref> records, JSON metadata, and pre-normalized float embeddings in a single SQLite database\nwhile maintaining an in-memory cache for microsecond-latency SIMD <xref href=\"System.Numerics.Tensors.TensorPrimitives.Dot(System.ReadOnlySpan%7bSystem.Single%7d%2cSystem.ReadOnlySpan%7bSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref> vector search.\nAlso skips redundant embedding generation when upserting an entry whose content is unchanged.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Memory.Sqlite.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Memory.Sqlite.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Memory.Sqlite",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Memory.TextChunk.yml",
       "output": {
         ".html": {
@@ -6995,6 +7121,34 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Testing",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Workflows.Sqlite.SqliteCheckpointer",
+      "Summary": "<p sourcefile=\"api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.yml\" sourcestartlinenumber=\"1\">SQLite-backed implementation of <xref href=\"MyAgents.Core.Workflows.IWorkflowCheckpointer\" data-throw-if-not-resolved=\"false\"></xref>.\nStores workflow snapshots in a local SQLite database for durable persistence.\nConfigures write-ahead logging (WAL) for high throughput.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Workflows.Sqlite.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Workflows.Sqlite.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Workflows.Sqlite",
       "Summary": null
     },
     {

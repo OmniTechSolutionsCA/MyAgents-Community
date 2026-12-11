@@ -4217,6 +4217,308 @@ references:
   isSpec: "True"
   fullName: MyAgents.Agents.WebSearch.WebSearchTool.Name
   nameWithType: WebSearchTool.Name
+- uid: MyAgents.AspNetCore
+  name: MyAgents.AspNetCore
+  href: api/MyAgents.AspNetCore.html
+  commentId: N:MyAgents.AspNetCore
+  fullName: MyAgents.AspNetCore
+  nameWithType: MyAgents.AspNetCore
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions
+  name: MyAgentsControlPlaneEndpointOptions
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html
+  commentId: T:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions
+  nameWithType: MyAgentsControlPlaneEndpointOptions
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+  name: AllowUnscopedAccess
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointOptions_AllowUnscopedAccess
+  commentId: P:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+  nameWithType: MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess*
+  name: AllowUnscopedAccess
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointOptions_AllowUnscopedAccess_
+  commentId: Overload:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+  isSpec: "True"
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+  nameWithType: MyAgentsControlPlaneEndpointOptions.AllowUnscopedAccess
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver
+  name: TenantResolver
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointOptions_TenantResolver
+  commentId: P:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver
+  nameWithType: MyAgentsControlPlaneEndpointOptions.TenantResolver
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver*
+  name: TenantResolver
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointOptions_TenantResolver_
+  commentId: Overload:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver
+  isSpec: "True"
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions.TenantResolver
+  nameWithType: MyAgentsControlPlaneEndpointOptions.TenantResolver
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions
+  name: MyAgentsControlPlaneEndpointRouteBuilderExtensions
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.html
+  commentId: T:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions
+  nameWithType: MyAgentsControlPlaneEndpointRouteBuilderExtensions
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.Action{MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions})
+  name: MapMyAgentsControlPlane(IEndpointRouteBuilder, string, Action<MyAgentsControlPlaneEndpointOptions>?)
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointRouteBuilderExtensions_MapMyAgentsControlPlane_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_System_String_System_Action_MyAgents_AspNetCore_MyAgentsControlPlaneEndpointOptions__
+  commentId: M:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.Action{MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions})
+  name.vb: MapMyAgentsControlPlane(IEndpointRouteBuilder, String, Action(Of MyAgentsControlPlaneEndpointOptions))
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string, System.Action<MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions>?)
+  fullName.vb: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, String, System.Action(Of MyAgents.AspNetCore.MyAgentsControlPlaneEndpointOptions))
+  nameWithType: MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(IEndpointRouteBuilder, string, Action<MyAgentsControlPlaneEndpointOptions>?)
+  nameWithType.vb: MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane(IEndpointRouteBuilder, String, Action(Of MyAgentsControlPlaneEndpointOptions))
+- uid: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane*
+  name: MapMyAgentsControlPlane
+  href: api/MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.html#MyAgents_AspNetCore_MyAgentsControlPlaneEndpointRouteBuilderExtensions_MapMyAgentsControlPlane_
+  commentId: Overload:MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane
+  isSpec: "True"
+  fullName: MyAgents.AspNetCore.MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane
+  nameWithType: MyAgentsControlPlaneEndpointRouteBuilderExtensions.MapMyAgentsControlPlane
+- uid: MyAgents.Aspire
+  name: MyAgents.Aspire
+  href: api/MyAgents.Aspire.html
+  commentId: N:MyAgents.Aspire
+  fullName: MyAgents.Aspire
+  nameWithType: MyAgents.Aspire
+- uid: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
+  name: MyAgentsAspireHostBuilderExtensions
+  href: api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.html
+  commentId: T:MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
+  fullName: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions
+  nameWithType: MyAgentsAspireHostBuilderExtensions
+- uid: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.String,System.Action{MyAgents.Aspire.MyAgentsAspireOptions})
+  name: AddMyAgentsAspire(IHostApplicationBuilder, string, Action<MyAgentsAspireOptions>?)
+  href: api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.html#MyAgents_Aspire_MyAgentsAspireHostBuilderExtensions_AddMyAgentsAspire_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_String_System_Action_MyAgents_Aspire_MyAgentsAspireOptions__
+  commentId: M:MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.String,System.Action{MyAgents.Aspire.MyAgentsAspireOptions})
+  name.vb: AddMyAgentsAspire(IHostApplicationBuilder, String, Action(Of MyAgentsAspireOptions))
+  fullName: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder, string, System.Action<MyAgents.Aspire.MyAgentsAspireOptions>?)
+  fullName.vb: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(Microsoft.Extensions.Hosting.IHostApplicationBuilder, String, System.Action(Of MyAgents.Aspire.MyAgentsAspireOptions))
+  nameWithType: MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(IHostApplicationBuilder, string, Action<MyAgentsAspireOptions>?)
+  nameWithType.vb: MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire(IHostApplicationBuilder, String, Action(Of MyAgentsAspireOptions))
+- uid: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire*
+  name: AddMyAgentsAspire
+  href: api/MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.html#MyAgents_Aspire_MyAgentsAspireHostBuilderExtensions_AddMyAgentsAspire_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire
+  nameWithType: MyAgentsAspireHostBuilderExtensions.AddMyAgentsAspire
+- uid: MyAgents.Aspire.MyAgentsAspireOptions
+  name: MyAgentsAspireOptions
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html
+  commentId: T:MyAgents.Aspire.MyAgentsAspireOptions
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions
+  nameWithType: MyAgentsAspireOptions
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.Backend
+  name: Backend
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_Backend
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.Backend
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.Backend
+  nameWithType: MyAgentsAspireOptions.Backend
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.Backend*
+  name: Backend
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_Backend_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.Backend
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.Backend
+  nameWithType: MyAgentsAspireOptions.Backend
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName
+  name: ConfigurationSectionName
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigurationSectionName
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName
+  nameWithType: MyAgentsAspireOptions.ConfigurationSectionName
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName*
+  name: ConfigurationSectionName
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigurationSectionName_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigurationSectionName
+  nameWithType: MyAgentsAspireOptions.ConfigurationSectionName
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime
+  name: ConfigureChatRuntime
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureChatRuntime
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime
+  nameWithType: MyAgentsAspireOptions.ConfigureChatRuntime
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime*
+  name: ConfigureChatRuntime
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureChatRuntime_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureChatRuntime
+  nameWithType: MyAgentsAspireOptions.ConfigureChatRuntime
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler
+  name: ConfigureScheduler
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureScheduler
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler
+  nameWithType: MyAgentsAspireOptions.ConfigureScheduler
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler*
+  name: ConfigureScheduler
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureScheduler_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureScheduler
+  nameWithType: MyAgentsAspireOptions.ConfigureScheduler
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker
+  name: ConfigureWorker
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureWorker
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker
+  nameWithType: MyAgentsAspireOptions.ConfigureWorker
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker*
+  name: ConfigureWorker
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_ConfigureWorker_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.ConfigureWorker
+  nameWithType: MyAgentsAspireOptions.ConfigureWorker
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+  name: DistributedRateLimitRequestsPerMinute
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_DistributedRateLimitRequestsPerMinute
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+  nameWithType: MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute*
+  name: DistributedRateLimitRequestsPerMinute
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_DistributedRateLimitRequestsPerMinute_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+  nameWithType: MyAgentsAspireOptions.DistributedRateLimitRequestsPerMinute
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime
+  name: EnableChatRuntime
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableChatRuntime
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime
+  nameWithType: MyAgentsAspireOptions.EnableChatRuntime
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime*
+  name: EnableChatRuntime
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableChatRuntime_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableChatRuntime
+  nameWithType: MyAgentsAspireOptions.EnableChatRuntime
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting
+  name: EnableDistributedRateLimiting
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableDistributedRateLimiting
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting
+  nameWithType: MyAgentsAspireOptions.EnableDistributedRateLimiting
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting*
+  name: EnableDistributedRateLimiting
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableDistributedRateLimiting_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableDistributedRateLimiting
+  nameWithType: MyAgentsAspireOptions.EnableDistributedRateLimiting
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks
+  name: EnableHealthChecks
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableHealthChecks
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks
+  nameWithType: MyAgentsAspireOptions.EnableHealthChecks
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks*
+  name: EnableHealthChecks
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableHealthChecks_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableHealthChecks
+  nameWithType: MyAgentsAspireOptions.EnableHealthChecks
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler
+  name: EnableScheduler
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableScheduler
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler
+  nameWithType: MyAgentsAspireOptions.EnableScheduler
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler*
+  name: EnableScheduler
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableScheduler_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableScheduler
+  nameWithType: MyAgentsAspireOptions.EnableScheduler
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals
+  name: EnableSessionApprovals
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableSessionApprovals
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals
+  nameWithType: MyAgentsAspireOptions.EnableSessionApprovals
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals*
+  name: EnableSessionApprovals
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableSessionApprovals_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableSessionApprovals
+  nameWithType: MyAgentsAspireOptions.EnableSessionApprovals
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry
+  name: EnableTelemetry
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableTelemetry
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry
+  nameWithType: MyAgentsAspireOptions.EnableTelemetry
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry*
+  name: EnableTelemetry
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableTelemetry_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableTelemetry
+  nameWithType: MyAgentsAspireOptions.EnableTelemetry
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker
+  name: EnableWorker
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableWorker
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker
+  nameWithType: MyAgentsAspireOptions.EnableWorker
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker*
+  name: EnableWorker
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnableWorker_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnableWorker
+  nameWithType: MyAgentsAspireOptions.EnableWorker
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup
+  name: EnsureSchemaOnStartup
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnsureSchemaOnStartup
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup
+  nameWithType: MyAgentsAspireOptions.EnsureSchemaOnStartup
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup*
+  name: EnsureSchemaOnStartup
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_EnsureSchemaOnStartup_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.EnsureSchemaOnStartup
+  nameWithType: MyAgentsAspireOptions.EnsureSchemaOnStartup
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo
+  name: RecordTypeInfo
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_RecordTypeInfo
+  commentId: P:MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo
+  nameWithType: MyAgentsAspireOptions.RecordTypeInfo
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo*
+  name: RecordTypeInfo
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_RecordTypeInfo_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.RecordTypeInfo
+  nameWithType: MyAgentsAspireOptions.RecordTypeInfo
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.Validate
+  name: Validate()
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_Validate
+  commentId: M:MyAgents.Aspire.MyAgentsAspireOptions.Validate
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.Validate()
+  nameWithType: MyAgentsAspireOptions.Validate()
+- uid: MyAgents.Aspire.MyAgentsAspireOptions.Validate*
+  name: Validate
+  href: api/MyAgents.Aspire.MyAgentsAspireOptions.html#MyAgents_Aspire_MyAgentsAspireOptions_Validate_
+  commentId: Overload:MyAgents.Aspire.MyAgentsAspireOptions.Validate
+  isSpec: "True"
+  fullName: MyAgents.Aspire.MyAgentsAspireOptions.Validate
+  nameWithType: MyAgentsAspireOptions.Validate
 - uid: MyAgents.Core
   name: MyAgents.Core
   href: api/MyAgents.Core.html
@@ -27681,6 +27983,197 @@ references:
   isSpec: "True"
   fullName: MyAgents.Memory.SearchKnowledgeBaseTool.ParametersSchemaJson
   nameWithType: SearchKnowledgeBaseTool.ParametersSchemaJson
+- uid: MyAgents.Memory.Sqlite
+  name: MyAgents.Memory.Sqlite
+  href: api/MyAgents.Memory.Sqlite.html
+  commentId: N:MyAgents.Memory.Sqlite
+  fullName: MyAgents.Memory.Sqlite
+  nameWithType: MyAgents.Memory.Sqlite
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions
+  name: SqliteMemoryServiceCollectionExtensions
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.html
+  commentId: T:MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions
+  nameWithType: SqliteMemoryServiceCollectionExtensions
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)
+  name: AddSqliteMemoryStore(IServiceCollection, string)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.html#MyAgents_Memory_Sqlite_SqliteMemoryServiceCollectionExtensions_AddSqliteMemoryStore_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)
+  name.vb: AddSqliteMemoryStore(IServiceCollection, String)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection, string)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(Microsoft.Extensions.DependencyInjection.IServiceCollection, String)
+  nameWithType: SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(IServiceCollection, string)
+  nameWithType.vb: SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore(IServiceCollection, String)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore*
+  name: AddSqliteMemoryStore
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.html#MyAgents_Memory_Sqlite_SqliteMemoryServiceCollectionExtensions_AddSqliteMemoryStore_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore
+  nameWithType: SqliteMemoryServiceCollectionExtensions.AddSqliteMemoryStore
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore
+  name: SqliteMemoryStore
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html
+  commentId: T:MyAgents.Memory.Sqlite.SqliteMemoryStore
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore
+  nameWithType: SqliteMemoryStore
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.#ctor(System.String,Microsoft.Extensions.AI.IEmbeddingGenerator{System.String,Microsoft.Extensions.AI.Embedding{System.Single}})
+  name: SqliteMemoryStore(string, IEmbeddingGenerator<string, Embedding<float>>?)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore__ctor_System_String_Microsoft_Extensions_AI_IEmbeddingGenerator_System_String_Microsoft_Extensions_AI_Embedding_System_Single___
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.#ctor(System.String,Microsoft.Extensions.AI.IEmbeddingGenerator{System.String,Microsoft.Extensions.AI.Embedding{System.Single}})
+  name.vb: New(String, IEmbeddingGenerator(Of String, Embedding(Of Single)))
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SqliteMemoryStore(string, Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>>?)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.New(String, Microsoft.Extensions.AI.IEmbeddingGenerator(Of String, Microsoft.Extensions.AI.Embedding(Of Single)))
+  nameWithType: SqliteMemoryStore.SqliteMemoryStore(string, IEmbeddingGenerator<string, Embedding<float>>?)
+  nameWithType.vb: SqliteMemoryStore.New(String, IEmbeddingGenerator(Of String, Embedding(Of Single)))
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.#ctor*
+  name: SqliteMemoryStore
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore__ctor_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SqliteMemoryStore
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.New
+  nameWithType: SqliteMemoryStore.SqliteMemoryStore
+  nameWithType.vb: SqliteMemoryStore.New
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync(System.String,System.Threading.CancellationToken)
+  name: ClearAsync(string, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_ClearAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync(System.String,System.Threading.CancellationToken)
+  name.vb: ClearAsync(String, CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync(String, System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.ClearAsync(string, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.ClearAsync(String, CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync*
+  name: ClearAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_ClearAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.ClearAsync
+  nameWithType: SqliteMemoryStore.ClearAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: DeleteAsync(string, string, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_DeleteAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: DeleteAsync(String, String, CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync(string, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.DeleteAsync(string, string, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.DeleteAsync(String, String, CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync*
+  name: DeleteAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_DeleteAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.DeleteAsync
+  nameWithType: SqliteMemoryStore.DeleteAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose
+  name: Dispose()
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_Dispose
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose()
+  nameWithType: SqliteMemoryStore.Dispose()
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose*
+  name: Dispose
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_Dispose_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.Dispose
+  nameWithType: SqliteMemoryStore.Dispose
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: GetAsync(string, string, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_GetAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: GetAsync(String, String, CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync(string, string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.GetAsync(string, string, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.GetAsync(String, String, CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync*
+  name: GetAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_GetAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.GetAsync
+  nameWithType: SqliteMemoryStore.GetAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)
+  name: SearchAsync(string, string?, int, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SearchAsync_System_String_System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: SearchAsync(String, String, Integer, CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync(string, string?, int, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync(String, String, Integer, System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.SearchAsync(string, string?, int, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.SearchAsync(String, String, Integer, CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync*
+  name: SearchAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SearchAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SearchAsync
+  nameWithType: SqliteMemoryStore.SearchAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry,System.Threading.CancellationToken)
+  name: SetAsync(MemoryEntry, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SetAsync_MyAgents_Core_Memory_MemoryEntry_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry,System.Threading.CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry, System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.SetAsync(MemoryEntry, CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync*
+  name: SetAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SetAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetAsync
+  nameWithType: SqliteMemoryStore.SetAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.Memory.MemoryEntry},System.Threading.CancellationToken)
+  name: SetBatchAsync(IReadOnlyList<MemoryEntry>, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SetBatchAsync_System_Collections_Generic_IReadOnlyList_MyAgents_Core_Memory_MemoryEntry__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList{MyAgents.Core.Memory.MemoryEntry},System.Threading.CancellationToken)
+  name.vb: SetBatchAsync(IReadOnlyList(Of MemoryEntry), CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.Memory.MemoryEntry>, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync(System.Collections.Generic.IReadOnlyList(Of MyAgents.Core.Memory.MemoryEntry), System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.SetBatchAsync(IReadOnlyList<MemoryEntry>, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.SetBatchAsync(IReadOnlyList(Of MemoryEntry), CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync*
+  name: SetBatchAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_SetBatchAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.SetBatchAsync
+  nameWithType: SqliteMemoryStore.SetBatchAsync
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe(System.Action{MyAgents.Core.Memory.MemoryStoreChangedEvent})
+  name: Subscribe(Action<MemoryStoreChangedEvent>)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_Subscribe_System_Action_MyAgents_Core_Memory_MemoryStoreChangedEvent__
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe(System.Action{MyAgents.Core.Memory.MemoryStoreChangedEvent})
+  name.vb: Subscribe(Action(Of MemoryStoreChangedEvent))
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe(System.Action<MyAgents.Core.Memory.MemoryStoreChangedEvent>)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe(System.Action(Of MyAgents.Core.Memory.MemoryStoreChangedEvent))
+  nameWithType: SqliteMemoryStore.Subscribe(Action<MemoryStoreChangedEvent>)
+  nameWithType.vb: SqliteMemoryStore.Subscribe(Action(Of MemoryStoreChangedEvent))
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe*
+  name: Subscribe
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_Subscribe_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.Subscribe
+  nameWithType: SqliteMemoryStore.Subscribe
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync(System.String,System.String,System.Int32,System.Single,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)
+  name: VectorSearchAsync(string, string, int, float, IReadOnlyDictionary<string, string>?, CancellationToken)
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_VectorSearchAsync_System_String_System_String_System_Int32_System_Single_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__System_Threading_CancellationToken_
+  commentId: M:MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync(System.String,System.String,System.Int32,System.Single,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)
+  name.vb: VectorSearchAsync(String, String, Integer, Single, IReadOnlyDictionary(Of String, String), CancellationToken)
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync(string, string, int, float, System.Collections.Generic.IReadOnlyDictionary<string, string>?, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync(String, String, Integer, Single, System.Collections.Generic.IReadOnlyDictionary(Of String, String), System.Threading.CancellationToken)
+  nameWithType: SqliteMemoryStore.VectorSearchAsync(string, string, int, float, IReadOnlyDictionary<string, string>?, CancellationToken)
+  nameWithType.vb: SqliteMemoryStore.VectorSearchAsync(String, String, Integer, Single, IReadOnlyDictionary(Of String, String), CancellationToken)
+- uid: MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync*
+  name: VectorSearchAsync
+  href: api/MyAgents.Memory.Sqlite.SqliteMemoryStore.html#MyAgents_Memory_Sqlite_SqliteMemoryStore_VectorSearchAsync_
+  commentId: Overload:MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync
+  isSpec: "True"
+  fullName: MyAgents.Memory.Sqlite.SqliteMemoryStore.VectorSearchAsync
+  nameWithType: SqliteMemoryStore.VectorSearchAsync
 - uid: MyAgents.Memory.TextChunk
   name: TextChunk
   href: api/MyAgents.Memory.TextChunk.html
@@ -32207,3 +32700,92 @@ references:
   isSpec: "True"
   fullName: MyAgents.Testing.InMemoryAgentRuntime.TryGetAgent
   nameWithType: InMemoryAgentRuntime.TryGetAgent
+- uid: MyAgents.Workflows.Sqlite
+  name: MyAgents.Workflows.Sqlite
+  href: api/MyAgents.Workflows.Sqlite.html
+  commentId: N:MyAgents.Workflows.Sqlite
+  fullName: MyAgents.Workflows.Sqlite
+  nameWithType: MyAgents.Workflows.Sqlite
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer
+  name: SqliteCheckpointer
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html
+  commentId: T:MyAgents.Workflows.Sqlite.SqliteCheckpointer
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer
+  nameWithType: SqliteCheckpointer
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.#ctor(System.String,System.String)
+  name: SqliteCheckpointer(string, string)
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer__ctor_System_String_System_String_
+  commentId: M:MyAgents.Workflows.Sqlite.SqliteCheckpointer.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SqliteCheckpointer(string, string)
+  fullName.vb: MyAgents.Workflows.Sqlite.SqliteCheckpointer.New(String, String)
+  nameWithType: SqliteCheckpointer.SqliteCheckpointer(string, string)
+  nameWithType.vb: SqliteCheckpointer.New(String, String)
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.#ctor*
+  name: SqliteCheckpointer
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer__ctor_
+  commentId: Overload:MyAgents.Workflows.Sqlite.SqliteCheckpointer.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SqliteCheckpointer
+  fullName.vb: MyAgents.Workflows.Sqlite.SqliteCheckpointer.New
+  nameWithType: SqliteCheckpointer.SqliteCheckpointer
+  nameWithType.vb: SqliteCheckpointer.New
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync(System.String,System.Threading.CancellationToken)
+  name: DeleteAsync(string, CancellationToken)
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_DeleteAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync(System.String,System.Threading.CancellationToken)
+  name.vb: DeleteAsync(String, CancellationToken)
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync(String, System.Threading.CancellationToken)
+  nameWithType: SqliteCheckpointer.DeleteAsync(string, CancellationToken)
+  nameWithType.vb: SqliteCheckpointer.DeleteAsync(String, CancellationToken)
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync*
+  name: DeleteAsync
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_DeleteAsync_
+  commentId: Overload:MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync
+  isSpec: "True"
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.DeleteAsync
+  nameWithType: SqliteCheckpointer.DeleteAsync
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose
+  name: Dispose()
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_Dispose
+  commentId: M:MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose()
+  nameWithType: SqliteCheckpointer.Dispose()
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose*
+  name: Dispose
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_Dispose_
+  commentId: Overload:MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose
+  isSpec: "True"
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.Dispose
+  nameWithType: SqliteCheckpointer.Dispose
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync(System.String,System.Threading.CancellationToken)
+  name: LoadAsync(string, CancellationToken)
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_LoadAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync(System.String,System.Threading.CancellationToken)
+  name.vb: LoadAsync(String, CancellationToken)
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync(string, System.Threading.CancellationToken)
+  fullName.vb: MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync(String, System.Threading.CancellationToken)
+  nameWithType: SqliteCheckpointer.LoadAsync(string, CancellationToken)
+  nameWithType.vb: SqliteCheckpointer.LoadAsync(String, CancellationToken)
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync*
+  name: LoadAsync
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_LoadAsync_
+  commentId: Overload:MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync
+  isSpec: "True"
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.LoadAsync
+  nameWithType: SqliteCheckpointer.LoadAsync
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync(MyAgents.Core.Workflows.WorkflowSnapshot,System.Threading.CancellationToken)
+  name: SaveAsync(WorkflowSnapshot, CancellationToken)
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_SaveAsync_MyAgents_Core_Workflows_WorkflowSnapshot_System_Threading_CancellationToken_
+  commentId: M:MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync(MyAgents.Core.Workflows.WorkflowSnapshot,System.Threading.CancellationToken)
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync(MyAgents.Core.Workflows.WorkflowSnapshot, System.Threading.CancellationToken)
+  nameWithType: SqliteCheckpointer.SaveAsync(WorkflowSnapshot, CancellationToken)
+- uid: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync*
+  name: SaveAsync
+  href: api/MyAgents.Workflows.Sqlite.SqliteCheckpointer.html#MyAgents_Workflows_Sqlite_SqliteCheckpointer_SaveAsync_
+  commentId: Overload:MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync
+  isSpec: "True"
+  fullName: MyAgents.Workflows.Sqlite.SqliteCheckpointer.SaveAsync
+  nameWithType: SqliteCheckpointer.SaveAsync

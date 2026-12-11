@@ -84,6 +84,8 @@
       href: performance/coverage-gate.md
 - name: Releases
   items:
+    - name: 2.1.0 Release Notes
+      href: https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases/tag/v2.1.0
     - name: Support & Versioning
       href: releases/support-and-versioning.md
     - name: Migrating to 2.0

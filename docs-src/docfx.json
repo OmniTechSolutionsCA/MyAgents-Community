@@ -12,8 +12,12 @@
             "MyAgents.Runtime.Workers/MyAgents.Runtime.Workers.csproj",
             "MyAgents.Runtime.Workers.Sqlite/MyAgents.Runtime.Workers.Sqlite.csproj",
             "MyAgents.Runtime.Workers.Postgres/MyAgents.Runtime.Workers.Postgres.csproj",
+            "MyAgents.Aspire/MyAgents.Aspire.csproj",
+            "MyAgents.AspNetCore/MyAgents.AspNetCore.csproj",
             "MyAgents.Memory/MyAgents.Memory.csproj",
             "MyAgents.Memory.Postgres/MyAgents.Memory.Postgres.csproj",
+            "MyAgents.Memory.Sqlite/MyAgents.Memory.Sqlite.csproj",
+            "MyAgents.Workflows.Sqlite/MyAgents.Workflows.Sqlite.csproj",
             "MyAgents.Mcp/MyAgents.Mcp.csproj",
             "MyAgents.Testing/MyAgents.Testing.csproj",
             "MyAgents.Generators/MyAgents.Generators.csproj"
