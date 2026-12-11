@@ -20,6 +20,12 @@ public sealed record AgentTurnTelemetry(
     string? ModelId = null)
 {
     /// <summary>
+    /// Characters of tool output the turn's <see cref="ToolOutputBudget"/> replaced before they were sent to the
+    /// provider (RFC 0016). Zero when no budget is configured or nothing exceeded it.
+    /// </summary>
+    public int ToolOutputCharsElided { get; init; }
+
+    /// <summary>
     /// Total token usage (prompt + completion). <see langword="null"/> when neither
     /// <see cref="PromptTokens"/> nor <see cref="CompletionTokens"/> is available.
     /// </summary>

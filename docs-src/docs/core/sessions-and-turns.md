@@ -146,3 +146,53 @@ var definition = new AgentDefinition("token-bounded-agent", [
         .WithTokenBudget(maxTokens: 4000, tokenCounter: ApproximateTokenCounter.Instance)
 ]);
 ```
+
+The budget is charged for the whole message, not just its text. A message that carries `ContentParts` is charged for
+each part: text parts by their text, and binary parts by the size of their base-64 encoding, because `AgentMessage.Content`
+holds only a summary or an empty string once parts are present. `CharacterTokenCounter` implements
+`IContentTokenCounter` to do this.
+
+If you supply your own `ITokenCounter`, its text parts are still counted — `Content` is added only when the message has
+no text part, so a `textSummary` is never charged twice. A counter that also implements `IContentTokenCounter`
+estimates binary parts too; without it, a binary part is uncountable and the budget cannot see it. That is the one case
+where a budget can still be exceeded, so implement `IContentTokenCounter` if you send images, audio or documents.
+
+---
+
+## Bounding Tool Output
+
+The trimmers above run once per turn, on the messages the caller passes in. Tool results do not exist at that point:
+the runtime appends them to the turn's own history as tools execute, and that history is what the next provider request
+contains. A short turn with a few large tool results can therefore send a prompt far larger than any window configured
+here.
+
+Set `ToolOutputBudget` on the runtime to bound them:
+
+```csharp
+services.AddMyAgentsChatRuntime(options =>
+{
+    options.ToolOutputBudget = new ToolOutputBudget
+    {
+        KeepRecentResults = 2,      // most recent results stay verbatim
+        MaxResultCharacters = 4_000 // anything longer is previewed instead
+    };
+});
+```
+
+A result is reduced when it is longer than `MaxResultCharacters` or older than the most recent `KeepRecentResults`
+results. Reduction keeps the message and its call identifier and replaces only the text, so every tool call still has
+exactly one result — providers reject a call without one. The default reducer renders the head of the payload plus a
+marker:
+
+```json
+{"elided":true,"tool":"get_stock","callId":"call-3","originalChars":20481,"keptChars":4000,
+ "maxCharacters":4000,"round":2,"preview":"{\"sku\":\"P104\",…"}
+```
+
+The budget is applied before the checkpoint for the round is written, so a durable run that suspends and resumes does
+not replay a transcript larger than a fresh turn would hold. `AgentTurnTelemetry.ToolOutputCharsElided` reports how many
+characters the budget removed.
+
+The budget is off by default. Leaving it `null` passes tool results through verbatim, which is what releases before
+it did. Supply your own `IToolOutputReducer` to change the representation — for example to drop the preview entirely —
+and keep it deterministic, because a resumed turn must produce the same request as a fresh one.
