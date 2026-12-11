@@ -45,6 +45,12 @@ jobs:
       - name: Build Release
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
 
+      # The PostgreSQL fixtures start containers through Testcontainers, so a registry outage surfaces as failing
+      # database tests with no hint at the cause. Pull the images first, where the failure is labelled.
+      - name: Pre-pull test images
+        if: matrix.os == 'ubuntu-latest'
+        uses: ./.github/actions/prepull-test-images
+
       # The ubuntu leg is the coverage run: it already has Docker, so the PostgreSQL backends are measured there and
       # the instrumented run replaces a second pass instead of adding one (RFC 0012 R7).
       - name: Test Release with coverage (with Docker)

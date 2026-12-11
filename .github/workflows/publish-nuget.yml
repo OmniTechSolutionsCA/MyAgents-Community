@@ -93,6 +93,10 @@ jobs:
 
       # Load and soak are the release load gate (RFC 0012 R6) and run in load.yml, not on the publish path.
       # The coverage floors (RFC 0012 R7) are enforced here too, so a tag cannot publish below them.
+      # Pull the fixture images first: a registry outage must not look like a failing database test on a release.
+      - name: Pre-pull test images
+        uses: ./.github/actions/prepull-test-images
+
       - name: Test Release with coverage (with Docker)
         run: >
           dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
