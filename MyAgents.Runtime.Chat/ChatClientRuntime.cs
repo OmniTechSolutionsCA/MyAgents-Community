@@ -33,6 +33,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             throw new ArgumentOutOfRangeException(nameof(options), "MaxToolRoundTrips must be at least one.");
         if (_options.MaxOutputTokens is <= 0)
             throw new ArgumentOutOfRangeException(nameof(options), "MaxOutputTokens must be greater than zero when specified.");
+        _options.ToolOutputBudget?.Validate();
     }
 
     /// <inheritdoc />
@@ -121,6 +122,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? promptTokens = resumeState?.Checkpoint.PromptTokens;
             long? completionTokens = resumeState?.Checkpoint.CompletionTokens;
             var turnSucceeded = false;
+            // RFC 0016: one reducer per turn, applied at each round boundary so both the next provider request and the
+            // checkpoint that captures it are bounded.
+            var toolOutput = new ToolOutputBudgetApplier(options.ToolOutputBudget);
 
             try
             {
@@ -136,6 +140,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         toolCallCount,
                         promptTokens,
                         completionTokens,
+                        toolOutput,
                         effectiveCt).ConfigureAwait(false);
                     toolCallCount += resumedCalls;
                     startRound++;
@@ -192,7 +197,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                                     toolCallCount,
                                     ToTelemetryTokenCount(promptTokens),
                                     ToTelemetryTokenCount(completionTokens),
-                                    modelId));
+                                    modelId)
+                                {
+                                    ToolOutputCharsElided = toolOutput.ElidedCharacters,
+                                });
                         }
 
                         if (round == options.MaxToolRoundTrips)
@@ -243,6 +251,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     }
 
                     toolCallCount += executed;
+                    await toolOutput.ApplyAsync(history, round + 1, effectiveCt).ConfigureAwait(false);
 
                     if (checkpointSink is not null)
                     {
@@ -296,6 +305,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var loopGuard = loopPolicy is null ? null : new ToolLoopGuard(loopPolicy);
             long? promptTokens = resumeState?.Checkpoint.PromptTokens;
             long? completionTokens = resumeState?.Checkpoint.CompletionTokens;
+            var toolOutput = new ToolOutputBudgetApplier(options.ToolOutputBudget);
 
             if (resumeState?.Checkpoint.PendingApproval is not null)
             {
@@ -309,6 +319,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     toolCallCount,
                     promptTokens,
                     completionTokens,
+                    toolOutput,
                     effectiveCt).ConfigureAwait(false);
                 toolCallCount += resumedCalls;
                 startRound++;
@@ -356,7 +367,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                                     toolCallCount,
                                     ToTelemetryTokenCount(promptTokens),
                                     ToTelemetryTokenCount(completionTokens),
-                                    modelId));
+                                    modelId)
+                                {
+                                    ToolOutputCharsElided = toolOutput.ElidedCharacters,
+                                });
                         }
                     }
 
@@ -426,6 +440,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 }
 
                 toolCallCount += executed;
+                await toolOutput.ApplyAsync(history, round + 1, effectiveCt).ConfigureAwait(false);
 
                 if (checkpointSink is not null)
                 {
@@ -1051,6 +1066,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             int toolCallCount,
             long? promptTokens,
             long? completionTokens,
+            ToolOutputBudgetApplier toolOutput,
             CancellationToken cancellationToken)
         {
             var pending = resumeState.Checkpoint.PendingApproval
@@ -1109,6 +1125,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 }
                 catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
                 {
+                    await toolOutput.ApplyAsync(history, resumeState.Checkpoint.CompletedRounds + 1, cancellationToken)
+                        .ConfigureAwait(false);
                     var chainedSuspend = CreateCheckpoint(
                         history,
                         resumeState.Checkpoint.CompletedRounds,
@@ -1124,6 +1142,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             if (checkpointSink is not null)
             {
+                await toolOutput.ApplyAsync(history, resumeState.Checkpoint.CompletedRounds + 1, cancellationToken)
+                    .ConfigureAwait(false);
                 var postResumeCheckpoint = CreateCheckpoint(
                     history,
                     resumeState.Checkpoint.CompletedRounds + 1,

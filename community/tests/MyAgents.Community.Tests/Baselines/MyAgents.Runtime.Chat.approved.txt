@@ -18,5 +18,11 @@ TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeOptions
   PROP MyAgents.Core.Execution.IAgentTenantQuotaProvider TenantQuotaProvider { get; set; }
   PROP bool TerminateOnUnknownTool { get; set; }
   PROP MyAgents.Core.Tools.ToolErrorMode ToolErrorMode { get; set; }
+  PROP MyAgents.Runtime.Chat.ToolOutputBudget ToolOutputBudget { get; set; }
 TYPE class MyAgents.Runtime.Chat.ChatClientRuntimeServiceCollectionExtensions
   METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddMyAgentsChatRuntime(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<MyAgents.Runtime.Chat.ChatClientRuntimeOptions> configure)
+TYPE class MyAgents.Runtime.Chat.ToolOutputBudget
+  CTOR ToolOutputBudget()
+  PROP int KeepRecentResults { get; set; }
+  PROP int MaxResultCharacters { get; set; }
+  PROP MyAgents.Core.Execution.IToolOutputReducer Reducer { get; set; }
