@@ -1,6 +1,7 @@
 name: Bug report
 description: Report a reproducible problem in MyAgents Community.
 title: "[Bug]: "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -45,8 +46,8 @@ body:
   - type: textarea
     id: reproduction
     attributes:
-      label: Minimal reproduction
-      description: Include steps or a small example. Redact secrets and private data.
+      label: Step-by-step reproduction instructions
+      description: List preconditions, numbered steps to reproduce, and (if applicable) a minimal deterministic code snippet or test case. Redact secrets and private data.
       render: text
     validations:
       required: true

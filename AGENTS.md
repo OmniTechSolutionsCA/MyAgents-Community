@@ -52,3 +52,17 @@ For any non-trivial feature or architectural unit of work, follow this sequence 
 2. **Requirements & visibility.** Open or link a tracking GitHub Issue with acceptance criteria, and for user-facing capabilities add/update the corresponding page under `docs-src/docs/` and `docs-src/docs/toc.yml`.
 3. **TDD tests first.** Write deterministic NUnit tests in `community/tests/MyAgents.Community.Tests` encoding the RFC's acceptance criteria and edge cases before implementing production code.
 4. **Implement, baseline & verify.** Implement the unit of work to turn the tests green, update any affected public API baselines, and verify with `dotnet build MyAgents.Community.slnx -c Release` (0 warnings) and `dotnet test MyAgents.Community.slnx --no-build -c Release`.
+
+## Defect & bug reporting
+
+When any agent or contributor discovers a defect in the codebase (during review, testing, or implementation), **always log it as a GitHub Issue with the `bug` label** (`gh issue create --label bug`) before or alongside fixing it, and link the issue in any PR that addresses it (`Refs #<issue>` or `Closes #<issue>`).
+
+Every bug issue must follow the repository's bug-report structure (matching `.github/ISSUE_TEMPLATE/bug_report.yml`):
+
+- **Summary:** Concise description of the defect and affected component(s).
+- **Reproduction Instructions:**
+  - **Preconditions:** Required configuration, state, or environment.
+  - **Steps to Reproduce:** Numbered, step-by-step instructions (and a minimal deterministic snippet or test case when applicable).
+- **Expected Behavior:** What the runtime or API should do.
+- **Actual Behavior:** What happens instead (including observed error/symptom).
+- **Fix & Verification:** PR/commit reference and regression test(s) covering the defect (when resolved).
