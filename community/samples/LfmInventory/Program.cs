@@ -30,4 +30,7 @@ foreach (var scenario in InventoryCase.Measured)
     Console.WriteLine(JsonSerializer.Serialize(result));
 }
 
+await foreach (var result in FeatureChecks.RunAsync(client, deadline.Token))
+    Console.WriteLine(JsonSerializer.Serialize(result));
+
 return 0;

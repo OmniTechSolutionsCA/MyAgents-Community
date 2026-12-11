@@ -43,7 +43,7 @@ jobs:
             -o lfm3.gguf "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/$MODEL_REVISION/LFM3-1.7B-Q4_K_M.gguf"
           printf '%s  lfm3.gguf\n' "$MODEL_SHA256" | sha256sum --check
           echo "Model download and checksum: $(( $(date +%s%3N) - started )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Run ten warmed MyAgents cases
+      - name: Run inventory and MyAgents feature cases
         shell: bash
         run: |
           server=$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)
@@ -87,22 +87,33 @@ jobs:
 
           report = Path(os.environ["RUNNER_TEMP"]) / "lfm3-results.jsonl"
           rows = [json.loads(line) for line in report.read_text().splitlines()] if report.exists() else []
-          print("### Warm turns")
+          inventory = [row for row in rows if row["Category"] != "feature"]
+          features = [row for row in rows if row["Category"] == "feature"]
+          print("### Inventory warm turns")
           print()
           print("| Case | Answer source | Tool trace | Answer | Passed | Turn (ms) | Error |")
           print("| --- | --- | --- | --- | --- | ---: | --- |")
-          for row in rows:
+          for row in inventory:
               print(f"| {row['Id']} | {row['AnswerSource']} | {row['TracePassed']} | {row['AnswerPassed']} | {row['Passed']} "
                     f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
           print()
-          print(f"Passed **{sum(row['Passed'] for row in rows)}/10** planned cases.")
+          print(f"Passed **{sum(row['Passed'] for row in inventory)}/10** planned inventory cases.")
           for category in ("direct", "dependent", "clarification"):
-              group = [row for row in rows if row["Category"] == category]
+              group = [row for row in inventory if row["Category"] == category]
               if group:
                   print(f"- {category}: {sum(row['Passed'] for row in group)}/{len(group)} passed, "
                         f"median {median(row['TurnMilliseconds'] for row in group):.0f} ms.")
-          if len(rows) != 10:
-              raise SystemExit("Incomplete inventory scorecard")
+          print()
+          print("### MyAgents feature checks")
+          print()
+          print("| Case | Runtime | Model | Passed | Elapsed (ms) | Error |")
+          print("| --- | --- | --- | --- | ---: | --- |")
+          for row in features:
+              print(f"| {row['Id']} | {row['RuntimePassed']} | {row['ModelPassed']} | {row['Passed']} "
+                    f"| {row['TurnMilliseconds']:.0f} | {row['Error'] or '—'} |")
+          print(f"\nPassed **{sum(row['Passed'] for row in features)}/3** planned feature cases.")
+          if len(inventory) != 10 or len(features) != 3:
+              raise SystemExit("Incomplete inventory or feature scorecard")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
