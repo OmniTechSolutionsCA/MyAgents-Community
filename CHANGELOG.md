@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.1.1**.
+Targets **2.2.0**.
+
+### Added
+- **Bounded tool output (RFC 0016, #91):** `ChatClientRuntimeOptions.ToolOutputBudget` caps how much of a tool result a turn carries into later provider requests and into its checkpoints. A result longer than `MaxResultCharacters` or older than the most recent `KeepRecentResults` results is reduced to a deterministic preview by `IToolOutputReducer` — `ToolOutputReduction` and the default implementation live in `MyAgents.Core` / `MyAgents.Runtime.Chat`. Tool messages and their `CallId`s are never removed, so every call still answers with exactly one result, and reduction happens before each checkpoint write so a resumed turn is no larger than a fresh one. `AgentTurnTelemetry.ToolOutputCharsElided` reports what was dropped. Off by default: leaving the budget unset passes tool results through verbatim, as before.
+- **Content-part token accounting (RFC 0017, #93):** `TokenBudgetTrimmer` now charges a message for its `ContentParts`, not only for `AgentMessage.Content`, which is documented as a summary or empty once parts are present. `IContentTokenCounter` is the new, additive contract; `CharacterTokenCounter` implements it, measuring text exactly and binary parts by the size of their base-64 encoding. A custom `ITokenCounter` keeps working and now has its text parts counted too; a binary part stays uncountable for such a counter, which the documentation states rather than presenting as free.
+
+### Fixed
+- **A token budget could not see multi-modal content.** A message carrying an image, a document, an audio or video part, or a text part, contributed almost nothing to `TokenBudgetTrimmer`, so a caller could honour a configured budget as measured and still send a prompt dominated by unmeasured parts. Content parts are now counted, and a `textSummary` that duplicates a text part is charged once rather than twice.
 
 ## [2.1.0] - 2026-12-10
 
