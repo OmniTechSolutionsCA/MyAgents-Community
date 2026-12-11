@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Text.Json;
 using System.Reflection.PortableExecutable;
@@ -565,6 +566,118 @@ public sealed class RepositoryHygieneTests
 
         Assert.That(target, Is.Not.Null, "The Unreleased section must state its target version as `Targets **X.Y.Z**`.");
         return (target!, breaking, added, changed);
+    }
+
+    /// <summary>
+    /// RFC 0018: the declared target version must justify the measured public API delta.
+    /// </summary>
+    /// <remarks>
+    /// The sibling policy test reads the changelog sections, so a release that adds public surface and writes no entry
+    /// looked identical to one that changed nothing — which is exactly how two additive changes reached main while
+    /// [Unreleased] still declared a patch. This compares artifacts: the approved baselines at the published tag against
+    /// the approved baselines now, independent of anything a person remembered to write.
+    /// </remarks>
+    [Test]
+    public void Public_api_delta_since_the_published_release_requires_a_matching_version_bump()
+    {
+        var root = TemplateTestSupport.FindRepoRoot();
+        var published = ReadPublishedVersion(root);
+        var (target, _, _, _) = ReadUnreleasedRelease(root);
+        var hasEntries = UnreleasedHasEntries(root);
+
+        var baselineDirectory = Path.Combine(root, "community", "tests", "MyAgents.Community.Tests", "Baselines");
+        var baselines = Directory.GetFiles(baselineDirectory, "*.approved.txt")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.That(baselines, Is.Not.Empty, "The API baselines the gate compares were not found.");
+
+        var added = new List<string>();
+        var removed = new List<string>();
+        foreach (var baseline in baselines)
+        {
+            var name = Path.GetFileName(baseline);
+            var relative = $"community/tests/MyAgents.Community.Tests/Baselines/{name}";
+            var released = ReadBaselineAtTag(root, $"v{published}", relative);
+            if (released is null)
+            {
+                SkipOrFail(
+                    $"Cannot read {relative} at tag v{published}, so the API delta since the published release cannot be " +
+                    "measured. Check out with full history (`fetch-depth: 0`); a shallow clone would turn this gate into a " +
+                    "no-op, which is the failure this check exists to prevent.");
+                return;
+            }
+
+            var delta = ApiSurfaceVersionGate.Compare(released, File.ReadAllLines(baseline));
+            added.AddRange(delta.Added.Select(line => $"{name}: {line}"));
+            removed.AddRange(delta.Removed.Select(line => $"{name}: {line}"));
+        }
+
+        var failure = ApiSurfaceVersionGate.Verify(
+            published, target, new ApiSurfaceDelta(added, removed), hasEntries);
+        Assert.That(failure, Is.Null, failure);
+    }
+
+    /// <summary>
+    /// Skips locally but fails under GitHub Actions: a version gate that quietly opts out in CI would reproduce the
+    /// blind spot it is meant to close.
+    /// </summary>
+    private static void SkipOrFail(string reason)
+    {
+        if (string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase))
+            Assert.Fail(reason);
+
+        Assert.Ignore(reason);
+    }
+
+    private static string ReadPublishedVersion(string root)
+    {
+        var support = File.ReadAllText(Path.Combine(root, "SUPPORT.md"));
+        var match = Regex.Match(support, @"myagents-support:\s*published=(?<published>[0-9]+\.[0-9]+\.[0-9]+)");
+        Assert.That(match.Success, Is.True, "SUPPORT.md must keep the `myagents-support` metadata block.");
+        return match.Groups["published"].Value;
+    }
+
+    /// <summary>Whether the <c>[Unreleased]</c> section carries at least one entry.</summary>
+    private static bool UnreleasedHasEntries(string root)
+    {
+        var lines = File.ReadAllLines(Path.Combine(root, "CHANGELOG.md"));
+        var start = Array.FindIndex(lines, line => line.StartsWith("## [Unreleased]", StringComparison.Ordinal));
+        Assert.That(start, Is.GreaterThanOrEqualTo(0), "CHANGELOG.md must have an Unreleased section.");
+
+        for (var i = start + 1; i < lines.Length; i++)
+        {
+            if (lines[i].StartsWith("## [", StringComparison.Ordinal))
+                break;
+            if (lines[i].StartsWith("- ", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Reads a baseline as it existed at a release tag, or <see langword="null"/> when git cannot resolve it.</summary>
+    private static string[]? ReadBaselineAtTag(string root, string tag, string relativePath)
+    {
+        var startInfo = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = root,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        startInfo.ArgumentList.Add("show");
+        startInfo.ArgumentList.Add($"{tag}:{relativePath}");
+
+        using var process = Process.Start(startInfo);
+        if (process is null)
+            return null;
+
+        var output = process.StandardOutput.ReadToEnd();
+        _ = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+
+        return process.ExitCode == 0
+            ? output.Split('\n').Select(static line => line.TrimEnd('\r')).ToArray()
+            : null;
     }
 
     private static string ClassifyBump(string published, string target)

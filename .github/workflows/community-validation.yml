@@ -29,6 +29,10 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          # RFC 0018 compares the approved API baselines against the published release tag, so the validation job needs
+          # history and tags. A shallow clone would make the version gate skip, which is the failure it exists to catch.
+          fetch-depth: 0
 
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v6
