@@ -714,6 +714,67 @@ public sealed class DurableMidTurnCheckpointingTests
         }
     }
 
+    // #103: the durable worker path. A checkpoint persisted by a newer node (here: a higher payload version and a member
+    // this build does not define) must not be resumed with that member silently dropped.
+    [Test]
+    public async Task ChatAgentRunHandler_refuses_a_checkpoint_written_with_a_newer_payload_version()
+    {
+        var stepCalls = 0;
+        var modelCalls = 0;
+        var chatClient = new ScriptedChatClient(
+            _ =>
+            {
+                modelCalls++;
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant,
+                    [new FunctionCallContent("call-v-1", "step_one", new Dictionary<string, object?>())]));
+            },
+            _ =>
+            {
+                modelCalls++;
+                throw new InvalidOperationException("Simulated worker crash after round 1 checkpoint.");
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClient>(chatClient);
+        services.AddMyAgentsChatRuntime();
+        await using var provider = services.BuildServiceProvider();
+
+        var tools = new ToolsFeature()
+            .AddFunction(() =>
+            {
+                stepCalls++;
+                return "step-one-done";
+            }, name: "step_one", description: "Side-effecting step 1");
+        var handler = CreateHandler(
+            provider.GetRequiredService<IAgentSessionFactory>(), new AgentDefinition("version-agent", [tools]));
+        var inputJson = JsonSerializer.Serialize<IReadOnlyList<AgentMessage>>(
+            [AgentMessage.FromText("user", "Run durable task")],
+            GetTypeInfo<IReadOnlyList<AgentMessage>>());
+
+        // A real committed checkpoint, written by this build.
+        var checkpoints = new List<string>();
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await handler.ExecuteAsync(CreateRunContext("run-version-1", inputJson, null, null, checkpoints)));
+        var committed = checkpoints[^1];
+        Assert.That(committed, Does.Contain("\"version\":2"), "the committed checkpoint carries the journal (version 2)");
+
+        // The same checkpoint as a newer node would have written it.
+        var fromNewerNode = committed
+            .Replace("\"version\":2", "\"version\":3", StringComparison.Ordinal)
+            .Replace("\"completedRounds\":", "\"stateFromTheFuture\":\"x\",\"completedRounds\":", StringComparison.Ordinal);
+        var modelCallsBeforeResume = modelCalls;
+
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await handler.ExecuteAsync(CreateRunContext("run-version-1", inputJson, fromNewerNode, null, checkpoints)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Message, Does.Contain("payload version 3"));
+            Assert.That(modelCalls, Is.EqualTo(modelCallsBeforeResume), "the model is not asked on a refused resume");
+            Assert.That(stepCalls, Is.EqualTo(1), "no tool runs again on a refused resume");
+        });
+    }
+
     private static ChatAgentRunHandler CreateHandler(IAgentSessionFactory factory, AgentDefinition definition)
         => new(
             "chat-durable-test",

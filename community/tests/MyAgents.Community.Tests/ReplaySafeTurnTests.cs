@@ -133,6 +133,68 @@ public sealed class ReplaySafeTurnTests
         });
     }
 
+    // #103: a checkpoint written by newer packages may carry state this build does not know about. Resuming it would
+    // drop that state silently (System.Text.Json ignores unknown members), so the turn is refused before it does anything.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void A_checkpoint_with_a_newer_payload_version_is_refused_before_the_model_is_asked(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var newer = new AgentTurnCheckpoint(
+            Version: 3,
+            CompletedRounds: 1,
+            Transcript: [new AgentTurnCheckpointMessage("user", "what time is it?")]);
+
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await RunTurnAsync(client, [clock], new RecordingCheckpointSink(), new TurnResumeState(newer), streaming));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Message, Does.Contain("payload version 3"));
+            Assert.That(exception.Message, Does.Contain("newer MyAgents packages"));
+            Assert.That(client.Requests, Is.Zero, "the model is never asked on a refused resume");
+            Assert.That(clock.Invocations, Is.Zero, "no tool runs on a refused resume");
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void A_checkpoint_with_an_invalid_payload_version_is_refused(int version)
+    {
+        var client = new ScriptedChatClient();
+        var invalid = new AgentTurnCheckpoint(
+            Version: version,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "what time is it?")]);
+
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await RunTurnAsync(client, [], new RecordingCheckpointSink(), new TurnResumeState(invalid)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Message, Does.Contain($"payload version {version}"));
+            Assert.That(client.Requests, Is.Zero);
+        });
+    }
+
+    [TestCase(1, false)]
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    [TestCase(2, true)]
+    public void A_checkpoint_at_every_supported_payload_version_still_resumes(int version, bool streaming)
+    {
+        var client = new ScriptedChatClient();
+        var supported = new AgentTurnCheckpoint(
+            Version: version,
+            CompletedRounds: 0,
+            Transcript: [new AgentTurnCheckpointMessage("user", "what time is it?")]);
+
+        Assert.DoesNotThrowAsync(
+            async () => await RunTurnAsync(client, [], new RecordingCheckpointSink(), new TurnResumeState(supported), streaming));
+        Assert.That(client.Requests, Is.EqualTo(1), "the resumed turn reaches the model");
+    }
+
     private static async Task<string> RunTurnAsync(
         IChatClient client,
         ITool[] tools,
