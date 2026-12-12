@@ -44,6 +44,10 @@ With a checkpoint sink configured, the runtime saves the tool call and its opera
 
 The durable worker contract is **at-least-once**. For external writes, pass the operation ID from `AgentToolContext.Current?.OperationId` to a downstream API that supports idempotency keys. The downstream system must enforce deduplication for that key.
 
+## Upgrades and Mixed Versions
+
+A checkpoint records its payload version. A node refuses to resume a checkpoint whose payload version is newer than it can read, instead of resuming it with unknown state dropped. The attempt fails before the model or any tool is called, and a durable run is retried under its retry policy, so a node running the newer packages can pick it up. Upgrade every worker before newer nodes start writing checkpoints that older ones might claim.
+
 ## Related Reading
 
 - [Durable Runs & Batch Workers](durable-runs.md)

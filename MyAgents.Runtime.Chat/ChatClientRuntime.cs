@@ -90,6 +90,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+            if (resumeState is not null)
+                TurnCheckpointPayloadVersion.EnsureReadable(resumeState.Checkpoint);
             // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
             var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
             var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
@@ -281,6 +283,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
+            if (resumeState is not null)
+                TurnCheckpointPayloadVersion.EnsureReadable(resumeState.Checkpoint);
             // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
             var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
 
@@ -1335,7 +1339,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             // writing version 1, so a 2.0.0 node reading the checkpoint sees exactly the shape it wrote (RFC 0013 §7).
             var persistJournal = journal is { IsEmpty: false };
             return new AgentTurnCheckpoint(
-                Version: persistJournal ? 2 : 1,
+                Version: persistJournal ? TurnCheckpointPayloadVersion.WithJournal : TurnCheckpointPayloadVersion.WithoutJournal,
                 CompletedRounds: completedRounds,
                 Transcript: transcript,
                 PendingApproval: pendingApproval,

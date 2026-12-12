@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Targets **2.2.1**.
 
+### Fixed
+- **A resumed turn silently dropped state written by newer packages (#103).** `AgentTurnCheckpoint.Version` was written but never checked, so a node resuming a checkpoint from a newer node ignored the members it did not know; a 2.0 node, for example, dropped the 2.1 tool journal and could run completed tool calls again. A resume now fails before the model or any tool is called when the payload version is newer than this build reads (or is not a valid version), naming the version and what to do. In a durable worker the run goes through its normal retry policy, so it can be picked up by an upgraded node. Checkpoints at payload versions 1 and 2 resume as before.
+
 ## [2.2.0] - 2026-12-11
 
 ### Added
