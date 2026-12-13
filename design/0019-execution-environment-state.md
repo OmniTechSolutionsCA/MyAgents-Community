@@ -411,5 +411,3 @@ covered by the relevant tool/target integration tests, not inferred from environ
   would key bindings by `(BindingKey, Name)`. Deferred unless a pilot needs it.
 - **Q5. Non-durable `WorkflowHost`.** Use `SessionId` as the binding key and the same coordinator, or leave it to the
   worker path only.
-
-
