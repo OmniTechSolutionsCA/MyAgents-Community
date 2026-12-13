@@ -30,8 +30,9 @@ guarantees MAC gives agent state.
 
 1. First-class, provider-neutral contracts for an execution environment bound to a durable run or workflow session.
 2. **Consistent pairing at committed boundaries**: when an agent checkpoint references an environment capture, resume
-   that exact capture without a distributed transaction. Between committed boundaries, the configured recovery mode
-   defines whether MAC reattaches to the live environment or restores the last capture.
+   that exact capture without a distributed transaction, or fail explicitly if it is unavailable. Between committed
+   boundaries, the configured recovery mode defines whether MAC reattaches to the live environment or restores the last
+   capture.
 3. **Pluggable persistence**: the binding records live in a store the user chooses by implementing one interface.
    MAC ships in-memory, SQLite and PostgreSQL stores. The store may differ from the run backend.
 4. Lifecycle tied to run states: suspend on `WaitingForInput`, release on terminal states, reclaim orphans.
@@ -193,6 +194,12 @@ public static class ExecutionEnvironmentContext
 }
 ```
 
+`EnvironmentCheckpointRef` is immutable. Providers must retain a capture until the coordinator deletes it, and
+`RestoreAsync` / `AcquireAsync(..., from: ref)` must restore that exact capture rather than silently substituting a
+different or empty environment. If a provider definitively no longer has a referenced capture, it reports
+`MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException`, the shared permanent (non-retryable) failure.
+Timeouts and temporary provider outages remain retryable provider failures.
+
 Additive fields on existing types (`init` properties, per constraint 3):
 
 - `AgentTurnCheckpoint.EnvironmentCheckpointId` — the environment checkpoint this agent checkpoint pairs with.
@@ -274,6 +281,19 @@ When the handler resumes from a checkpoint (`ChatAgentRunHandler.cs:69-88`):
    - `ref` set otherwise → `AcquireAsync(spec, clientKey, from: ref)`, then release the old handle if alive.
 5. Delete recorded checkpoints newer than `ref` (they were never committed).
 
+If a non-null `ref` is permanently unavailable, `EnvironmentCheckpointUnavailableException` fails the run as a
+non-retryable environment-loss failure. The worker must not acquire a fresh environment with `from: null`, substitute
+another capture, or roll back only the environment while keeping the newer agent checkpoint. A transient restore error
+follows the normal retry policy, always retrying the same `ref`. The run failure records the provider and a stable error
+code; the checkpoint and reference remain available under normal run retention policy for diagnosis. Terminal cleanup
+still applies to any live handle.
+
+Automatic fallback to an older environment capture is not safe: it would also require the matching older
+`AgentTurnCheckpoint`, but the binding store does not own those agent checkpoints. Recovery requires making the exact
+referenced capture available again, or explicitly starting a new run with a new agent/environment history. The existing
+`ref is null` path remains distinct: if its live handle is gone, §5.5 allows a fresh acquisition and provides only the
+weaker at-least-once behavior described in §6.
+
 ### 5.6 Lifecycle
 
 | Run transition | Where it is observed | Environment action |
@@ -314,10 +334,20 @@ crash lands in that window, MAC must either replay the operation or rely on the 
 deduplicate its effect. Eliminating that window generically would require one transactional boundary shared by the tool
 effect and checkpoint commit, which this RFC does not introduce.
 
+### Lost referenced snapshots
+
+If a checkpoint has a non-null `EnvironmentCheckpointId` and the provider has permanently lost that capture, resume
+fails with `EnvironmentCheckpointUnavailableException`; it never continues in a fresh or older environment. The worker
+marks the run `Failed` with a stable environment-loss code, while transient provider errors use the normal retry policy
+with the same reference. The failure is surfaced to the application so an operator can restore the exact capture or
+start a new run. MAC cannot reconstruct provider-owned contents or safely combine an older environment capture with a
+newer transcript.
+
 ## 7. Security and tenancy
 
 - Bindings carry `ScopeKey`; `TenantScopedRunBackend`'s isolation rules apply to the store (no cross-scope reads).
-- Handles may be bearer-like. Stores must not log them; telemetry tags carry `provider_id` and binding key only.
+- Handles and checkpoint IDs may be bearer-like. Stores, provider errors, and telemetry must not log their raw values;
+  telemetry carries `provider_id`, binding key, and stable error code only.
 - Snapshot contents are outside MAC. Providers whose snapshots exclude mounted secrets should be preferred; providers
   that do capture secrets must say so in their package README.
 
@@ -332,6 +362,8 @@ Deterministic, with `FakeExecutionEnvironmentProvider` and failure injection.
 | `Crash_after_commit_restores_the_committed_capture` | resumed environment is `ref(k)` |
 | `EveryRound_crash_mid_round_restores_last_committed_capture` | uncommitted provider-captured mutations are absent after restore; the interrupted round replays |
 | `OnSuspend_crash_mid_round_reattaches_live_environment` | no newer capture is claimed; a live environment may retain changes from the started call |
+| `Missing_referenced_snapshot_fails_without_fresh_acquire` | run fails with the stable environment-loss code; no fresh acquire, older-capture fallback, model request, or tool execution |
+| `Transient_snapshot_restore_error_retries_same_reference` | retry uses the original `EnvironmentCheckpointId`; no fresh acquire |
 | `Intent_flush_never_triggers_capture` | `ToolIntent` boundary → zero captures under `EveryRound` |
 | `Capture_failure_does_not_commit_the_agent_checkpoint` | inner sink not called; run retried |
 | `Stale_worker_cannot_release_adopted_environment` | lower fencing token → `TrySaveAsync` false, no `ReleaseAsync` |
@@ -379,4 +411,5 @@ covered by the relevant tool/target integration tests, not inferred from environ
   would key bindings by `(BindingKey, Name)`. Deferred unless a pilot needs it.
 - **Q5. Non-durable `WorkflowHost`.** Use `SessionId` as the binding key and the same coordinator, or leave it to the
   worker path only.
+
 
