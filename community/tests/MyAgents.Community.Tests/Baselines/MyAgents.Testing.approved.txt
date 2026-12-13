@@ -65,6 +65,53 @@ TYPE class MyAgents.Testing.FakeAgentSession
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
   METHOD void Dispose()
+TYPE class MyAgents.Testing.FakeEnvironmentCall
+  CTOR FakeEnvironmentCall(MyAgents.Testing.FakeEnvironmentOperation Operation, string Handle, string ClientKey, string CheckpointId, string Label)
+  PROP string CheckpointId { get; set; }
+  PROP string ClientKey { get; set; }
+  PROP string Handle { get; set; }
+  PROP string Label { get; set; }
+  PROP MyAgents.Testing.FakeEnvironmentOperation Operation { get; set; }
+  METHOD MyAgents.Testing.FakeEnvironmentCall <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.FakeEnvironmentCall other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Testing.FakeEnvironmentOperation& Operation, string& Handle, string& ClientKey, string& CheckpointId, string& Label)
+TYPE enum MyAgents.Testing.FakeEnvironmentOperation
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Acquire
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Capture
+  FIELD MyAgents.Testing.FakeEnvironmentOperation DeleteCheckpoint
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Find
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Probe
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Release
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Restore
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Resume
+  FIELD MyAgents.Testing.FakeEnvironmentOperation Suspend
+TYPE class MyAgents.Testing.FakeExecutionEnvironmentProvider
+  CTOR FakeExecutionEnvironmentProvider(MyAgents.Core.Environments.EnvironmentCapabilities capabilities, string providerId, System.TimeProvider clock)
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.FakeEnvironmentCall> Calls { get; }
+  PROP MyAgents.Core.Environments.EnvironmentCapabilities Capabilities { get; }
+  PROP int CheckpointCount { get; }
+  PROP int LiveEnvironmentCount { get; }
+  PROP string ProviderId { get; }
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities AllCapabilities
+  METHOD System.Collections.Generic.IReadOnlyDictionary<string, string> ReadFiles(string handle)
+  METHOD System.Threading.Tasks.ValueTask DeleteCheckpointAsync(MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ReleaseAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask RestoreAsync(string handle, MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ResumeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SuspendAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentCheckpointRef> CaptureAsync(string handle, string label, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentProbe> ProbeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec spec, string clientKey, MyAgents.Core.Environments.EnvironmentCheckpointRef from, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> FindAsync(string clientKey, System.Threading.CancellationToken cancellationToken)
+  METHOD bool HasCheckpoint(string checkpointId)
+  METHOD int CallCount(MyAgents.Testing.FakeEnvironmentOperation operation)
+  METHOD void Expire(string handle)
+  METHOD void FailNext(MyAgents.Testing.FakeEnvironmentOperation operation, System.Exception exception)
+  METHOD void LoseCheckpoint(string checkpointId)
+  METHOD void WriteFile(string handle, string path, string content)
 TYPE class MyAgents.Testing.InMemoryAgent
   CTOR InMemoryAgent(string name)
   PROP int InvocationCount { get; }

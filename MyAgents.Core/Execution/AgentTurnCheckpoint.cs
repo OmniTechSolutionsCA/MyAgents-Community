@@ -6,7 +6,10 @@ namespace MyAgents.Core.Execution;
 /// Serializable, provider-neutral snapshot of an in-progress conversational turn
 /// captured at a tool-round boundary or when suspended for human-in-the-loop approval.
 /// </summary>
-/// <param name="Version">Schema version of this checkpoint payload (currently <c>1</c>).</param>
+/// <param name="Version">
+/// Schema version of this checkpoint payload: <c>1</c> without a tool journal, <c>2</c> with one, <c>3</c> when paired
+/// with an execution environment capture.
+/// </param>
 /// <param name="CompletedRounds">Number of tool rounds already completed and committed.</param>
 /// <param name="Transcript">Accumulated message transcript up to this checkpoint boundary.</param>
 /// <param name="PendingApproval">
@@ -44,6 +47,37 @@ public sealed record AgentTurnCheckpoint(
     /// so a resumed turn does not reduce them a second time (RFC 0016).
     /// </summary>
     public IReadOnlyList<string>? ReducedToolCallIds { get; init; }
+
+    /// <summary>
+    /// The point in the turn this checkpoint was written at (RFC 0019). Checkpoints written before 2.3.0 read as
+    /// <see cref="AgentTurnCheckpointBoundary.Unspecified"/>.
+    /// </summary>
+    public AgentTurnCheckpointBoundary Boundary { get; init; }
+
+    /// <summary>
+    /// The execution environment capture this checkpoint pairs with, or <see langword="null"/> when it pairs with none
+    /// (RFC 0019 §5.4). A resume restores exactly this capture or fails. Set it with
+    /// <see cref="WithEnvironmentCheckpoint"/>, which also raises the payload version so a node that cannot restore
+    /// environments refuses the checkpoint instead of ignoring the pairing.
+    /// </summary>
+    public string? EnvironmentCheckpointId { get; init; }
+
+    /// <summary>
+    /// Returns a copy of this checkpoint paired with the environment capture <paramref name="environmentCheckpointId"/>,
+    /// at payload version 3 or later.
+    /// </summary>
+    public AgentTurnCheckpoint WithEnvironmentCheckpoint(string environmentCheckpointId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(environmentCheckpointId);
+        return this with
+        {
+            Version = Math.Max(Version, EnvironmentPairedPayloadVersion),
+            EnvironmentCheckpointId = environmentCheckpointId,
+        };
+    }
+
+    /// <summary>The first payload version that can carry <see cref="EnvironmentCheckpointId"/>.</summary>
+    private const int EnvironmentPairedPayloadVersion = 3;
 
     /// <summary>
     /// Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget

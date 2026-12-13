@@ -142,7 +142,7 @@ public sealed class ReplaySafeTurnTests
         var clock = new CountingTool("clock", "12:00");
         var client = new ScriptedChatClient();
         var newer = new AgentTurnCheckpoint(
-            Version: 3,
+            Version: 4,
             CompletedRounds: 1,
             Transcript: [new AgentTurnCheckpointMessage("user", "what time is it?")]);
 
@@ -151,7 +151,7 @@ public sealed class ReplaySafeTurnTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(exception!.Message, Does.Contain("payload version 3"));
+            Assert.That(exception!.Message, Does.Contain("payload version 4"));
             Assert.That(exception.Message, Does.Contain("newer MyAgents packages"));
             Assert.That(client.Requests, Is.Zero, "the model is never asked on a refused resume");
             Assert.That(clock.Invocations, Is.Zero, "no tool runs on a refused resume");
@@ -182,6 +182,8 @@ public sealed class ReplaySafeTurnTests
     [TestCase(1, true)]
     [TestCase(2, false)]
     [TestCase(2, true)]
+    [TestCase(3, false)]
+    [TestCase(3, true)]
     public void A_checkpoint_at_every_supported_payload_version_still_resumes(int version, bool streaming)
     {
         var client = new ScriptedChatClient();
