@@ -1,7 +1,9 @@
+using Microsoft.Extensions.AI;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Memory;
 using MyAgents.Core.Security;
 using MyAgents.Memory;
+using MyAgents.Memory.Sqlite;
 using MyAgents.Runtime.Workers.Sqlite;
 using MyAgents.Testing;
 using NUnit.Framework;
@@ -329,6 +331,249 @@ public sealed class TenantIsolationTests
     }
 
     [Test]
+    public async Task TenantScopedMemoryStore_isolates_case_variant_tenants_on_VectorMemoryStore()
+    {
+        var shared = new VectorMemoryStore(new StubEmbeddingGenerator());
+        await AssertCaseVariantIsolationAsync(shared);
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_isolates_case_variant_tenants_on_SqliteMemoryStore()
+    {
+        var dbPath = Path.Combine(_tempDir, "memory-case-isolation.db");
+        using var shared = new SqliteMemoryStore(dbPath, new StubEmbeddingGenerator());
+        await AssertCaseVariantIsolationAsync(shared);
+    }
+
+    [Test]
+    public void TenantScopedMemoryStore_rejects_empty_or_whitespace_namespace()
+    {
+        var store = new TenantScopedMemoryStore(new InMemoryMemoryStore(), "acme");
+
+        Assert.Multiple(() =>
+        {
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.GetAsync("", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.GetAsync("   ", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.SetAsync(new MemoryEntry("k", "   ", "v")));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.SearchAsync("", "q"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.DeleteAsync(" ", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.ClearAsync(""));
+        });
+    }
+
+    private static async Task AssertCaseVariantIsolationAsync(IMemoryStore shared)
+    {
+        var upper = new TenantScopedMemoryStore(shared, "Acme");
+        var lower = new TenantScopedMemoryStore(shared, "acme");
+
+        await upper.SetAsync(new MemoryEntry("secret", "notes", "Acme's secret"));
+        await lower.SetAsync(new MemoryEntry("other", "notes", "acme's note"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await lower.GetAsync("notes", "secret"), Is.Null);
+            Assert.That(await upper.GetAsync("notes", "other"), Is.Null);
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Namespace, Is.EqualTo("notes"));
+            Assert.That((await lower.GetAsync("notes", "other"))?.Content, Is.EqualTo("acme's note"));
+        });
+
+        var lowerSearch = await lower.SearchAsync("notes", "secret");
+        Assert.That(lowerSearch.Any(e => e.Key == "secret"), Is.False);
+
+        var lowerAll = await lower.SearchAsync("notes", query: null);
+        Assert.That(lowerAll.Select(e => e.Key), Is.EqualTo(new[] { "other" }));
+        Assert.That(lowerAll.All(e => e.Namespace == "notes"), Is.True);
+
+        await lower.DeleteAsync("notes", "secret");
+        Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+
+        await lower.ClearAsync("notes");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await lower.GetAsync("notes", "other"), Is.Null);
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_forwards_and_isolates_change_notifications()
+    {
+        var shared = new InMemoryMemoryStore();
+        var upper = new TenantScopedMemoryStore(shared, "Acme");
+        var lower = new TenantScopedMemoryStore(shared, "acme");
+
+        var upperEvents = new List<MemoryStoreChangedEvent>();
+        var lowerEvents = new List<MemoryStoreChangedEvent>();
+
+        using var upperSub = upper.Subscribe(upperEvents.Add);
+        using var lowerSub = lower.Subscribe(lowerEvents.Add);
+
+        await upper.SetAsync(new MemoryEntry("k1", "notes", "Acme value"));
+        await lower.SetAsync(new MemoryEntry("k2", "notes", "acme value"));
+        await shared.SetAsync(new MemoryEntry("k3", "notes", "unscoped value"));
+        await lower.DeleteAsync("notes", "k2");
+        await upper.ClearAsync("notes");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(upperEvents, Has.Count.EqualTo(2));
+            Assert.That(upperEvents[0].Kind, Is.EqualTo(MemoryStoreChangeKind.Set));
+            Assert.That(upperEvents[0].Namespace, Is.EqualTo("notes"));
+            Assert.That(upperEvents[0].Key, Is.EqualTo("k1"));
+            Assert.That(upperEvents[0].Entry?.Namespace, Is.EqualTo("notes"));
+            Assert.That(upperEvents[1].Kind, Is.EqualTo(MemoryStoreChangeKind.Clear));
+            Assert.That(upperEvents[1].Namespace, Is.EqualTo("notes"));
+
+            Assert.That(lowerEvents, Has.Count.EqualTo(2));
+            Assert.That(lowerEvents[0].Kind, Is.EqualTo(MemoryStoreChangeKind.Set));
+            Assert.That(lowerEvents[0].Namespace, Is.EqualTo("notes"));
+            Assert.That(lowerEvents[0].Key, Is.EqualTo("k2"));
+            Assert.That(lowerEvents[0].Entry?.Namespace, Is.EqualTo("notes"));
+            Assert.That(lowerEvents[1].Kind, Is.EqualTo(MemoryStoreChangeKind.Delete));
+            Assert.That(lowerEvents[1].Namespace, Is.EqualTo("notes"));
+            Assert.That(lowerEvents[1].Key, Is.EqualTo("k2"));
+        });
+    }
+
+    [Test]
+    public void TenantScopedMemoryStore_subscribe_returns_noop_when_inner_does_not_notify()
+    {
+        var inner = new NonNotifyingMemoryStore();
+        var scoped = new TenantScopedMemoryStore(inner, "acme");
+
+        using var sub = scoped.Subscribe(_ => { });
+        Assert.DoesNotThrow(() => sub.Dispose());
+    }
+
+    [Test]
+    public async Task SqliteMemoryStore_MigrateLegacyTenantNamespacesAsync_migrates_exact_case_and_preserves_conflicts()
+    {
+        var dbPath = Path.Combine(_tempDir, "legacy-migration.db");
+        using (var store = new SqliteMemoryStore(dbPath, new StubEmbeddingGenerator()))
+        {
+            // Seed legacy rows directly using the pre-fix format, including a case-variant sibling and a target conflict.
+            await store.SetAsync(new MemoryEntry("k1", "tenant:acme:notes", "legacy acme"));
+            await store.SetAsync(new MemoryEntry("k2", "tenant:acme:notes", "legacy acme overwritten check"));
+            await store.SetAsync(new MemoryEntry("k3", "tenant:Acme:notes", "legacy Acme"));
+
+            var scopedLower = new TenantScopedMemoryStore(store, "acme");
+            await scopedLower.SetAsync(new MemoryEntry("k2", "notes", "newer hex acme"));
+
+            var migratedLower = await store.MigrateLegacyTenantNamespacesAsync("acme");
+            Assert.That(migratedLower, Is.EqualTo(1));
+
+            // Second run is idempotent.
+            Assert.That(await store.MigrateLegacyTenantNamespacesAsync("acme"), Is.EqualTo(0));
+
+            Assert.Multiple(async () =>
+            {
+                Assert.That((await scopedLower.GetAsync("notes", "k1"))?.Content, Is.EqualTo("legacy acme"));
+                Assert.That((await scopedLower.GetAsync("notes", "k2"))?.Content, Is.EqualTo("newer hex acme"));
+                Assert.That(await scopedLower.GetAsync("notes", "k3"), Is.Null);
+            });
+
+            // Legacy Acme row was untouched when migrating "acme", and can now be migrated independently.
+            var migratedUpper = await store.MigrateLegacyTenantNamespacesAsync("Acme");
+            Assert.That(migratedUpper, Is.EqualTo(1));
+
+            var scopedUpper = new TenantScopedMemoryStore(store, "Acme");
+            Assert.That((await scopedUpper.GetAsync("notes", "k3"))?.Content, Is.EqualTo("legacy Acme"));
+            Assert.That(await scopedLower.GetAsync("notes", "k3"), Is.Null);
+        }
+
+        // Verify persistence after reopening the SQLite database.
+        using (var reopened = new SqliteMemoryStore(dbPath, new StubEmbeddingGenerator()))
+        {
+            var scopedLower = new TenantScopedMemoryStore(reopened, "acme");
+            var scopedUpper = new TenantScopedMemoryStore(reopened, "Acme");
+
+            Assert.Multiple(async () =>
+            {
+                Assert.That((await scopedLower.GetAsync("notes", "k1"))?.Content, Is.EqualTo("legacy acme"));
+                Assert.That((await scopedLower.GetAsync("notes", "k2"))?.Content, Is.EqualTo("newer hex acme"));
+                Assert.That((await scopedUpper.GetAsync("notes", "k3"))?.Content, Is.EqualTo("legacy Acme"));
+            });
+        }
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_keeps_HybridMemoryRetriever_synchronized_without_cross_tenant_leakage()
+    {
+        var shared = new InMemoryMemoryStore();
+        var upper = new TenantScopedMemoryStore(shared, "Acme");
+        var lower = new TenantScopedMemoryStore(shared, "acme");
+        using var lowerRetriever = new HybridMemoryRetriever(lower);
+
+        // Hydrate the BM25 index first so subsequent updates depend on IMemoryStoreChangeNotifier.
+        var initial = await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("seed"));
+        Assert.That(initial, Is.Empty);
+
+        await upper.SetAsync(new MemoryEntry("u1", "notes", "classified falcon protocol"));
+        await lower.SetAsync(new MemoryEntry("l1", "notes", "public sparrow checklist"));
+
+        var leaked = await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("falcon"));
+        var ownSet = await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("sparrow"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(leaked, Is.Empty);
+            Assert.That(ownSet.Select(r => r.Entry.Key), Is.EqualTo(new[] { "l1" }));
+            Assert.That(ownSet[0].Entry.Namespace, Is.EqualTo("notes"));
+        });
+
+        await lower.DeleteAsync("notes", "l1");
+        var afterDelete = await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("sparrow"));
+        Assert.That(afterDelete, Is.Empty);
+
+        await lower.SetAsync(new MemoryEntry("l2", "notes", "another sparrow item"));
+        Assert.That(
+            (await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("sparrow"))).Select(r => r.Entry.Key),
+            Is.EqualTo(new[] { "l2" }));
+
+        await lower.ClearAsync("notes");
+        Assert.That(await lowerRetriever.SearchHybridAsync("notes", new HybridMemoryQuery("sparrow")), Is.Empty);
+    }
+
+    [Test]
+    public async Task SqliteMemoryStore_MigrateLegacyTenantNamespacesAsync_preserves_embeddings_and_enforces_prefix_and_disposal_guards()
+    {
+        var dbPath = Path.Combine(_tempDir, "legacy-guards.db");
+        var store = new SqliteMemoryStore(dbPath, new StubEmbeddingGenerator());
+        try
+        {
+            await store.SetAsync(new MemoryEntry("k1", "tenant:acme:notes", "alpha vector payload"));
+            await store.SetAsync(new MemoryEntry("k2", "tenant:acme2:notes", "other tenant prefix"));
+
+            var migrated = await store.MigrateLegacyTenantNamespacesAsync("acme");
+            Assert.That(migrated, Is.EqualTo(1));
+
+            var scopedAcme = new TenantScopedMemoryStore(store, "acme");
+            Assert.Multiple(async () =>
+            {
+                Assert.That((await scopedAcme.GetAsync("notes", "k1"))?.Content, Is.EqualTo("alpha vector payload"));
+                Assert.That(await scopedAcme.GetAsync("notes", "k2"), Is.Null);
+                Assert.That((await store.GetAsync("tenant:acme2:notes", "k2"))?.Content, Is.EqualTo("other tenant prefix"));
+            });
+
+            var vectorHits = await store.VectorSearchAsync("tenant:61636d65:notes", "alpha vector payload", maxResults: 5);
+            Assert.That(vectorHits.Select(h => h.Entry.Key), Is.EqualTo(new[] { "k1" }));
+
+            Assert.Multiple(() =>
+            {
+                Assert.ThrowsAsync<ArgumentException>(async () => await store.MigrateLegacyTenantNamespacesAsync(""));
+                Assert.ThrowsAsync<ArgumentException>(async () => await store.MigrateLegacyTenantNamespacesAsync("   "));
+                Assert.ThrowsAsync<ArgumentException>(async () => await store.MigrateLegacyTenantNamespacesAsync("tenant:bad"));
+            });
+        }
+        finally
+        {
+            store.Dispose();
+        }
+
+        Assert.ThrowsAsync<ObjectDisposedException>(async () => await store.MigrateLegacyTenantNamespacesAsync("acme"));
+    }
+
+    [Test]
     public async Task Per_scope_lease_limit_prevents_noisy_neighbor_from_starving_other_tenant()
     {
         var dbPath = Path.Combine(_tempDir, "fair.db");
@@ -435,6 +680,46 @@ public sealed class TenantIsolationTests
             DateTimeOffset lastTriggeredAtUtc,
             CancellationToken cancellationToken = default)
             => ValueTask.FromResult(false);
+    }
+
+    private sealed class StubEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var embeddings = values.Select(_ => new Embedding<float>(new float[] { 1f, 0f, 0f, 0f })).ToList();
+            return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(embeddings));
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class NonNotifyingMemoryStore : IMemoryStore
+    {
+        public ValueTask<MemoryEntry?> GetAsync(string ns, string key, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<MemoryEntry?>(null);
+
+        public ValueTask SetAsync(MemoryEntry entry, CancellationToken cancellationToken = default)
+            => ValueTask.CompletedTask;
+
+        public ValueTask DeleteAsync(string ns, string key, CancellationToken cancellationToken = default)
+            => ValueTask.CompletedTask;
+
+        public ValueTask<IReadOnlyList<MemoryEntry>> SearchAsync(
+            string ns,
+            string? query = null,
+            int maxResults = 10,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IReadOnlyList<MemoryEntry>>(Array.Empty<MemoryEntry>());
+
+        public ValueTask ClearAsync(string ns, CancellationToken cancellationToken = default)
+            => ValueTask.CompletedTask;
     }
 
 }
