@@ -227,9 +227,11 @@ public sealed class CheckpointerAndHistoryTests
         {
             var checkpointer = new FileSystemCheckpointer(tempDir);
 
-            // A directory at the checkpoint path makes the atomic replace fail after the
-            // temp file was written, exercising the failure cleanup path.
-            Directory.CreateDirectory(Path.Combine(tempDir, "blocked-session.checkpoint.json"));
+            // A directory at the canonical checkpoint path makes the atomic replace fail
+            // after the temp file was written, exercising the failure cleanup path.
+            var fingerprint = Convert.ToHexStringLower(
+                System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("blocked-session")));
+            Directory.CreateDirectory(Path.Combine(tempDir, $"blocked-session-{fingerprint}.checkpoint.json"));
 
             var snapshot = new WorkflowSnapshot(
                 WorkflowId: "wf-blocked",
@@ -321,7 +323,7 @@ public sealed class CheckpointerAndHistoryTests
     }
 
     [Test]
-    public void FileSystemCheckpointer_ShortSessionId_KeepsPlainFileName()
+    public void FileSystemCheckpointer_ShortSessionId_UsesCanonicalFingerprintedFileName()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_short_{Guid.NewGuid():N}");
         try
@@ -331,7 +333,123 @@ public sealed class CheckpointerAndHistoryTests
             checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "short/id:1", "{}")).AsTask()
                 .GetAwaiter().GetResult();
 
-            Assert.That(File.Exists(Path.Combine(tempDir, "short_id_1.checkpoint.json")), Is.True);
+            var files = Directory.GetFiles(tempDir, "*.checkpoint.json");
+            Assert.That(files, Has.Length.EqualTo(1));
+            Assert.That(Path.GetFileName(files[0]), Does.StartWith("short_id_1-"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_SessionIdsDifferingOnlyByCase_KeepSeparateCheckpoints()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_case_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "Alpha", "{\"owner\":\"upper\"}"));
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "alpha", "{\"owner\":\"lower\"}"));
+
+            var upper = await checkpointer.LoadAsync("Alpha");
+            var lower = await checkpointer.LoadAsync("alpha");
+            Assert.Multiple(() =>
+            {
+                Assert.That(upper!.StateJson, Is.EqualTo("{\"owner\":\"upper\"}"));
+                Assert.That(upper.SessionId, Is.EqualTo("Alpha"));
+                Assert.That(lower!.StateJson, Is.EqualTo("{\"owner\":\"lower\"}"));
+                Assert.That(lower.SessionId, Is.EqualTo("alpha"));
+                Assert.That(Directory.GetFiles(tempDir, "*.checkpoint.json"), Has.Length.EqualTo(2));
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_Load_ReturnsNullWhenOnlyADifferentlyCasedIdWasSaved()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_case2_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "Alpha", "{\"owner\":\"upper\"}"));
+
+            Assert.That(await checkpointer.LoadAsync("alpha"), Is.Null);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_LegacyPlainNamedFile_IsReadableWhenSessionIdMatches()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_legacy_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+
+            // A checkpoint written by a pre-fingerprinting version of this class.
+            var legacyJson = "{\"workflowId\":\"wf\",\"stateVersion\":1,\"sessionId\":\"Alpha\",\"stateJson\":\"{\\\"v\\\":1}\"}";
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "Alpha.checkpoint.json"), legacyJson);
+
+            var loaded = await checkpointer.LoadAsync("Alpha");
+            Assert.Multiple(() =>
+            {
+                Assert.That(loaded, Is.Not.Null);
+                Assert.That(loaded!.SessionId, Is.EqualTo("Alpha"));
+                Assert.That(loaded.StateJson, Is.EqualTo("{\"v\":1}"));
+            });
+
+            // A legacy file whose embedded session id does not match must never be returned.
+            var foreignJson = "{\"workflowId\":\"wf\",\"stateVersion\":1,\"sessionId\":\"Beta\",\"stateJson\":\"{}\"}";
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "Gamma.checkpoint.json"), foreignJson);
+            Assert.That(await checkpointer.LoadAsync("Gamma"), Is.Null);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_SanitizationCollision_KeepsSeparateCheckpoints()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_san_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "team/alpha", "{\"owner\":\"slash\"}"));
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 2, "team_alpha", "{\"owner\":\"underscore\"}"));
+
+            var slash = await checkpointer.LoadAsync("team/alpha");
+            var underscore = await checkpointer.LoadAsync("team_alpha");
+            Assert.Multiple(() =>
+            {
+                Assert.That(slash!.StateJson, Is.EqualTo("{\"owner\":\"slash\"}"));
+                Assert.That(underscore!.StateJson, Is.EqualTo("{\"owner\":\"underscore\"}"));
+                Assert.That(Directory.GetFiles(tempDir, "*.checkpoint.json"), Has.Length.EqualTo(2));
+            });
         }
         finally
         {

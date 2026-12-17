@@ -9,7 +9,19 @@ namespace MyAgents.Core.Workflows;
 /// <see cref="WorkflowSnapshot"/> as a JSON file on the local file system.
 /// </summary>
 /// <remarks>
-/// <para>File naming: <c>{directory}/{sessionId}.checkpoint.json</c>.</para>
+/// <para>
+/// File naming (canonical): <c>{directory}/{sanitizedId}-{sha256-16hex}.checkpoint.json</c>,
+/// where the fingerprint is taken over the raw session id. This keeps the mapping from
+/// session id to file name one-to-one: ids differing only by case (a problem on
+/// case-insensitive file systems), only by invalid file-name characters, or longer than
+/// a file name can hold all map to distinct files. The full id remains in the snapshot JSON.
+/// </para>
+/// <para>
+/// Compatibility: checkpoints written before this scheme existed used the plain name
+/// <c>{sanitizedId}.checkpoint.json</c>. <see cref="LoadAsync"/> falls back to that name and
+/// only returns the snapshot when its embedded <c>SessionId</c> matches the requested id,
+/// so pre-upgrade checkpoints remain readable without ever returning another session's state.
+/// </para>
 /// <para>Suitable for development, testing, and single-node deployments.
 /// For distributed or production scenarios use a database-backed implementation.</para>
 /// <para>Thread-safety: concurrent reads are safe. Concurrent writes to the
@@ -30,7 +42,6 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     // 128-char id prefix + '-' + 64-char SHA-256 fingerprint + ".checkpoint.json"
     // keeps the file name under the 255-character single-name file system limit.
     private const int MaxFileNamePrefixLength = 128;
-
     // Per-session writer locks — prevents torn writes under concurrent access.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, LockEntry> _locks = new();
     private readonly object _locksGate = new();
@@ -56,7 +67,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        var filePath = GetFilePath(snapshot.SessionId);
+        var filePath = GetCanonicalPath(snapshot.SessionId);
         var json = JsonSerializer.Serialize(snapshot, s_jsonOptions);
 
         var lockEntry = AcquireLockEntry(snapshot.SessionId);
@@ -90,10 +101,26 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
-        var filePath = GetFilePath(sessionId);
-        if (!File.Exists(filePath))
+        // Canonical file first: the fingerprint makes it specific to this exact id.
+        var canonicalPath = GetCanonicalPath(sessionId);
+        if (File.Exists(canonicalPath))
+            return await ReadSnapshotAsync(canonicalPath, cancellationToken).ConfigureAwait(false);
+
+        // Legacy fallback (pre-fingerprinting layout): only trust the plain-named file when
+        // its embedded SessionId matches the requested id exactly, otherwise ids that collide
+        // case-insensitively or through sanitization would read another session's state.
+        var legacyPath = GetLegacyPath(sessionId);
+        if (!File.Exists(legacyPath))
             return null;
 
+        var legacySnapshot = await ReadSnapshotAsync(legacyPath, cancellationToken).ConfigureAwait(false);
+        return legacySnapshot is not null && string.Equals(legacySnapshot.SessionId, sessionId, StringComparison.Ordinal)
+            ? legacySnapshot
+            : null;
+    }
+
+    private static async Task<WorkflowSnapshot?> ReadSnapshotAsync(string filePath, CancellationToken cancellationToken)
+    {
         // Share Write/Delete so a concurrent atomic replace never fails the read.
         await using var stream = new FileStream(
             filePath,
@@ -112,9 +139,14 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
-        var filePath = GetFilePath(sessionId);
-        if (File.Exists(filePath))
-            File.Delete(filePath);
+        var canonicalPath = GetCanonicalPath(sessionId);
+        if (File.Exists(canonicalPath))
+            File.Delete(canonicalPath);
+
+        // Remove a pre-fingerprinting checkpoint too, but only when it belongs to this id.
+        var legacyPath = GetLegacyPath(sessionId);
+        if (File.Exists(legacyPath) && LegacyFileBelongsTo(legacyPath, sessionId))
+            File.Delete(legacyPath);
 
         lock (_locksGate)
         {
@@ -128,23 +160,45 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         return ValueTask.CompletedTask;
     }
 
+    private static bool LegacyFileBelongsTo(string legacyPath, string sessionId)
+    {
+        try
+        {
+            var json = File.ReadAllText(legacyPath);
+            var snapshot = JsonSerializer.Deserialize<WorkflowSnapshot>(json, s_jsonOptions);
+            return snapshot is not null && string.Equals(snapshot.SessionId, sessionId, StringComparison.Ordinal);
+        }
+        catch
+        {
+            // Unreadable legacy file: leave it alone rather than deleting a foreign checkpoint.
+            return false;
+        }
+    }
+
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private string GetFilePath(string sessionId)
+    private string GetCanonicalPath(string sessionId)
     {
         // Sanitize the session id so it can safely be used as a filename.
         var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 
-        // File systems cap a single name at 255 characters. Long ids are shortened to a
-        // fixed prefix plus a SHA-256 fingerprint of the raw id, which keeps different ids
-        // (including long ones that share a long prefix) on distinct files; the full id
-        // remains in the snapshot JSON itself.
-        if (safe.Length > MaxFileNamePrefixLength)
-        {
-            var fingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId)));
-            safe = string.Concat(safe.AsSpan(0, MaxFileNamePrefixLength), "-", fingerprint);
-        }
+        // The fingerprint is over the raw session id, so the mapping from id to file name is
+        // one-to-one: ids differing only by case (relevant on case-insensitive file systems)
+        // or only by invalid file-name characters, or ids too long for a file name, all get
+        // distinct files. The full id remains in the snapshot JSON itself.
+        var fingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId)));
+        var prefix = safe.Length > MaxFileNamePrefixLength
+            ? safe.AsSpan(0, MaxFileNamePrefixLength)
+            : safe.AsSpan();
 
+        return Path.Combine(_directory, $"{prefix}-{fingerprint}.checkpoint.json");
+    }
+
+    private string GetLegacyPath(string sessionId)
+    {
+        // The pre-fingerprinting layout: plain sanitized id only. Read via the LoadAsync
+        // fallback; never written by SaveAsync.
+        var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         return Path.Combine(_directory, $"{safe}.checkpoint.json");
     }
 
