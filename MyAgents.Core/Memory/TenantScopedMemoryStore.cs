@@ -7,7 +7,7 @@ namespace MyAgents.Core.Memory;
 /// Decorator over <see cref="IMemoryStore"/> that transparently partitions every namespace
 /// under a case-folding-safe <c>tenant:{hexTenantId}:{namespace}</c> prefix to prevent cross-tenant memory access.
 /// </summary>
-public sealed class TenantScopedMemoryStore : IMemoryStore
+public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNotifier
 {
     private readonly IMemoryStore _inner;
     private readonly string _namespacePrefix;
@@ -74,9 +74,44 @@ public sealed class TenantScopedMemoryStore : IMemoryStore
         CancellationToken cancellationToken = default)
         => _inner.ClearAsync(ScopeNamespace(ns), cancellationToken);
 
+    /// <inheritdoc />
+    public IDisposable Subscribe(Action<MemoryStoreChangedEvent> listener)
+    {
+        ArgumentNullException.ThrowIfNull(listener);
+
+        if (_inner is not IMemoryStoreChangeNotifier notifier)
+            return NoOpSubscription.Instance;
+
+        return notifier.Subscribe(e =>
+        {
+            if (!e.Namespace.StartsWith(_namespacePrefix, StringComparison.Ordinal))
+                return;
+
+            var unscopedNamespace = e.Namespace[_namespacePrefix.Length..];
+            var unscopedEntry = e.Entry is null
+                ? null
+                : e.Entry with { Namespace = unscopedNamespace };
+
+            listener(e with
+            {
+                Namespace = unscopedNamespace,
+                Entry = unscopedEntry,
+            });
+        });
+    }
+
     private string ScopeNamespace(string ns)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         return string.Concat(_namespacePrefix, ns);
+    }
+
+    private sealed class NoOpSubscription : IDisposable
+    {
+        public static readonly NoOpSubscription Instance = new();
+
+        public void Dispose()
+        {
+        }
     }
 }

@@ -2,10 +2,12 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Numerics.Tensors;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.AI;
 using MyAgents.Core.Memory;
+using MyAgents.Core.Security;
 using MyAgents.Sqlite.Internal;
 
 namespace MyAgents.Memory.Sqlite;
@@ -399,6 +401,141 @@ public sealed class SqliteMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Migrates persisted memory entries from the legacy <c>tenant:{TenantId}:{namespace}</c>
+    /// format to the case-folding-safe <c>tenant:{hexTenantId}:{namespace}</c> format used by
+    /// <see cref="TenantScopedMemoryStore"/>.
+    /// </summary>
+    /// <remarks>
+    /// Only rows whose stored namespace prefix matches <paramref name="tenantId"/> with exact
+    /// binary (case-sensitive) equality are migrated. Existing entries already stored under the
+    /// target hex-encoded namespace are preserved without overwriting.
+    /// </remarks>
+    /// <param name="tenantId">Exact tenant identifier whose legacy entries should be migrated.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The number of migrated memory entries.</returns>
+    public ValueTask<int> MigrateLegacyTenantNamespacesAsync(
+        string tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var context = new AgentTenantContext(tenantId);
+        cancellationToken.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var legacyPrefix = $"tenant:{context.TenantId}:";
+        var targetPrefix = $"tenant:{Convert.ToHexStringLower(Encoding.UTF8.GetBytes(context.TenantId))}:";
+        if (string.Equals(legacyPrefix, targetPrefix, StringComparison.Ordinal))
+        {
+            return ValueTask.FromResult(0);
+        }
+
+        var migrated = new List<(string OldNs, string NewNs, string Key)>();
+
+        lock (_dbLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            using var conn = OpenConnection();
+            using var tx = conn.BeginTransaction(deferred: false);
+
+            var candidates = new List<(string OldNs, string Key)>();
+            using (var selectCmd = conn.CreateCommand())
+            {
+                selectCmd.Transaction = tx;
+                selectCmd.CommandText = """
+                    SELECT namespace, key
+                    FROM memory_entries
+                    WHERE substr(namespace, 1, $prefixLen) = $legacyPrefix COLLATE BINARY;
+                    """;
+                selectCmd.Parameters.AddWithValue("$prefixLen", legacyPrefix.Length);
+                selectCmd.Parameters.AddWithValue("$legacyPrefix", legacyPrefix);
+
+                using var reader = selectCmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    candidates.Add((reader.GetString(0), reader.GetString(1)));
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                tx.Commit();
+                return ValueTask.FromResult(0);
+            }
+
+            using var existsCmd = conn.CreateCommand();
+            existsCmd.Transaction = tx;
+            existsCmd.CommandText = """
+                SELECT 1
+                FROM memory_entries
+                WHERE namespace = $newNs COLLATE NOCASE AND key = $key
+                LIMIT 1;
+                """;
+            var existsNsParam = existsCmd.Parameters.Add("$newNs", SqliteType.Text);
+            var existsKeyParam = existsCmd.Parameters.Add("$key", SqliteType.Text);
+
+            using var updateCmd = conn.CreateCommand();
+            updateCmd.Transaction = tx;
+            updateCmd.CommandText = """
+                UPDATE memory_entries
+                SET namespace = $newNs
+                WHERE namespace = $oldNs COLLATE BINARY AND key = $key;
+                """;
+            var updateNewNsParam = updateCmd.Parameters.Add("$newNs", SqliteType.Text);
+            var updateOldNsParam = updateCmd.Parameters.Add("$oldNs", SqliteType.Text);
+            var updateKeyParam = updateCmd.Parameters.Add("$key", SqliteType.Text);
+
+            foreach (var (oldNs, key) in candidates)
+            {
+                if (oldNs.Length <= legacyPrefix.Length)
+                {
+                    continue;
+                }
+
+                var newNs = string.Concat(targetPrefix, oldNs[legacyPrefix.Length..]);
+
+                existsNsParam.Value = newNs;
+                existsKeyParam.Value = key;
+                if (existsCmd.ExecuteScalar() is not null)
+                {
+                    continue;
+                }
+
+                updateNewNsParam.Value = newNs;
+                updateOldNsParam.Value = oldNs;
+                updateKeyParam.Value = key;
+                if (updateCmd.ExecuteNonQuery() > 0)
+                {
+                    migrated.Add((oldNs, newNs, key));
+                }
+            }
+
+            tx.Commit();
+
+            foreach (var (oldNs, newNs, key) in migrated)
+            {
+                if (_collections.TryGetValue(oldNs, out var oldCollection) &&
+                    oldCollection.Entries.TryGetValue(key, out var rec) &&
+                    string.Equals(rec.Namespace, oldNs, StringComparison.Ordinal) &&
+                    oldCollection.Entries.TryRemove(key, out _))
+                {
+                    var newCollection = _collections.GetOrAdd(newNs, static _ => new NamespaceCollection());
+                    newCollection.Entries[key] = new MemoryEntryRecord
+                    {
+                        Namespace = newNs,
+                        Key = rec.Key,
+                        Content = rec.Content,
+                        Metadata = rec.Metadata,
+                        CreatedAt = rec.CreatedAt,
+                        Embedding = rec.Embedding,
+                    };
+                }
+            }
+        }
+
+        return ValueTask.FromResult(migrated.Count);
     }
 
     /// <inheritdoc />
