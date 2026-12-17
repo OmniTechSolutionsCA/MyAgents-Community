@@ -251,6 +251,98 @@ public sealed class CheckpointerAndHistoryTests
     }
 
     [Test]
+    public async Task FileSystemCheckpointer_LongSessionId_RoundTripsAndDeletes()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_long_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            var longSessionId = new string('a', 307);
+            var snapshot = new WorkflowSnapshot(
+                WorkflowId: "wf-long",
+                StateVersion: 1,
+                SessionId: longSessionId,
+                StateJson: "{\"v\":1}");
+
+            await checkpointer.SaveAsync(snapshot);
+
+            var loaded = await checkpointer.LoadAsync(longSessionId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loaded, Is.Not.Null);
+                Assert.That(loaded!.SessionId, Is.EqualTo(longSessionId));
+                Assert.That(loaded.StateJson, Is.EqualTo("{\"v\":1}"));
+            });
+
+            await checkpointer.DeleteAsync(longSessionId);
+            Assert.That(await checkpointer.LoadAsync(longSessionId), Is.Null);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_LongSessionIdsWithSharedPrefix_GetDistinctFiles()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_prefix_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            var sharedPrefix = new string('p', 200);
+            var id1 = sharedPrefix + "tail-1";
+            var id2 = sharedPrefix + "tail-2";
+
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, id1, "{\"id\":1}"));
+            await checkpointer.SaveAsync(new WorkflowSnapshot("wf", 2, id2, "{\"id\":2}"));
+
+            var loaded1 = await checkpointer.LoadAsync(id1);
+            var loaded2 = await checkpointer.LoadAsync(id2);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loaded1, Is.Not.Null);
+                Assert.That(loaded1!.StateJson, Is.EqualTo("{\"id\":1}"));
+                Assert.That(loaded2, Is.Not.Null);
+                Assert.That(loaded2!.StateJson, Is.EqualTo("{\"id\":2}"));
+                Assert.That(Directory.GetFiles(tempDir, "*.checkpoint.json"), Has.Length.EqualTo(2));
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public void FileSystemCheckpointer_ShortSessionId_KeepsPlainFileName()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_short_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+
+            checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "short/id:1", "{}")).AsTask()
+                .GetAwaiter().GetResult();
+
+            Assert.That(File.Exists(Path.Combine(tempDir, "short_id_1.checkpoint.json")), Is.True);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
     public async Task FileSystemGraphHistoryStore_SavesSnapshots_ListsAndRetrievesById()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_graph_fs_{Guid.NewGuid():N}");

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace MyAgents.Core.Workflows;
@@ -24,6 +26,10 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
 
     private static readonly JsonSerializerOptions s_jsonOptions =
         new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    // 128-char id prefix + '-' + 64-char SHA-256 fingerprint + ".checkpoint.json"
+    // keeps the file name under the 255-character single-name file system limit.
+    private const int MaxFileNamePrefixLength = 128;
 
     // Per-session writer locks — prevents torn writes under concurrent access.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, LockEntry> _locks = new();
@@ -128,6 +134,17 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         // Sanitize the session id so it can safely be used as a filename.
         var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+
+        // File systems cap a single name at 255 characters. Long ids are shortened to a
+        // fixed prefix plus a SHA-256 fingerprint of the raw id, which keeps different ids
+        // (including long ones that share a long prefix) on distinct files; the full id
+        // remains in the snapshot JSON itself.
+        if (safe.Length > MaxFileNamePrefixLength)
+        {
+            var fingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId)));
+            safe = string.Concat(safe.AsSpan(0, MaxFileNamePrefixLength), "-", fingerprint);
+        }
+
         return Path.Combine(_directory, $"{safe}.checkpoint.json");
     }
 
