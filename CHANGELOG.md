@@ -11,6 +11,7 @@ Targets **2.2.1**.
 
 ### Fixed
 - **A resumed turn silently dropped state written by newer packages (#103).** `AgentTurnCheckpoint.Version` was written but never checked, so a node resuming a checkpoint from a newer node ignored the members it did not know; a 2.0 node, for example, dropped the 2.1 tool journal and could run completed tool calls again. A resume now fails before the model or any tool is called when the payload version is newer than this build reads (or is not a valid version), naming the version and what to do. In a durable worker the run goes through its normal retry policy, so it can be picked up by an upgraded node. Checkpoints at payload versions 1 and 2 resume as before.
+- **`FileSystemCheckpointer` session ids could collide on disk (#167, #114).** Checkpoint files are now named `{sanitizedId}-{sha256-16hex}.checkpoint.json` with the fingerprint taken over the raw session id, so ids differing only by case (on case-insensitive file systems) or only by invalid file-name characters map to distinct files; long ids (#168) also stay under the single-name length limit. `LoadAsync` falls back to the pre-upgrade plain name and returns it only when the embedded `SessionId` matches exactly. The migration is one-way: a version without this fix does not see checkpoints saved by this version.
 
 ## [2.2.0] - 2026-12-11
 

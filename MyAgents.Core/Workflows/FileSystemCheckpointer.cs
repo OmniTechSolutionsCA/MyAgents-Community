@@ -21,6 +21,8 @@ namespace MyAgents.Core.Workflows;
 /// <c>{sanitizedId}.checkpoint.json</c>. <see cref="LoadAsync"/> falls back to that name and
 /// only returns the snapshot when its embedded <c>SessionId</c> matches the requested id,
 /// so pre-upgrade checkpoints remain readable without ever returning another session's state.
+/// The migration is one-way: a pre-upgrade version reading the directory sees only the old
+/// plain names, so checkpoints saved by this version are not visible after a rollback.
 /// </para>
 /// <para>Suitable for development, testing, and single-node deployments.
 /// For distributed or production scenarios use a database-backed implementation.</para>
@@ -177,10 +179,12 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
+    private static string Sanitize(string sessionId)
+        => string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+
     private string GetCanonicalPath(string sessionId)
     {
-        // Sanitize the session id so it can safely be used as a filename.
-        var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var safe = Sanitize(sessionId);
 
         // The fingerprint is over the raw session id, so the mapping from id to file name is
         // one-to-one: ids differing only by case (relevant on case-insensitive file systems)
@@ -198,8 +202,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         // The pre-fingerprinting layout: plain sanitized id only. Read via the LoadAsync
         // fallback; never written by SaveAsync.
-        var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        return Path.Combine(_directory, $"{safe}.checkpoint.json");
+        return Path.Combine(_directory, $"{Sanitize(sessionId)}.checkpoint.json");
     }
 
     private static void TryDelete(string path)
