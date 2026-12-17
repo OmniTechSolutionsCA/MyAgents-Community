@@ -65,6 +65,15 @@ public sealed class ReleasePipelineWorkflow : IWorkflow<ReleaseWorkflowState>
 `WorkflowHost` executes `IWorkflow<TState>` instances and integrates with `IWorkflowCheckpointer` implementations:
 - **`SqliteCheckpointer`** (`MyAgents.Workflows.Sqlite` package): Persists snapshots in a local SQLite database table.
 - **`FileSystemCheckpointer`**: Persists snapshots as JSON files on disk.
+
+  New checkpoint filenames use a bounded digest of the exact session ID. Older
+  sanitized filenames remain readable when their stored session ID matches;
+  ambiguous files are never returned for a different session. Saving writes the
+  new format, and deleting a session also removes a matching legacy file to
+  prevent an old checkpoint from reappearing. Already overwritten legacy data
+  cannot be recovered this way. Older library versions cannot read the new
+  filenames. Avoid concurrent access by multiple checkpointer instances or
+  processes to the same directory.
 - **`DistributedCacheCheckpointer`**: Persists snapshots in any `IDistributedCache` (Redis, SQL Server, etc.).
 
 ```csharp
