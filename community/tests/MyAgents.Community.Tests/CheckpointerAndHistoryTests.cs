@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
@@ -109,6 +110,136 @@ public sealed class CheckpointerAndHistoryTests
             await checkpointer.DeleteAsync("session-fs-99");
             var afterDelete = await checkpointer.LoadAsync("session-fs-99");
             Assert.That(afterDelete, Is.Null);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_ConcurrentSaveAndLoad_DoesNotThrowOrReadPartialFiles()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_rw_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            var payload = new string('x', 200_000);
+            var snapshot = new WorkflowSnapshot(
+                WorkflowId: "wf-rw",
+                StateVersion: 1,
+                SessionId: "rw-session",
+                StateJson: $"\"{payload}\"");
+
+            var errors = new ConcurrentQueue<Exception>();
+
+            var saveTask = Task.Run(async () =>
+            {
+                for (var i = 0; i < 60; i++)
+                {
+                    try
+                    {
+                        await checkpointer.SaveAsync(snapshot with { StateVersion = i + 1 });
+                    }
+                    catch (Exception ex)
+                    {
+                        errors.Enqueue(ex);
+                    }
+                }
+            });
+
+            var loadTask = Task.Run(async () =>
+            {
+                for (var i = 0; i < 60; i++)
+                {
+                    try
+                    {
+                        // A partial read would surface here as a JsonException.
+                        var loaded = await checkpointer.LoadAsync("rw-session");
+                        if (loaded is not null)
+                            Assert.That(loaded.StateVersion, Is.InRange(1, 60));
+                    }
+                    catch (Exception ex)
+                    {
+                        errors.Enqueue(ex);
+                    }
+                }
+            });
+
+            await Task.WhenAll(saveTask, loadTask);
+
+            Assert.That(errors, Is.Empty);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_FailedSave_LeavesPreviousCheckpointIntactWithoutTempLitter()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_fail_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            var snapshot = new WorkflowSnapshot(
+                WorkflowId: "wf-fail",
+                StateVersion: 1,
+                SessionId: "fail-session",
+                StateJson: "{\"v\":1}");
+
+            await checkpointer.SaveAsync(snapshot);
+
+            using var cts = new CancellationTokenSource();
+            await cts.CancelAsync();
+            Assert.CatchAsync<OperationCanceledException>(async () =>
+                await checkpointer.SaveAsync(snapshot with { StateVersion = 2 }, cts.Token));
+
+            var loaded = await checkpointer.LoadAsync("fail-session");
+            Assert.Multiple(() =>
+            {
+                Assert.That(loaded, Is.Not.Null);
+                Assert.That(loaded!.StateVersion, Is.EqualTo(1));
+                Assert.That(Directory.EnumerateFiles(tempDir, "*.tmp.*"), Is.Empty);
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_FailedMove_CleansUpTempFile()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_move_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+
+            // A directory at the checkpoint path makes the atomic replace fail after the
+            // temp file was written, exercising the failure cleanup path.
+            Directory.CreateDirectory(Path.Combine(tempDir, "blocked-session.checkpoint.json"));
+
+            var snapshot = new WorkflowSnapshot(
+                WorkflowId: "wf-blocked",
+                StateVersion: 1,
+                SessionId: "blocked-session",
+                StateJson: "{}");
+
+            Assert.CatchAsync<Exception>(async () => await checkpointer.SaveAsync(snapshot));
+
+            Assert.That(Directory.EnumerateFiles(tempDir, "*.tmp.*"), Is.Empty);
         }
         finally
         {

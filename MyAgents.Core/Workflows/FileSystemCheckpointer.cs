@@ -57,7 +57,20 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await File.WriteAllTextAsync(filePath, json, cancellationToken).ConfigureAwait(false);
+            // Atomic replace: readers never observe a partially written file, and a failed
+            // write leaves the previous checkpoint intact. Writing to the final path directly
+            // can also fail with IOException when a concurrent reader holds the file open.
+            var tempPath = $"{filePath}.tmp.{Guid.NewGuid():N}";
+            try
+            {
+                await File.WriteAllTextAsync(tempPath, json, cancellationToken).ConfigureAwait(false);
+                File.Move(tempPath, filePath, overwrite: true);
+            }
+            catch
+            {
+                TryDelete(tempPath);
+                throw;
+            }
         }
         finally
         {
@@ -75,7 +88,16 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         if (!File.Exists(filePath))
             return null;
 
-        var json = await File.ReadAllTextAsync(filePath, cancellationToken).ConfigureAwait(false);
+        // Share Write/Delete so a concurrent atomic replace never fails the read.
+        await using var stream = new FileStream(
+            filePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 4096,
+            useAsync: true);
+        using var reader = new StreamReader(stream);
+        var json = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
         return JsonSerializer.Deserialize<WorkflowSnapshot>(json, s_jsonOptions);
     }
 
@@ -107,6 +129,19 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         // Sanitize the session id so it can safely be used as a filename.
         var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         return Path.Combine(_directory, $"{safe}.checkpoint.json");
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch
+        {
+            // Best effort cleanup of a failed save's temp file.
+        }
     }
 
     private LockEntry AcquireLockEntry(string sessionId)
