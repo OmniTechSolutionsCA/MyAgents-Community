@@ -153,6 +153,126 @@ public sealed class PostgresMultiNodeIntegrationTests
     }
 
     [Test]
+    public async Task PostgresAgentScheduleStore_rejects_scope_change_on_upsert()
+    {
+        await using var store = new PostgresAgentScheduleStore(_connectionString);
+        await store.EnsureSchemaAsync();
+
+        var schedId = $"pg-scope-{Guid.NewGuid():N}";
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            schedId,
+            "0 * * * *",
+            "owner-handler",
+            "{}",
+            ScopeKey: "tenant-a"));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                schedId,
+                "* * * * *",
+                "other-handler",
+                "{\"owner\":\"tenant-b\"}",
+                ScopeKey: "tenant-b")));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                schedId,
+                "* * * * *",
+                "unscoped-handler",
+                "{}",
+                ScopeKey: null)));
+
+        var stored = await store.GetAsync(schedId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored?.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(stored?.Definition.HandlerId, Is.EqualTo("owner-handler"));
+            Assert.That(stored?.Definition.CronExpression, Is.EqualTo("0 * * * *"));
+        });
+
+        // Same-scope updates still work.
+        var updated = await store.UpsertAsync(new AgentScheduleDefinition(
+            schedId,
+            "15 * * * *",
+            "updated-handler",
+            "{\"v\":2}",
+            ScopeKey: "tenant-a"));
+        Assert.That(updated.Definition.HandlerId, Is.EqualTo("updated-handler"));
+
+        // Null-to-null unscoped updates remain allowed, but transitioning null <-> scoped is rejected.
+        var unscopedId = $"pg-unscoped-{Guid.NewGuid():N}";
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            unscopedId,
+            "0 * * * *",
+            "legacy-handler",
+            "{}",
+            ScopeKey: null));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                unscopedId,
+                "* * * * *",
+                "tenant-handler",
+                "{}",
+                ScopeKey: "tenant-a")));
+        var unscoped = await store.UpsertAsync(new AgentScheduleDefinition(
+            unscopedId,
+            "*/5 * * * *",
+            "legacy-handler-2",
+            "{\"v\":2}",
+            ScopeKey: null));
+        Assert.Multiple(() =>
+        {
+            Assert.That(unscoped.Definition.ScopeKey, Is.Null);
+            Assert.That(unscoped.Definition.HandlerId, Is.EqualTo("legacy-handler-2"));
+        });
+    }
+
+    [Test]
+    public async Task PostgresAgentScheduleStore_concurrent_cross_tenant_upserts_allow_only_one_owner()
+    {
+        await using var store = new PostgresAgentScheduleStore(_connectionString);
+        await store.EnsureSchemaAsync();
+
+        var schedId = $"pg-concurrent-{Guid.NewGuid():N}";
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async Task<(bool Success, string TenantId, string HandlerId)> TryUpsert(
+            string tenantId,
+            string handlerId)
+        {
+            await start.Task;
+            try
+            {
+                await store.UpsertAsync(new AgentScheduleDefinition(
+                    schedId,
+                    "0 9 * * *",
+                    handlerId,
+                    $"{{\"owner\":\"{tenantId}\"}}",
+                    ScopeKey: tenantId));
+                return (true, tenantId, handlerId);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return (false, tenantId, handlerId);
+            }
+        }
+
+        var taskA = TryUpsert("tenant-a", "a-handler");
+        var taskB = TryUpsert("tenant-b", "b-handler");
+        start.SetResult();
+        var results = await Task.WhenAll(taskA, taskB);
+
+        var winner = results.Single(r => r.Success);
+        var raw = await store.GetAsync(schedId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(results.Count(r => r.Success), Is.EqualTo(1));
+            Assert.That(raw?.Definition.ScopeKey, Is.EqualTo(winner.TenantId));
+            Assert.That(raw?.Definition.HandlerId, Is.EqualTo(winner.HandlerId));
+        });
+    }
+
+    [Test]
     public async Task PostgresAgentRunBackend_control_plane_lists_counts_replays_and_enforces_per_tenant_quotas()
     {
         var scopeFree = $"pg-free-{Guid.NewGuid():N}";

@@ -28,7 +28,7 @@ public sealed class TenantScopedScheduleStore : IAgentScheduleStore
     }
 
     /// <inheritdoc />
-    public ValueTask<AgentScheduleRecord> UpsertAsync(
+    public async ValueTask<AgentScheduleRecord> UpsertAsync(
         AgentScheduleDefinition definition,
         CancellationToken cancellationToken = default)
     {
@@ -39,8 +39,16 @@ public sealed class TenantScopedScheduleStore : IAgentScheduleStore
                 $"Schedule ScopeKey '{definition.ScopeKey}' does not match tenant '{TenantId}'.");
         }
 
+        var existing = await _inner.GetAsync(definition.ScheduleId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null &&
+            !string.Equals(existing.Definition.ScopeKey, TenantId, StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                $"Schedule '{definition.ScheduleId}' is owned by a different tenant.");
+        }
+
         var scoped = definition.ScopeKey is null ? definition with { ScopeKey = TenantId } : definition;
-        return _inner.UpsertAsync(scoped, cancellationToken);
+        return await _inner.UpsertAsync(scoped, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

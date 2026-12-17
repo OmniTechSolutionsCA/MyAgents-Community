@@ -92,6 +92,214 @@ public sealed class TenantIsolationTests
     }
 
     [Test]
+    public async Task TenantScopedScheduleStore_rejects_cross_tenant_upsert_with_same_id()
+    {
+        var dbPath = Path.Combine(_tempDir, "schedules-overwrite.db");
+        var shared = new SqliteAgentScheduleStore(dbPath);
+        var tenantA = new TenantScopedScheduleStore(shared, "tenant-a");
+        var tenantB = new TenantScopedScheduleStore(shared, "tenant-b");
+
+        await tenantA.UpsertAsync(new AgentScheduleDefinition(
+            "daily",
+            "0 9 * * *",
+            "a-handler",
+            "{\"owner\":\"a\"}"));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await tenantB.UpsertAsync(new AgentScheduleDefinition(
+                "daily",
+                "* * * * *",
+                "b-handler",
+                "{\"owner\":\"b\"}")));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await tenantB.UpsertAsync(new AgentScheduleDefinition(
+                "daily",
+                "* * * * *",
+                "b-handler",
+                "{\"owner\":\"b\"}",
+                ScopeKey: "tenant-a")));
+
+        var storedA = await tenantA.GetAsync("daily");
+        var storedB = await tenantB.GetAsync("daily");
+        var raw = await shared.GetAsync("daily");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(storedA?.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(storedA?.Definition.CronExpression, Is.EqualTo("0 9 * * *"));
+            Assert.That(storedA?.Definition.HandlerId, Is.EqualTo("a-handler"));
+            Assert.That(storedA?.Definition.InputJson, Is.EqualTo("{\"owner\":\"a\"}"));
+            Assert.That(raw?.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(raw?.Definition.HandlerId, Is.EqualTo("a-handler"));
+            Assert.That(storedB, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedScheduleStore_allows_same_tenant_update()
+    {
+        var dbPath = Path.Combine(_tempDir, "schedules-update.db");
+        var shared = new SqliteAgentScheduleStore(dbPath);
+        var tenantA = new TenantScopedScheduleStore(shared, "tenant-a");
+
+        var created = await tenantA.UpsertAsync(new AgentScheduleDefinition(
+            "daily",
+            "0 9 * * *",
+            "a-handler",
+            "{\"v\":1}"));
+        var updated = await tenantA.UpsertAsync(new AgentScheduleDefinition(
+            "daily",
+            "0 10 * * *",
+            "a-handler-2",
+            "{\"v\":2}"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(updated.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(updated.Definition.CronExpression, Is.EqualTo("0 10 * * *"));
+            Assert.That(updated.Definition.HandlerId, Is.EqualTo("a-handler-2"));
+            Assert.That(updated.Definition.InputJson, Is.EqualTo("{\"v\":2}"));
+            Assert.That(updated.CreatedAtUtc, Is.EqualTo(created.CreatedAtUtc));
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedScheduleStore_rejects_claiming_unscoped_schedule()
+    {
+        var dbPath = Path.Combine(_tempDir, "schedules-unscoped.db");
+        var shared = new SqliteAgentScheduleStore(dbPath);
+        var tenantA = new TenantScopedScheduleStore(shared, "tenant-a");
+
+        await shared.UpsertAsync(new AgentScheduleDefinition(
+            "legacy",
+            "0 * * * *",
+            "legacy-handler",
+            "{}",
+            ScopeKey: null));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await tenantA.UpsertAsync(new AgentScheduleDefinition(
+                "legacy",
+                "* * * * *",
+                "tenant-handler",
+                "{}")));
+
+        var raw = await shared.GetAsync("legacy");
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw?.Definition.ScopeKey, Is.Null);
+            Assert.That(raw?.Definition.HandlerId, Is.EqualTo("legacy-handler"));
+            Assert.That(raw?.Definition.CronExpression, Is.EqualTo("0 * * * *"));
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedScheduleStore_blocks_overwrite_even_when_inner_store_is_permissive()
+    {
+        var shared = new PermissiveScheduleStore();
+        var tenantA = new TenantScopedScheduleStore(shared, "tenant-a");
+        var tenantB = new TenantScopedScheduleStore(shared, "tenant-b");
+
+        await tenantA.UpsertAsync(new AgentScheduleDefinition(
+            "daily",
+            "0 9 * * *",
+            "a-handler",
+            "{\"owner\":\"a\"}"));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await tenantB.UpsertAsync(new AgentScheduleDefinition(
+                "daily",
+                "* * * * *",
+                "b-handler",
+                "{\"owner\":\"b\"}")));
+
+        var raw = await shared.GetAsync("daily");
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw?.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(raw?.Definition.HandlerId, Is.EqualTo("a-handler"));
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedScheduleStore_compares_scope_keys_case_sensitively()
+    {
+        var shared = new PermissiveScheduleStore();
+        var upper = new TenantScopedScheduleStore(shared, "Acme");
+        var lower = new TenantScopedScheduleStore(shared, "acme");
+
+        await upper.UpsertAsync(new AgentScheduleDefinition(
+            "daily",
+            "0 9 * * *",
+            "upper-handler",
+            "{}"));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await lower.UpsertAsync(new AgentScheduleDefinition(
+                "daily",
+                "* * * * *",
+                "lower-handler",
+                "{}")));
+
+        var raw = await shared.GetAsync("daily");
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw?.Definition.ScopeKey, Is.EqualTo("Acme"));
+            Assert.That(raw?.Definition.HandlerId, Is.EqualTo("upper-handler"));
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedScheduleStore_concurrent_cross_tenant_upserts_allow_only_one_owner()
+    {
+        var dbPath = Path.Combine(_tempDir, "schedules-concurrent.db");
+        var shared = new SqliteAgentScheduleStore(dbPath);
+        var tenantA = new TenantScopedScheduleStore(shared, "tenant-a");
+        var tenantB = new TenantScopedScheduleStore(shared, "tenant-b");
+
+        for (var i = 0; i < 5; i++)
+        {
+            var scheduleId = $"daily-{i}";
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            async Task<(bool Success, string TenantId, string HandlerId)> TryUpsert(
+                TenantScopedScheduleStore tenant,
+                string tenantId,
+                string handlerId)
+            {
+                await start.Task;
+                try
+                {
+                    await tenant.UpsertAsync(new AgentScheduleDefinition(
+                        scheduleId,
+                        "0 9 * * *",
+                        handlerId,
+                        $"{{\"owner\":\"{tenantId}\"}}"));
+                    return (true, tenantId, handlerId);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return (false, tenantId, handlerId);
+                }
+            }
+
+            var taskA = TryUpsert(tenantA, "tenant-a", "a-handler");
+            var taskB = TryUpsert(tenantB, "tenant-b", "b-handler");
+            start.SetResult();
+            var results = await Task.WhenAll(taskA, taskB);
+
+            var winner = results.Single(r => r.Success);
+            var raw = await shared.GetAsync(scheduleId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(results.Count(r => r.Success), Is.EqualTo(1));
+                Assert.That(raw?.Definition.ScopeKey, Is.EqualTo(winner.TenantId));
+                Assert.That(raw?.Definition.HandlerId, Is.EqualTo(winner.HandlerId));
+            });
+        }
+    }
+
+    [Test]
     public async Task TenantScopedMemoryStore_isolates_identical_namespaces_and_keys()
     {
         var shared = new InMemoryMemoryStore();
@@ -174,6 +382,59 @@ public sealed class TenantIsolationTests
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
             await controllerA.CancelBatchAsync("batch-1", "tenant-b"));
         Assert.That(runA.RunId, Is.Not.EqualTo(runB.RunId));
+    }
+
+    private sealed class PermissiveScheduleStore : IAgentScheduleStore
+    {
+        private readonly Dictionary<string, AgentScheduleRecord> _records = new(StringComparer.Ordinal);
+
+        public ValueTask<AgentScheduleRecord> UpsertAsync(
+            AgentScheduleDefinition definition,
+            CancellationToken cancellationToken = default)
+        {
+            var existing = _records.GetValueOrDefault(definition.ScheduleId);
+            var now = DateTimeOffset.UnixEpoch;
+            var record = new AgentScheduleRecord(
+                definition,
+                existing?.Status ?? AgentScheduleStatus.Active,
+                existing?.NextRunAtUtc ?? now,
+                existing?.LastTriggeredAtUtc,
+                existing?.CreatedAtUtc ?? now,
+                now);
+            _records[definition.ScheduleId] = record;
+            return ValueTask.FromResult(record);
+        }
+
+        public ValueTask<AgentScheduleRecord?> GetAsync(
+            string scheduleId,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(_records.GetValueOrDefault(scheduleId));
+
+        public ValueTask<IReadOnlyList<AgentScheduleRecord>> ListAsync(
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IReadOnlyList<AgentScheduleRecord>>(_records.Values.ToArray());
+
+        public ValueTask<bool> PauseAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(false);
+
+        public ValueTask<bool> ResumeAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(false);
+
+        public ValueTask<bool> RemoveAsync(string scheduleId, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(false);
+
+        public ValueTask<IReadOnlyList<AgentScheduleRecord>> ListDueAsync(
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IReadOnlyList<AgentScheduleRecord>>(Array.Empty<AgentScheduleRecord>());
+
+        public ValueTask<bool> TryAdvanceAsync(
+            string scheduleId,
+            DateTimeOffset expectedNextRunAtUtc,
+            DateTimeOffset newNextRunAtUtc,
+            DateTimeOffset lastTriggeredAtUtc,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(false);
     }
 
 }
