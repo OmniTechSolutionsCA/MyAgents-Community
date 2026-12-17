@@ -1,6 +1,6 @@
 # RFC 0019 — Execution environment state: durable binding of sandboxes to agent runs
 
-- **Status:** Proposed
+- **Status:** Accepted; implementation in progress (§11)
 - **Tracking issue:** [#104](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/104); prerequisite bug [#103](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/103)
 - **Target release:** 2.3.0 (additive; no breaking change)
 - **Scope:** `MyAgents.Core` contracts, `MyAgents.Runtime.Workers` coordination, `MyAgents.Runtime.Workers.Sqlite` and
@@ -140,7 +140,8 @@ public interface IExecutionEnvironmentProvider
     string ProviderId { get; }
     EnvironmentCapabilities Capabilities { get; }
 
-    /// clientKey is deterministic per run; providers with LookupByKey must make acquire idempotent on it.
+    /// clientKey is deterministic per acquisition (see ClientKey below); providers with LookupByKey must make acquire
+    /// idempotent on it.
     ValueTask<string> AcquireAsync(EnvironmentSpec spec, string clientKey, EnvironmentCheckpointRef? from, CancellationToken ct);
     ValueTask<string?> FindAsync(string clientKey, CancellationToken ct);              // LookupByKey only
     ValueTask<EnvironmentProbe> ProbeAsync(string handle, CancellationToken ct);       // Running | Suspended | Gone
@@ -156,7 +157,7 @@ public sealed record ExecutionEnvironmentBinding(
     string BindingKey,                 // run ID (or workflow session ID)
     string? ScopeKey,                  // tenant scope, mirrors AgentRunRequest.ScopeKey
     string ProviderId,
-    string ClientKey,                  // "{BindingKey}:env"
+    string ClientKey,                  // "{BindingKey}:env:{FencingToken}" of the acquiring lease
     string? Handle,                    // null between intent and acquire
     EnvironmentBindingStatus Status,   // Acquiring | Active | Suspended | Releasing | Released
     IReadOnlyList<EnvironmentCheckpointRef> Checkpoints,
@@ -194,6 +195,19 @@ public static class ExecutionEnvironmentContext
 }
 ```
 
+Contract details pinned during implementation:
+
+- **Client key per lease.** `ExecutionEnvironmentBinding.ClientKeyFor(bindingKey, fencingToken)` returns
+  `"{bindingKey}:env:{fencingToken}"`, recorded in the binding before the acquire call. A per-run key would break
+  §5.5: a resume that acquires from a capture while the previous environment is still alive would get the previous
+  environment back from a provider that is idempotent on the key. A lease makes at most one acquisition, and a retry
+  after a crash finds the environment with the key stored in the `Acquiring` binding.
+- **Versions.** A binding not yet saved has `Version = 0`; a successful `TrySaveAsync` stores it at `Version + 1`.
+- **Listing order.** `ListOpenAsync` returns bindings in the order they were first saved; an update does not move one.
+- **Probe.** `EnvironmentProbe` is an enum: `Running`, `Suspended`, `Gone`.
+- **Ambient environment.** `ExecutionEnvironmentContext.Push(environment)` binds the environment for a scope, like
+  `AgentToolContext.Push`.
+
 `EnvironmentCheckpointRef` is immutable. Providers must retain a capture until the coordinator deletes it, and
 `RestoreAsync` / `AcquireAsync(..., from: ref)` must restore that exact capture rather than silently substituting a
 different or empty environment. If a provider definitively no longer has a referenced capture, it reports
@@ -206,6 +220,11 @@ Additive fields on existing types (`init` properties, per constraint 3):
 - `AgentTurnCheckpoint.Boundary` — `AgentTurnCheckpointBoundary { Unspecified, ToolIntent, RoundCompleted,
   ApprovalSuspended }`, stamped by `CreateCheckpoint`. `Unspecified` is what pre-2.3 checkpoints deserialize to.
 - `WorkflowSnapshot.EnvironmentCheckpointId`.
+
+`AgentTurnCheckpoint.WithEnvironmentCheckpoint(id)` sets `EnvironmentCheckpointId` and raises the payload `Version` to
+3, so the version bump of §9 cannot be forgotten by a sink. The runtime refuses to resume a checkpoint whose
+`EnvironmentCheckpointId` is set unless `ExecutionEnvironmentContext.Current` is bound for the turn: the worker binds it
+only after restoring the capture, so a host without environment support fails before the model or a tool is called.
 
 ### 5.3 Batteries included
 
@@ -397,17 +416,36 @@ covered by the relevant tool/target integration tests, not inferred from environ
 
 ## 10. Open questions
 
-- **Q1. Where do concrete providers live?** Options: Community packages per provider (`MyAgents.Environments.Docker`,
-  `.LocalDirectory`), or only a local-directory reference provider here with hosted-sandbox providers elsewhere.
-  A local-directory provider (directory per run; capture = copy) would make the feature usable with zero external
-  dependencies and give the docs a runnable sample. RFC 0020 proposes it as `LocalExecutionEnvironment` (RFC 0020 Q1).
+Decided on 2026-12-13:
+
+- **Q1. Where do concrete providers live? — In separate optional packages.** The local-directory reference provider
+  ships as `MyAgents.Environments.Local` (RFC 0020 Q1), not in Core: it runs host processes with
+  `EnvironmentIsolation.None`, so referencing `MyAgents.Core` must not be enough to get it. Core keeps contracts plus
+  in-memory defaults. Hosted-sandbox providers live in their own packages.
+- **Q3. Default capture policy — `OnSuspend`.** It captures when a run pauses for input, at low capture cost.
+  `EveryRound` is opt-in for workloads that need rollback to the last committed round. Neither guarantees exactly-once
+  effects outside the captured environment; see §6.
+
+Deferred:
+
 - **Q2. User-chosen artifact storage.** For providers that hand back bytes rather than a server-side snapshot (local
   directory, Docker export), should MAC add an `IEnvironmentArtifactStore` (blob: file system, S3-compatible, database)?
   Deferred until a provider needs it.
-- **Q3. Default capture policy.** `OnSuspend` is proposed: it captures a workspace when a run pauses for approval at
-  low capture cost. `EveryRound` restores provider-captured workspace state to the last committed round, at one capture
-  per round. Neither mode guarantees exactly-once effects outside the captured environment; see §6.
 - **Q4. More than one environment per run.** The binding is one-per-run. Multi-environment runs (build + test boxes)
   would key bindings by `(BindingKey, Name)`. Deferred unless a pilot needs it.
 - **Q5. Non-durable `WorkflowHost`.** Use `SessionId` as the binding key and the same coordinator, or leave it to the
-  worker path only.
+  worker path only. Deferred until the worker path ships.
+
+## 11. Implementation plan
+
+Each slice is one pull request against `main`, tests first.
+
+1. **Contracts.** `MyAgents.Core.Environments` (§5.2), `InMemoryExecutionEnvironmentStore`, the store conformance
+   suite, `FakeExecutionEnvironmentProvider`, `AgentTurnCheckpoint.Boundary` stamped by the runtime,
+   `EnvironmentCheckpointId` with payload version 3, and the resume guard.
+2. **Worker coordination.** `AddExecutionEnvironments`, the lazy `IExecutionEnvironment`, the capturing checkpoint sink
+   (§5.4), resume (§5.5), lifecycle policies and the reaper (§5.6), and the environment-loss failure code.
+3. **Durable stores.** `SqliteExecutionEnvironmentStore` and `PostgresExecutionEnvironmentStore`, run against the
+   conformance suite.
+4. **Workflows.** `WorkflowSnapshot.EnvironmentCheckpointId` and HITL pairing in `WorkflowAgentRunHandler`.
+5. **Local provider.** `MyAgents.Environments.Local`, with RFC 0020.

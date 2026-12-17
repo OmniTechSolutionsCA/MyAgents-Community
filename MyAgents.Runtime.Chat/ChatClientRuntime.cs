@@ -244,6 +244,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     {
                         var suspendCheckpoint = CreateCheckpoint(
                             history,
+                            AgentTurnCheckpointBoundary.ApprovalSuspended,
                             round,
                             promptTokens,
                             completionTokens,
@@ -261,7 +262,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     if (checkpointSink is not null)
                     {
                         var roundCheckpoint = CreateCheckpoint(
-                            history, round + 1, promptTokens, completionTokens, toolCallCount,
+                            history, AgentTurnCheckpointBoundary.RoundCompleted, round + 1, promptTokens, completionTokens, toolCallCount,
                             journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                         await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                     }
@@ -439,6 +440,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 {
                     var suspendCheckpoint = CreateCheckpoint(
                         history,
+                        AgentTurnCheckpointBoundary.ApprovalSuspended,
                         round,
                         promptTokens,
                         completionTokens,
@@ -456,7 +458,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (checkpointSink is not null)
                 {
                     var roundCheckpoint = CreateCheckpoint(
-                        history, round + 1, promptTokens, completionTokens, toolCallCount,
+                        history, AgentTurnCheckpointBoundary.RoundCompleted, round + 1, promptTokens, completionTokens, toolCallCount,
                         journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
                     await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                 }
@@ -930,7 +932,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             CancellationToken cancellationToken)
         {
             var checkpoint = CreateCheckpoint(
-                history, round, promptTokens, completionTokens, toolCallCount, journal: journal);
+                history, AgentTurnCheckpointBoundary.ToolIntent, round, promptTokens, completionTokens, toolCallCount,
+                journal: journal);
             await sink.SaveAsync(checkpoint, cancellationToken).ConfigureAwait(false);
             journal.MarkCheckpointed();
         }
@@ -1141,6 +1144,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         .ConfigureAwait(false);
                     var chainedSuspend = CreateCheckpoint(
                         history,
+                        AgentTurnCheckpointBoundary.ApprovalSuspended,
                         resumeState.Checkpoint.CompletedRounds,
                         promptTokens,
                         completionTokens,
@@ -1160,6 +1164,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             {
                 var postResumeCheckpoint = CreateCheckpoint(
                     history,
+                    AgentTurnCheckpointBoundary.RoundCompleted,
                     resumeState.Checkpoint.CompletedRounds + 1,
                     promptTokens,
                     completionTokens,
@@ -1280,6 +1285,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
         private static AgentTurnCheckpoint CreateCheckpoint(
             List<ChatMessage> history,
+            AgentTurnCheckpointBoundary boundary,
             int completedRounds,
             long? promptTokens = null,
             long? completionTokens = null,
@@ -1350,6 +1356,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 Journal: persistJournal ? journal!.Snapshot : null)
             {
                 ReducedToolCallIds = reducedToolCallIds,
+                Boundary = boundary,
             };
         }
 

@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.2.1**.
+Targets **2.3.0**.
+
+### Added
+- **Execution environment contracts (RFC 0019, #104), first slice.** `MyAgents.Core.Environments` defines how a durable run is bound to the sandbox, container, VM, or directory its tools act on: `IExecutionEnvironmentProvider` (an adapter over one provider, with declared `EnvironmentCapabilities`), `IExecutionEnvironmentStore` (where bindings are kept, with optimistic concurrency and lease fencing), `ExecutionEnvironmentBinding`, `IExecutionEnvironment`, and the ambient `ExecutionEnvironmentContext`. `InMemoryExecutionEnvironmentStore` ships in Core, and `FakeExecutionEnvironmentProvider` in `MyAgents.Testing` models every capability combination and fails any call on demand. MAC stores references to environment captures, never their contents. The worker coordination that captures, restores, suspends, and releases environments, and the SQLite and PostgreSQL stores, follow in later slices of #104; nothing changes for an application that does not use these types.
+- **Checkpoint boundaries (RFC 0019).** `AgentTurnCheckpoint.Boundary` records whether a checkpoint is the RFC 0013 intent flush, a completed round, or an approval suspension, so a checkpoint sink can act only at committed boundaries. `AgentTurnCheckpoint.EnvironmentCheckpointId` pairs a checkpoint with an environment capture; `WithEnvironmentCheckpoint` sets it and writes payload version 3. The runtime itself still writes payload versions 1 and 2, so older nodes keep reading what it writes. A paired checkpoint resumes only when an execution environment is bound to the turn; otherwise the resume fails before the model or any tool is called, instead of continuing against an environment that was never restored.
 
 ### Fixed
 - **A resumed turn silently dropped state written by newer packages (#103).** `AgentTurnCheckpoint.Version` was written but never checked, so a node resuming a checkpoint from a newer node ignored the members it did not know; a 2.0 node, for example, dropped the 2.1 tool journal and could run completed tool calls again. A resume now fails before the model or any tool is called when the payload version is newer than this build reads (or is not a valid version), naming the version and what to do. In a durable worker the run goes through its normal retry policy, so it can be picked up by an upgraded node. Checkpoints at payload versions 1 and 2 resume as before.

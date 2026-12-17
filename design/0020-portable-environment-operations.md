@@ -300,7 +300,7 @@ commands off the host. `UseEnvironmentProcessRunner(fallbackToHost: true)` opts 
 
 | Implementation | Package | Isolation | Capabilities |
 | :--- | :--- | :--- | :--- |
-| `LocalExecutionEnvironment` (directory per binding, host processes) | `MyAgents.Core` (see Q1) | `None` | `StandardInput`, `StreamingOutput`, `Jobs` |
+| `LocalExecutionEnvironment` (directory per binding, host processes) | `MyAgents.Environments.Local` (Q1) | `None` | `StandardInput`, `StreamingOutput`, `Jobs` |
 | `FakeExecutionEnvironment` (scripted commands, in-memory file system) | `MyAgents.Testing` | configurable | configurable, all |
 
 `FakeExecutionEnvironment` scripts command outcomes by argv pattern, records every call, and can simulate a crash
@@ -373,11 +373,16 @@ NUnit suite runs them against both shipped implementations.
 
 ## 10. Open questions
 
-- **Q1. Where does `LocalExecutionEnvironment` live?** Core already contains `DefaultProcessRunner`, and the local
-  environment uses only the BCL, so Core is consistent with precedent. A separate `MyAgents.Environments.Local` package
-  would keep Core to contracts plus in-memory defaults. This also answers RFC 0019 Q1 for the local-directory provider.
-- **Q2. Default minimum isolation.** `Container` is proposed. `Process` would admit OS-confined host processes;
-  `VirtualMachine` would exclude containers entirely.
+Decided on 2026-12-13:
+
+- **Q1. Where does `LocalExecutionEnvironment` live? — `MyAgents.Environments.Local`.** Core keeps contracts plus
+  in-memory defaults. The local environment runs host processes with `EnvironmentIsolation.None`, so it should be a
+  dependency an application adds on purpose, not one it gets by referencing Core. This also answers RFC 0019 Q1.
+- **Q2. Default minimum isolation — `Container`.** `Process` would admit OS-confined host processes; `VirtualMachine`
+  would exclude containers entirely. An application lowers the minimum explicitly to use the local environment.
+
+Open:
+
 - **Q3. Should `read_file` default to allow?** Reading can expose secrets placed in the workspace. Its result passes
   through the turn output path but not through an egress channel (constraint 6). Adding a `ToolResult` egress channel
   is a separate decision.

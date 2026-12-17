@@ -329,6 +329,106 @@ TYPE class MyAgents.Core.DocumentAgentContent
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(System.ReadOnlyMemory<System.Byte>& Data, string& MediaType, string& FileName)
+TYPE enum MyAgents.Core.Environments.EnvironmentBindingStatus
+  FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Acquiring
+  FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Active
+  FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Released
+  FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Releasing
+  FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Suspended
+TYPE enum MyAgents.Core.Environments.EnvironmentCapabilities
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities Capture
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities LookupByKey
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities None
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities RestoreInPlace
+  FIELD MyAgents.Core.Environments.EnvironmentCapabilities Suspend
+TYPE class MyAgents.Core.Environments.EnvironmentCheckpointRef
+  CTOR EnvironmentCheckpointRef(string Id, string Kind, System.DateTimeOffset CreatedAt)
+  PROP System.DateTimeOffset CreatedAt { get; set; }
+  PROP string Id { get; set; }
+  PROP string Kind { get; set; }
+  METHOD MyAgents.Core.Environments.EnvironmentCheckpointRef <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.EnvironmentCheckpointRef other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Id, string& Kind, System.DateTimeOffset& CreatedAt)
+TYPE class MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException
+  CTOR EnvironmentCheckpointUnavailableException(string providerId)
+  CTOR EnvironmentCheckpointUnavailableException(string providerId, System.Exception innerException)
+  PROP string ProviderId { get; }
+  FIELD string ErrorCode
+TYPE enum MyAgents.Core.Environments.EnvironmentIsolation
+  FIELD MyAgents.Core.Environments.EnvironmentIsolation Container
+  FIELD MyAgents.Core.Environments.EnvironmentIsolation None
+  FIELD MyAgents.Core.Environments.EnvironmentIsolation Process
+  FIELD MyAgents.Core.Environments.EnvironmentIsolation VirtualMachine
+TYPE enum MyAgents.Core.Environments.EnvironmentProbe
+  FIELD MyAgents.Core.Environments.EnvironmentProbe Gone
+  FIELD MyAgents.Core.Environments.EnvironmentProbe Running
+  FIELD MyAgents.Core.Environments.EnvironmentProbe Suspended
+TYPE class MyAgents.Core.Environments.EnvironmentSpec
+  CTOR EnvironmentSpec(string ProviderId, string Template, System.Collections.Generic.IReadOnlyDictionary<string, string> Options)
+  PROP System.Collections.Generic.IReadOnlyDictionary<string, string> Options { get; set; }
+  PROP string ProviderId { get; set; }
+  PROP string Template { get; set; }
+  METHOD MyAgents.Core.Environments.EnvironmentSpec <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.EnvironmentSpec other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& ProviderId, string& Template, System.Collections.Generic.IReadOnlyDictionary<string, string>& Options)
+TYPE class MyAgents.Core.Environments.ExecutionEnvironmentBinding
+  CTOR ExecutionEnvironmentBinding(string BindingKey, string ScopeKey, string ProviderId, string ClientKey, string Handle, MyAgents.Core.Environments.EnvironmentBindingStatus Status, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Environments.EnvironmentCheckpointRef> Checkpoints, long FencingToken, long Version)
+  PROP string BindingKey { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Environments.EnvironmentCheckpointRef> Checkpoints { get; set; }
+  PROP string ClientKey { get; set; }
+  PROP long FencingToken { get; set; }
+  PROP string Handle { get; set; }
+  PROP string ProviderId { get; set; }
+  PROP string ScopeKey { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentBindingStatus Status { get; set; }
+  PROP long Version { get; set; }
+  METHOD MyAgents.Core.Environments.ExecutionEnvironmentBinding <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.ExecutionEnvironmentBinding other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ClientKeyFor(string bindingKey, long fencingToken)
+  METHOD string ToString()
+  METHOD void Deconstruct(string& BindingKey, string& ScopeKey, string& ProviderId, string& ClientKey, string& Handle, MyAgents.Core.Environments.EnvironmentBindingStatus& Status, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Environments.EnvironmentCheckpointRef>& Checkpoints, long& FencingToken, long& Version)
+TYPE class MyAgents.Core.Environments.ExecutionEnvironmentContext
+  PROP MyAgents.Core.Environments.IExecutionEnvironment Current { get; }
+  METHOD System.IDisposable Push(MyAgents.Core.Environments.IExecutionEnvironment environment)
+TYPE class MyAgents.Core.Environments.ExecutionEnvironmentExtensions
+  METHOD T GetRequiredService(MyAgents.Core.Environments.IExecutionEnvironment environment, object serviceKey)
+  METHOD T GetService(MyAgents.Core.Environments.IExecutionEnvironment environment, object serviceKey)
+TYPE interface MyAgents.Core.Environments.IExecutionEnvironment
+  PROP MyAgents.Core.Environments.EnvironmentIsolation Isolation { get; }
+  PROP string ProviderId { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> GetHandleAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD object GetService(System.Type serviceType, object serviceKey)
+TYPE interface MyAgents.Core.Environments.IExecutionEnvironmentProvider
+  PROP MyAgents.Core.Environments.EnvironmentCapabilities Capabilities { get; }
+  PROP string ProviderId { get; }
+  METHOD System.Threading.Tasks.ValueTask DeleteCheckpointAsync(MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ReleaseAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask RestoreAsync(string handle, MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ResumeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SuspendAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentCheckpointRef> CaptureAsync(string handle, string label, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentProbe> ProbeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec spec, string clientKey, MyAgents.Core.Environments.EnvironmentCheckpointRef from, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> FindAsync(string clientKey, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Environments.IExecutionEnvironmentStore
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.ExecutionEnvironmentBinding> ListOpenAsync(int limit, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ExecutionEnvironmentBinding> GetAsync(string bindingKey, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryDeleteAsync(string bindingKey, long expectedVersion, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TrySaveAsync(MyAgents.Core.Environments.ExecutionEnvironmentBinding binding, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore
+  CTOR InMemoryExecutionEnvironmentStore()
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.ExecutionEnvironmentBinding> ListOpenAsync(int limit, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ExecutionEnvironmentBinding> GetAsync(string bindingKey, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryDeleteAsync(string bindingKey, long expectedVersion, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TrySaveAsync(MyAgents.Core.Environments.ExecutionEnvironmentBinding binding, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Execution.AgentRunAdmissionRejectedException
   CTOR AgentRunAdmissionRejectedException(string scopeKey, int limit)
   PROP int Limit { get; }
@@ -600,8 +700,10 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   CTOR AgentTurnCheckpoint(int Version, int CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript, MyAgents.Core.PendingToolApproval PendingApproval, string PendingToolCallId, System.Nullable<long> PromptTokens, System.Nullable<long> CompletionTokens, int ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal)
   CTOR AgentTurnCheckpoint(int version, int completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> transcript, MyAgents.Core.PendingToolApproval pendingApproval, string pendingToolCallId)
   CTOR AgentTurnCheckpoint(int version, int completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> transcript, MyAgents.Core.PendingToolApproval pendingApproval, string pendingToolCallId, System.Nullable<long> promptTokens, System.Nullable<long> completionTokens, int toolCallCount)
+  PROP MyAgents.Core.Execution.AgentTurnCheckpointBoundary Boundary { get; set; }
   PROP int CompletedRounds { get; set; }
   PROP System.Nullable<long> CompletionTokens { get; set; }
+  PROP string EnvironmentCheckpointId { get; set; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry> Journal { get; set; }
   PROP MyAgents.Core.PendingToolApproval PendingApproval { get; set; }
   PROP string PendingToolCallId { get; set; }
@@ -611,6 +713,7 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage> Transcript { get; set; }
   PROP int Version { get; set; }
   METHOD MyAgents.Core.Execution.AgentTurnCheckpoint <Clone>$()
+  METHOD MyAgents.Core.Execution.AgentTurnCheckpoint WithEnvironmentCheckpoint(string environmentCheckpointId)
   METHOD bool Equals(MyAgents.Core.Execution.AgentTurnCheckpoint other)
   METHOD bool Equals(object obj)
   METHOD int GetHashCode()
@@ -618,6 +721,11 @@ TYPE class MyAgents.Core.Execution.AgentTurnCheckpoint
   METHOD void Deconstruct(int& Version, int& CompletedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& Transcript, MyAgents.Core.PendingToolApproval& PendingApproval, string& PendingToolCallId, System.Nullable<long>& PromptTokens, System.Nullable<long>& CompletionTokens, int& ToolCallCount, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnJournalEntry>& Journal)
   METHOD void Deconstruct(int& version, int& completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& transcript, MyAgents.Core.PendingToolApproval& pendingApproval, string& pendingToolCallId)
   METHOD void Deconstruct(int& version, int& completedRounds, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointMessage>& transcript, MyAgents.Core.PendingToolApproval& pendingApproval, string& pendingToolCallId, System.Nullable<long>& promptTokens, System.Nullable<long>& completionTokens, int& toolCallCount)
+TYPE enum MyAgents.Core.Execution.AgentTurnCheckpointBoundary
+  FIELD MyAgents.Core.Execution.AgentTurnCheckpointBoundary ApprovalSuspended
+  FIELD MyAgents.Core.Execution.AgentTurnCheckpointBoundary RoundCompleted
+  FIELD MyAgents.Core.Execution.AgentTurnCheckpointBoundary ToolIntent
+  FIELD MyAgents.Core.Execution.AgentTurnCheckpointBoundary Unspecified
 TYPE class MyAgents.Core.Execution.AgentTurnCheckpointMessage
   CTOR AgentTurnCheckpointMessage(string Role, string Text, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolCall> ToolCalls, System.Collections.Generic.IReadOnlyList<MyAgents.Core.Execution.AgentTurnCheckpointToolResult> ToolResults)
   PROP string Role { get; set; }

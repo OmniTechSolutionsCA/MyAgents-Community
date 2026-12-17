@@ -760,7 +760,7 @@ public sealed class DurableMidTurnCheckpointingTests
 
         // The same checkpoint as a newer node would have written it.
         var fromNewerNode = committed
-            .Replace("\"version\":2", "\"version\":3", StringComparison.Ordinal)
+            .Replace("\"version\":2", "\"version\":4", StringComparison.Ordinal)
             .Replace("\"completedRounds\":", "\"stateFromTheFuture\":\"x\",\"completedRounds\":", StringComparison.Ordinal);
         var modelCallsBeforeResume = modelCalls;
 
@@ -769,7 +769,7 @@ public sealed class DurableMidTurnCheckpointingTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(exception!.Message, Does.Contain("payload version 3"));
+            Assert.That(exception!.Message, Does.Contain("payload version 4"));
             Assert.That(modelCalls, Is.EqualTo(modelCallsBeforeResume), "the model is not asked on a refused resume");
             Assert.That(stepCalls, Is.EqualTo(1), "no tool runs again on a refused resume");
         });
