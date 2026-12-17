@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace MyAgents.Core.Workflows;
@@ -7,7 +9,7 @@ namespace MyAgents.Core.Workflows;
 /// <see cref="WorkflowSnapshot"/> as a JSON file on the local file system.
 /// </summary>
 /// <remarks>
-/// <para>File naming: <c>{directory}/{sessionId}.checkpoint.json</c>.</para>
+/// <para>New filenames use a bounded digest of the session ID. Matching legacy files remain readable.</para>
 /// <para>Suitable for development, testing, and single-node deployments.
 /// For distributed or production scenarios use a database-backed implementation.</para>
 /// <para>Thread-safety: concurrent reads are safe. Concurrent writes to the
@@ -57,6 +59,8 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (File.Exists(filePath))
+                _ = await ReadSnapshotAsync(filePath, snapshot.SessionId, true, cancellationToken).ConfigureAwait(false);
             await File.WriteAllTextAsync(filePath, json, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -72,41 +76,82 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
         var filePath = GetFilePath(sessionId);
-        if (!File.Exists(filePath))
-            return null;
+        if (File.Exists(filePath))
+            return await ReadSnapshotAsync(filePath, sessionId, true, cancellationToken).ConfigureAwait(false);
 
-        var json = await File.ReadAllTextAsync(filePath, cancellationToken).ConfigureAwait(false);
-        return JsonSerializer.Deserialize<WorkflowSnapshot>(json, s_jsonOptions);
+        var legacyPath = GetLegacyFilePath(sessionId);
+        return legacyPath is not null && File.Exists(legacyPath)
+            ? await ReadSnapshotAsync(legacyPath, sessionId, false, cancellationToken).ConfigureAwait(false)
+            : null;
     }
 
     /// <inheritdoc/>
-    public ValueTask DeleteAsync(string sessionId, CancellationToken cancellationToken = default)
+    public async ValueTask DeleteAsync(string sessionId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
         var filePath = GetFilePath(sessionId);
-        if (File.Exists(filePath))
-            File.Delete(filePath);
-
-        lock (_locksGate)
+        var lockEntry = AcquireLockEntry(sessionId);
+        try
         {
-            if (_locks.TryGetValue(sessionId, out var lockEntry) && lockEntry.ActiveUsers == 0)
-            {
-                _locks.TryRemove(sessionId, out _);
-                lockEntry.Semaphore.Dispose();
-            }
+            await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        return ValueTask.CompletedTask;
+        catch
+        {
+            ReleaseLockEntry(sessionId, lockEntry);
+            throw;
+        }
+        try
+        {
+            var legacyPath = GetLegacyFilePath(sessionId);
+            if (File.Exists(filePath))
+                _ = await ReadSnapshotAsync(filePath, sessionId, true, cancellationToken).ConfigureAwait(false);
+            if (legacyPath is not null && File.Exists(legacyPath) &&
+                await ReadSnapshotAsync(legacyPath, sessionId, false, cancellationToken).ConfigureAwait(false) is not null)
+                File.Delete(legacyPath);
+            if (File.Exists(filePath))
+                File.Delete(filePath);
+        }
+        finally
+        {
+            lockEntry.Semaphore.Release();
+            ReleaseLockEntry(sessionId, lockEntry);
+        }
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
     private string GetFilePath(string sessionId)
     {
-        // Sanitize the session id so it can safely be used as a filename.
+        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
+        // Hash UTF-16 code units directly, preserving even unpaired surrogate values.
+        var bytes = new byte[checked(sessionId.Length * 2)];
+        for (var i = 0; i < sessionId.Length; i++)
+        {
+            bytes[i * 2] = (byte)sessionId[i];
+            bytes[(i * 2) + 1] = (byte)(sessionId[i] >> 8);
+        }
+        return Path.Combine(_directory, $"v1-{Convert.ToHexStringLower(SHA256.HashData(bytes))}.checkpoint.json");
+    }
+
+    private string? GetLegacyFilePath(string sessionId)
+    {
         var safe = string.Concat(sessionId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        return Path.Combine(_directory, $"{safe}.checkpoint.json");
+        var name = $"{safe}.checkpoint.json";
+        return Encoding.UTF8.GetByteCount(name) <= 255 ? Path.Combine(_directory, name) : null;
+    }
+
+    private static async ValueTask<WorkflowSnapshot?> ReadSnapshotAsync(string path, string sessionId, bool strict, CancellationToken cancellationToken)
+    {
+        var json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        var snapshot = JsonSerializer.Deserialize<WorkflowSnapshot>(json, s_jsonOptions);
+        if (snapshot is null || !string.Equals(snapshot.SessionId, sessionId, StringComparison.Ordinal))
+        {
+            if (strict)
+                throw new InvalidDataException("Checkpoint session ID does not match the requested session.");
+            return null;
+        }
+        return snapshot;
     }
 
     private LockEntry AcquireLockEntry(string sessionId)
