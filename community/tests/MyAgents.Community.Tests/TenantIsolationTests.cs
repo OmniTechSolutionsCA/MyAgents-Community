@@ -1,7 +1,9 @@
+using Microsoft.Extensions.AI;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Memory;
 using MyAgents.Core.Security;
 using MyAgents.Memory;
+using MyAgents.Memory.Sqlite;
 using MyAgents.Runtime.Workers.Sqlite;
 using MyAgents.Testing;
 using NUnit.Framework;
@@ -329,6 +331,68 @@ public sealed class TenantIsolationTests
     }
 
     [Test]
+    public async Task TenantScopedMemoryStore_isolates_case_variant_tenants_on_VectorMemoryStore()
+    {
+        var shared = new VectorMemoryStore(new StubEmbeddingGenerator());
+        await AssertCaseVariantIsolationAsync(shared);
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_isolates_case_variant_tenants_on_SqliteMemoryStore()
+    {
+        var dbPath = Path.Combine(_tempDir, "memory-case-isolation.db");
+        using var shared = new SqliteMemoryStore(dbPath, new StubEmbeddingGenerator());
+        await AssertCaseVariantIsolationAsync(shared);
+    }
+
+    [Test]
+    public void TenantScopedMemoryStore_rejects_empty_or_whitespace_namespace()
+    {
+        var store = new TenantScopedMemoryStore(new InMemoryMemoryStore(), "acme");
+
+        Assert.Multiple(() =>
+        {
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.GetAsync("", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.GetAsync("   ", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.SetAsync(new MemoryEntry("k", "   ", "v")));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.SearchAsync("", "q"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.DeleteAsync(" ", "k"));
+            Assert.ThrowsAsync<ArgumentException>(async () => await store.ClearAsync(""));
+        });
+    }
+
+    private static async Task AssertCaseVariantIsolationAsync(IMemoryStore shared)
+    {
+        var upper = new TenantScopedMemoryStore(shared, "Acme");
+        var lower = new TenantScopedMemoryStore(shared, "acme");
+
+        await upper.SetAsync(new MemoryEntry("secret", "notes", "Acme's secret"));
+        await lower.SetAsync(new MemoryEntry("other", "notes", "acme's note"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await lower.GetAsync("notes", "secret"), Is.Null);
+            Assert.That(await upper.GetAsync("notes", "other"), Is.Null);
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Namespace, Is.EqualTo("notes"));
+            Assert.That((await lower.GetAsync("notes", "other"))?.Content, Is.EqualTo("acme's note"));
+        });
+
+        var lowerSearch = await lower.SearchAsync("notes", "secret");
+        Assert.That(lowerSearch.Any(e => e.Key == "secret"), Is.False);
+
+        await lower.DeleteAsync("notes", "secret");
+        Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+
+        await lower.ClearAsync("notes");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await lower.GetAsync("notes", "other"), Is.Null);
+            Assert.That((await upper.GetAsync("notes", "secret"))?.Content, Is.EqualTo("Acme's secret"));
+        });
+    }
+
+    [Test]
     public async Task Per_scope_lease_limit_prevents_noisy_neighbor_from_starving_other_tenant()
     {
         var dbPath = Path.Combine(_tempDir, "fair.db");
@@ -435,6 +499,24 @@ public sealed class TenantIsolationTests
             DateTimeOffset lastTriggeredAtUtc,
             CancellationToken cancellationToken = default)
             => ValueTask.FromResult(false);
+    }
+
+    private sealed class StubEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var embeddings = values.Select(_ => new Embedding<float>(new float[] { 1f, 0f, 0f, 0f })).ToList();
+            return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(embeddings));
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
     }
 
 }
