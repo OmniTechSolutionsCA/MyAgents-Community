@@ -121,6 +121,57 @@ public sealed class TenantIsolationTests
     }
 
     [Test]
+    public async Task TenantScopedMemoryStore_rejects_blank_or_null_namespace()
+    {
+        var inner = new InMemoryMemoryStore();
+        var tenant = new TenantScopedMemoryStore(inner, "tenant-a");
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SetAsync(new MemoryEntry("k", " ", "x")));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.GetAsync(" ", "k"));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SearchAsync(" "));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.DeleteAsync(" ", "k"));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.ClearAsync(" "));
+
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.SetAsync(new MemoryEntry("k", null!, "x")));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.GetAsync(null!, "k"));
+
+        // Nothing may have been stored under the fabricated tenant:...: namespaces.
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await inner.GetAsync("tenant:tenant-a: ", "k"), Is.Null);
+            Assert.That(await inner.GetAsync("tenant:tenant-a:", "k"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_rejects_blank_or_null_key()
+    {
+        var inner = new InMemoryMemoryStore();
+        var tenant = new TenantScopedMemoryStore(inner, "tenant-a");
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SetAsync(new MemoryEntry(" ", "prefs", "x")));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.GetAsync("prefs", " "));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.DeleteAsync("prefs", " "));
+
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.SetAsync(new MemoryEntry(null!, "prefs", "x")));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.GetAsync("prefs", null!));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.DeleteAsync("prefs", null!));
+    }
+
+    [Test]
     public async Task Per_scope_lease_limit_prevents_noisy_neighbor_from_starving_other_tenant()
     {
         var dbPath = Path.Combine(_tempDir, "fair.db");
