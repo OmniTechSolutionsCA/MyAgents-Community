@@ -161,4 +161,127 @@ public sealed class MemoryTests
             CultureInfo.CurrentCulture = originalCulture;
         }
     }
+
+    [Test]
+    public async Task EpisodicMemoryStore_round_trips_summary_and_caller_metadata()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "roundtrip-episodes");
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "e1",
+            SessionId: "s",
+            Summary: "The user prefers tea.",
+            KeyFacts: ["likes tea"],
+            Entities: ["tea"],
+            Timestamp: DateTimeOffset.UtcNow,
+            Metadata: new Dictionary<string, string> { ["source"] = "chat" }));
+
+        var episodes = await episodicStore.GetSessionEpisodesAsync("s");
+
+        Assert.That(episodes, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(episodes[0].Summary, Is.EqualTo("The user prefers tea."));
+            Assert.That(episodes[0].KeyFacts, Is.EqualTo(new[] { "likes tea" }));
+            Assert.That(episodes[0].Entities, Is.EqualTo(new[] { "tea" }));
+            Assert.That(episodes[0].Metadata, Is.Not.Null);
+            Assert.That(episodes[0].Metadata!["source"], Is.EqualTo("chat"));
+        });
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_reserved_metadata_cannot_be_overwritten_by_caller()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "reserved-episodes");
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "e2",
+            SessionId: "real-session",
+            Summary: "Summary text",
+            KeyFacts: [],
+            Entities: [],
+            Timestamp: DateTimeOffset.UtcNow,
+            Salience: 0.25,
+            Metadata: new Dictionary<string, string>
+            {
+                ["session_id"] = "spoofed",
+                ["salience"] = "9",
+                ["summary"] = "spoofed summary",
+                ["timestamp"] = "not-a-timestamp",
+                ["custom"] = "kept",
+            }));
+
+        var episodes = await episodicStore.GetSessionEpisodesAsync("real-session");
+
+        Assert.That(episodes, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(episodes[0].SessionId, Is.EqualTo("real-session"));
+            Assert.That(episodes[0].Salience, Is.EqualTo(0.25));
+            Assert.That(episodes[0].Summary, Is.EqualTo("Summary text"));
+            Assert.That(episodes[0].Metadata!["custom"], Is.EqualTo("kept"));
+            Assert.That(episodes[0].Metadata!.ContainsKey("salience"), Is.False);
+            Assert.That(episodes[0].Metadata!.ContainsKey("session_id"), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_consolidation_keeps_original_summaries_and_reads_back_metadata()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "consolidate-episodes");
+        var old = DateTimeOffset.UtcNow.AddDays(-10);
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            "c1", "sess", "First summary", ["f1"], ["E1"], old, Salience: 0.4));
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            "c2", "sess", "Second summary", ["f2"], ["E2"], old.AddHours(1), Salience: 0.8));
+
+        await episodicStore.ConsolidateEpisodesAsync("sess", olderThan: TimeSpan.FromDays(5));
+
+        var episodes = await episodicStore.GetSessionEpisodesAsync("sess");
+
+        Assert.That(episodes, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(episodes[0].Summary, Does.Contain("First summary"));
+            Assert.That(episodes[0].Summary, Does.Contain("Second summary"));
+            Assert.That(episodes[0].Summary, Does.Not.Contain("Facts:"));
+            Assert.That(episodes[0].Metadata, Is.Not.Null);
+            Assert.That(episodes[0].Metadata!["consolidated_count"], Is.EqualTo("2"));
+        });
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_legacy_entry_without_summary_metadata_falls_back_to_content()
+    {
+        var store = new InMemoryMemoryStore();
+        var now = DateTimeOffset.UtcNow;
+        await store.SetAsync(new MemoryEntry(
+            Key: "legacy",
+            Namespace: "legacy-episodes",
+            Content: "Old summary\nFacts: f1\nEntities: e1",
+            Metadata: new Dictionary<string, string>
+            {
+                ["session_id"] = "legacy-session",
+                ["key_facts"] = "[\"f1\"]",
+                ["entities"] = "[\"e1\"]",
+                ["salience"] = "0.5",
+                ["timestamp"] = now.ToString("O"),
+            },
+            CreatedAt: now));
+
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "legacy-episodes");
+        var episodes = await episodicStore.GetSessionEpisodesAsync("legacy-session");
+
+        Assert.That(episodes, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(episodes[0].Summary, Is.EqualTo("Old summary\nFacts: f1\nEntities: e1"));
+            Assert.That(episodes[0].Salience, Is.EqualTo(0.5));
+            Assert.That(episodes[0].Metadata, Is.Null);
+        });
+    }
 }
