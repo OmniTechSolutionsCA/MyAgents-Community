@@ -1,3 +1,4 @@
+using System.Globalization;
 using MyAgents.Core.Memory;
 using MyAgents.Memory;
 using NUnit.Framework;
@@ -121,5 +122,43 @@ public sealed class MemoryTests
             Assert.That(remainingEpisodes[0].KeyFacts, Does.Contain("schema: completed"));
             Assert.That(remainingEpisodes[0].Entities, Does.Contain("PostgreSQL"));
         });
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_reads_salience_with_invariant_culture()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+
+            var store = new InMemoryMemoryStore();
+            var retriever = new HybridMemoryRetriever(store);
+            var episodicStore = new EpisodicMemoryStore(store, retriever, "culture-episodes");
+
+            await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+                EpisodeId: "ep-culture",
+                SessionId: "session-culture",
+                Summary: "Diskussion über Datenbankmigration",
+                KeyFacts: [],
+                Entities: [],
+                Timestamp: DateTimeOffset.UtcNow,
+                Salience: 0.5));
+
+            var episodes = await episodicStore.GetSessionEpisodesAsync("session-culture");
+            Assert.That(episodes, Has.Count.EqualTo(1));
+            Assert.That(episodes[0].Salience, Is.EqualTo(0.5));
+
+            var recalled = await episodicStore.RecallEpisodesAsync(new EpisodicRecallQuery(
+                Query: "Datenbankmigration",
+                SessionIdFilter: "session-culture",
+                MinSalience: 0.4));
+            Assert.That(recalled, Has.Count.EqualTo(1));
+            Assert.That(recalled[0].Salience, Is.EqualTo(0.5));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 }

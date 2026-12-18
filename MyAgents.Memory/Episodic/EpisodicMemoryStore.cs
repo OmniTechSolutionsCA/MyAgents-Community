@@ -189,7 +189,11 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
         var salience = 1.0;
         if (entry.Metadata.TryGetValue("salience", out var salStr) && !string.IsNullOrWhiteSpace(salStr))
         {
-            if (double.TryParse(salStr, out var parsed)) salience = parsed;
+            // Written with InvariantCulture ("R"), so read it back the same way: the current
+            // culture would treat "." as a group separator in cultures such as de-DE and
+            // turn "0.5" into 5.
+            if (double.TryParse(salStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+                salience = parsed;
         }
 
         var keyFacts = new List<string>();
