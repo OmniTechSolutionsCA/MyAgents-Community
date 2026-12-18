@@ -147,6 +147,46 @@ public sealed class ApprovalAndMiddlewareTests
     }
 
     [Test]
+    public async Task SlidingWindowTrimmer_keeps_mid_conversation_system_messages_at_their_position()
+    {
+        var trimmer = new SlidingWindowTrimmer(maxMessages: 2);
+        var messages = new List<AgentMessage>
+        {
+            AgentMessage.FromText("user", "u1"),
+            AgentMessage.FromText("assistant", "a1"),
+            AgentMessage.FromText("user", "u2"),
+            AgentMessage.FromText("system", "mid-conversation instruction"),
+            AgentMessage.FromText("user", "u3"),
+        };
+
+        var trimmed = await trimmer.TrimAsync(messages);
+
+        Assert.That(trimmed.Select(m => m.Content), Is.EqualTo(
+            new[] { "u2", "mid-conversation instruction", "u3" }));
+    }
+
+    [Test]
+    public async Task TokenBudgetTrimmer_keeps_mid_conversation_system_messages_at_their_position()
+    {
+        // CharacterTokenCounter counts ceil(length / 4.0):
+        // u1 "old question" = 3, u2 "fresh" = 2, system "mid rule" = 2, u3 "latest!" = 2; total 9.
+        // With maxTokens = 6, only u1 is dropped and the rest keep their original order.
+        var trimmer = new TokenBudgetTrimmer(maxTokens: 6);
+        var messages = new List<AgentMessage>
+        {
+            AgentMessage.FromText("user", "old question"),
+            AgentMessage.FromText("user", "fresh"),
+            AgentMessage.FromText("system", "mid rule"),
+            AgentMessage.FromText("user", "latest!"),
+        };
+
+        var trimmed = await trimmer.TrimAsync(messages);
+
+        Assert.That(trimmed.Select(m => m.Content), Is.EqualTo(
+            new[] { "fresh", "mid rule", "latest!" }));
+    }
+
+    [Test]
     public void ToolApprovalDecision_ApproveWithEdits_sets_modified_arguments_json()
     {
         var decision = ToolApprovalDecision.ApproveWithEdits(

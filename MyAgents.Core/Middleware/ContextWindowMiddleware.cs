@@ -57,27 +57,30 @@ public sealed class SlidingWindowTrimmer : IContextWindowTrimmer
         IReadOnlyList<AgentMessage> messages,
         CancellationToken cancellationToken = default)
     {
-        var systemMessages = messages
-            .Where(m => string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        var nonSystemMessages = messages
-            .Where(m => !string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        if (nonSystemMessages.Count <= _maxMessages)
+        var nonSystemCount = messages.Count(static m => !IsSystem(m));
+        if (nonSystemCount <= _maxMessages)
             return ValueTask.FromResult<IReadOnlyList<AgentMessage>>(messages);
 
-        // Keep most-recent non-system messages.
-        var kept = nonSystemMessages.Skip(nonSystemMessages.Count - _maxMessages).ToList();
-
-        // Reintegrate system messages at the front.
-        var result = new List<AgentMessage>(systemMessages.Count + kept.Count);
-        result.AddRange(systemMessages);
-        result.AddRange(kept);
+        // Keep the most-recent non-system messages by filtering the original sequence, so
+        // system messages stay at their original position relative to the turns around them.
+        var toDrop = nonSystemCount - _maxMessages;
+        var result = new List<AgentMessage>(messages.Count - toDrop);
+        var dropped = 0;
+        foreach (var m in messages)
+        {
+            if (!IsSystem(m) && dropped < toDrop)
+            {
+                dropped++;
+                continue;
+            }
+            result.Add(m);
+        }
 
         return ValueTask.FromResult<IReadOnlyList<AgentMessage>>(result.AsReadOnly());
     }
+
+    private static bool IsSystem(AgentMessage message)
+        => string.Equals(message.Role, "system", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -238,7 +241,8 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
     /// Trimmer that ensures the total token count for a conversation stays within
     /// a specified budget. System messages are never removed and always count
     /// toward the budget; non‑system messages are dropped oldest‑first until the
-    /// remaining history fits.
+    /// remaining history fits. Remaining messages keep their original relative
+    /// order, so system messages stay at their original position.
     /// </summary>
     public sealed class TokenBudgetTrimmer : IContextWindowTrimmer
     {
@@ -276,12 +280,8 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
             if (total <= _maxTokens)
                 return ValueTask.FromResult(messages);
 
-            var systemMessages = messages
-                .Where(m => string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
             var nonSystem = messages
-                .Where(m => !string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
+                .Where(static m => !IsSystem(m))
                 .ToList();
 
             // drop oldest non-system messages until we’re within budget or none remain
@@ -294,20 +294,27 @@ public sealed partial class ContextWindowMiddleware : IAgentMiddleware
                 dropIndex++;
             }
 
-            // if budget still exceeded, only system messages remain (even they may
-            // exceed the budget, but we cannot trim them further).
-            if (currentTotal > _maxTokens)
-                return ValueTask.FromResult<IReadOnlyList<AgentMessage>>(systemMessages.AsReadOnly());
-
-            // construct the trimmed list: all system messages followed by the
-            // remaining non-system messages
-            var remainingNonSystem = nonSystem.Skip(dropIndex).ToList();
-            var result = new List<AgentMessage>(systemMessages.Count + remainingNonSystem.Count);
-            result.AddRange(systemMessages);
-            result.AddRange(remainingNonSystem);
+            // Rebuild from the original sequence, skipping the dropped non-system messages, so
+            // the remaining messages keep their original relative order and system messages stay
+            // at their original position. When every non-system message was dropped this leaves
+            // only the system messages (even if they still exceed the budget).
+            var result = new List<AgentMessage>(messages.Count - dropIndex);
+            var droppedNonSystem = 0;
+            foreach (var m in messages)
+            {
+                if (!IsSystem(m) && droppedNonSystem < dropIndex)
+                {
+                    droppedNonSystem++;
+                    continue;
+                }
+                result.Add(m);
+            }
 
             return ValueTask.FromResult<IReadOnlyList<AgentMessage>>(result.AsReadOnly());
         }
+
+        private static bool IsSystem(AgentMessage message)
+            => string.Equals(message.Role, "system", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Counts what a message actually contributes to the prompt. A message carrying
