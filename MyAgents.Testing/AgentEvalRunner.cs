@@ -69,11 +69,22 @@ public sealed record AgentEvalScorecard(
             sb.AppendLine("| Case | Reason |");
             sb.AppendLine("| --- | --- |");
             foreach (var item in failed)
-                sb.AppendLine(CultureInfo.InvariantCulture, $"| `{item.CaseId}` | {item.FailureReason ?? "Failed"} |");
+            {
+                var caseId = EscapeCell(item.CaseId);
+                var reason = EscapeCell(item.FailureReason ?? "Failed");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"| `{caseId}` | {reason} |");
+            }
         }
 
         return sb.ToString();
     }
+
+    private static string EscapeCell(string text)
+        => text
+            .Replace("|", "\\|", StringComparison.Ordinal)
+            .Replace("\r\n", "<br>", StringComparison.Ordinal)
+            .Replace("\n", "<br>", StringComparison.Ordinal)
+            .Replace("\r", "<br>", StringComparison.Ordinal);
 
     /// <summary>
     /// Serializes the scorecard to JSON using explicit NativeAOT-safe <paramref name="typeInfo"/>.

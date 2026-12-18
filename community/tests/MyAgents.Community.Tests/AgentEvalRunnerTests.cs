@@ -66,6 +66,47 @@ public sealed class AgentEvalRunnerTests
     }
 
     [Test]
+    public void AgentEvalScorecard_ToMarkdown_escapes_pipes_and_newlines_in_cells()
+    {
+        var outcomes = new[]
+        {
+            new AgentEvalOutcome("c|1", false, false, string.Empty, TimeSpan.Zero, "Output did not contain 'a|b'."),
+            new AgentEvalOutcome("c2", false, false, string.Empty, TimeSpan.Zero, "line1\nline2"),
+            new AgentEvalOutcome("c3", false, false, string.Empty, TimeSpan.Zero, "line1\r\nline2"),
+        };
+        var scorecard = new AgentEvalScorecard(3, 0, 0, 1.0, 1.0, TimeSpan.Zero, outcomes);
+
+        var md = scorecard.ToMarkdown().Replace("\r\n", "\n", StringComparison.Ordinal);
+        var lines = md.Split('\n');
+
+        var row1 = lines.Single(l => l.Contains("c\\|1", StringComparison.Ordinal));
+        var row2 = lines.Single(l => l.Contains("`c2`", StringComparison.Ordinal));
+        var row3 = lines.Single(l => l.Contains("`c3`", StringComparison.Ordinal));
+
+        Assert.Multiple(() =>
+        {
+            // Only the leading, column-separator, and trailing pipes stay unescaped.
+            Assert.That(CountUnescapedPipes(row1), Is.EqualTo(3));
+            Assert.That(row1, Does.Contain("Output did not contain 'a\\|b'."));
+            Assert.That(row2, Does.Contain("line1<br>line2"));
+            Assert.That(row3, Does.Contain("line1<br>line2"));
+            Assert.That(CountUnescapedPipes(row2), Is.EqualTo(3));
+            Assert.That(CountUnescapedPipes(row3), Is.EqualTo(3));
+        });
+
+        static int CountUnescapedPipes(string line)
+        {
+            var count = 0;
+            for (var i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '|' && (i == 0 || line[i - 1] != '\\'))
+                    count++;
+            }
+            return count;
+        }
+    }
+
+    [Test]
     public async Task AgentEvalRunner_enforces_caseTimeout_and_serializes_ToJson()
     {
         var slowFactory = new EvalStubSessionFactory(_ =>
