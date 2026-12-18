@@ -71,6 +71,12 @@ public sealed class WorkflowHost
                 $"Snapshot workflow ID '{snapshot.WorkflowId}' does not match workflow ID '{workflow.Id}'.",
                 nameof(snapshot));
 
+        if (snapshot.StateVersion != workflow.StateVersion)
+            throw new ArgumentException(
+                $"Snapshot state version {snapshot.StateVersion} does not match workflow state version {workflow.StateVersion}. " +
+                "The persisted state may have an older shape; migrate it before resuming.",
+                nameof(snapshot));
+
         var opts = jsonOptions ?? System.Text.Json.JsonSerializerOptions.Default;
         var state = System.Text.Json.JsonSerializer.Deserialize<TState>(snapshot.StateJson, opts)
             ?? throw new InvalidOperationException("Failed to deserialize workflow state from snapshot.");

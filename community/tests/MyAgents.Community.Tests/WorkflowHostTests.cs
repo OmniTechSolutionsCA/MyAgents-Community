@@ -202,4 +202,41 @@ public sealed class WorkflowHostTests
             Assert.That(finalState.ResultList, Does.Contain("handoff:agent2-handoff-final"));
         });
     }
+
+    [Test]
+    public async Task WorkflowHost_resume_rejects_snapshot_with_mismatched_state_version()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        var host = new WorkflowHost(factory);
+
+        var workflow = new HumanInTheLoopWorkflow();
+        WorkflowSnapshot? snapshot = null;
+        try
+        {
+            await host.RunAsync(workflow, new PipelineState());
+            Assert.Fail("Workflow should have paused for human input.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            snapshot = ex.Snapshot;
+        }
+
+        Assert.That(snapshot, Is.Not.Null);
+        var newerWorkflow = new VersionedWorkflow("hitl-workflow", stateVersion: 2);
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.ResumeAsync(newerWorkflow, snapshot!));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.ResumeWithInputAsync(newerWorkflow, snapshot!, "Yes, approved!"));
+    }
+
+    private sealed class VersionedWorkflow(string id, int stateVersion) : IWorkflow<PipelineState>
+    {
+        public string Id => id;
+        public int StateVersion => stateVersion;
+        public ValueTask RunAsync(IWorkflowSession<PipelineState> session, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("Workflow should not run when the snapshot version mismatches.");
+    }
 }
