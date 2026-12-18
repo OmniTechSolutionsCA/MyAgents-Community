@@ -73,8 +73,10 @@ public sealed class AgentEvalRunnerTests
             new AgentEvalOutcome("c|1", false, false, string.Empty, TimeSpan.Zero, "Output did not contain 'a|b'."),
             new AgentEvalOutcome("c2", false, false, string.Empty, TimeSpan.Zero, "line1\nline2"),
             new AgentEvalOutcome("c3", false, false, string.Empty, TimeSpan.Zero, "line1\r\nline2"),
+            new AgentEvalOutcome("c4", false, false, string.Empty, TimeSpan.Zero, "a\\|b"),
+            new AgentEvalOutcome(null!, false, false, string.Empty, TimeSpan.Zero, "no case id"),
         };
-        var scorecard = new AgentEvalScorecard(3, 0, 0, 1.0, 1.0, TimeSpan.Zero, outcomes);
+        var scorecard = new AgentEvalScorecard(5, 0, 0, 1.0, 1.0, TimeSpan.Zero, outcomes);
 
         var md = scorecard.ToMarkdown().Replace("\r\n", "\n", StringComparison.Ordinal);
         var lines = md.Split('\n');
@@ -82,6 +84,8 @@ public sealed class AgentEvalRunnerTests
         var row1 = lines.Single(l => l.Contains("c\\|1", StringComparison.Ordinal));
         var row2 = lines.Single(l => l.Contains("`c2`", StringComparison.Ordinal));
         var row3 = lines.Single(l => l.Contains("`c3`", StringComparison.Ordinal));
+        var row4 = lines.Single(l => l.Contains("a\\\\\\|b", StringComparison.Ordinal));
+        var row5 = lines.Single(l => l.Contains("no case id", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
@@ -92,6 +96,9 @@ public sealed class AgentEvalRunnerTests
             Assert.That(row3, Does.Contain("line1<br>line2"));
             Assert.That(CountUnescapedPipes(row2), Is.EqualTo(3));
             Assert.That(CountUnescapedPipes(row3), Is.EqualTo(3));
+            Assert.That(row4, Does.Contain("a\\\\\\|b"));
+            Assert.That(CountUnescapedPipes(row4), Is.EqualTo(3));
+            Assert.That(row5, Does.Contain("| `` | no case id |"));
         });
 
         static int CountUnescapedPipes(string line)

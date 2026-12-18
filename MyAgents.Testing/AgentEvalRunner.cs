@@ -70,7 +70,7 @@ public sealed record AgentEvalScorecard(
             sb.AppendLine("| --- | --- |");
             foreach (var item in failed)
             {
-                var caseId = EscapeCell(item.CaseId);
+                var caseId = EscapeCell(item.CaseId ?? string.Empty);
                 var reason = EscapeCell(item.FailureReason ?? "Failed");
                 sb.AppendLine(CultureInfo.InvariantCulture, $"| `{caseId}` | {reason} |");
             }
@@ -81,6 +81,7 @@ public sealed record AgentEvalScorecard(
 
     private static string EscapeCell(string text)
         => text
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("|", "\\|", StringComparison.Ordinal)
             .Replace("\r\n", "<br>", StringComparison.Ordinal)
             .Replace("\n", "<br>", StringComparison.Ordinal)
