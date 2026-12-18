@@ -284,4 +284,42 @@ public sealed class MemoryTests
             Assert.That(episodes[0].Metadata, Is.Null);
         });
     }
+
+    [Test]
+    public async Task HybridMemoryRetriever_returns_empty_when_MaxResults_is_zero()
+    {
+        var store = new InMemoryMemoryStore();
+        await store.SetAsync(new MemoryEntry("mem-1", "zero-ns", "otter facts"));
+        var retriever = new HybridMemoryRetriever(store);
+
+        var zero = await retriever.SearchHybridAsync("zero-ns", new HybridMemoryQuery("otter", MaxResults: 0));
+        var zeroViaSearch = await retriever.SearchAsync("zero-ns", new MemoryQuery(Text: "otter", MaxResults: 0));
+        var one = await retriever.SearchHybridAsync("zero-ns", new HybridMemoryQuery("otter", MaxResults: 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(zero, Is.Empty);
+            Assert.That(zeroViaSearch, Is.Empty);
+            Assert.That(one, Has.Count.EqualTo(1));
+            Assert.That(one[0].Entry.Key, Is.EqualTo("mem-1"));
+        });
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_recall_with_zero_MaxEpisodes_returns_empty()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "zero-recall-episodes");
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "ep-zero",
+            SessionId: "s",
+            Summary: "otter",
+            KeyFacts: [],
+            Entities: ["otter"],
+            Timestamp: DateTimeOffset.UtcNow));
+
+        var recalled = await episodicStore.RecallEpisodesAsync(new EpisodicRecallQuery("otter", MaxEpisodes: 0));
+
+        Assert.That(recalled, Is.Empty);
+    }
 }
