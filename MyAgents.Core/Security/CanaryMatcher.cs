@@ -194,10 +194,21 @@ internal static class CanaryMatcher
                 var length = index - start;
                 if (length >= MinimumEncodedRunLength)
                 {
-                    var run = payload.AsSpan(start, length);
-                    var decoded = TryDecodeBase64(run) ?? TryDecodeHex(run);
-                    if (decoded is not null)
-                        yield return decoded;
+                    // Try both decodings: hex digits are all valid Base64 characters, so
+                    // short-circuiting on the Base64 result would hide the hex decoding.
+                    // Both decode before any yield because the span cannot cross a yield boundary.
+                    string? base64;
+                    string? hex;
+                    {
+                        var run = payload.AsSpan(start, length);
+                        base64 = TryDecodeBase64(run);
+                        hex = TryDecodeHex(run);
+                    }
+
+                    if (base64 is not null)
+                        yield return base64;
+                    if (hex is not null)
+                        yield return hex;
                 }
 
                 start = -1;

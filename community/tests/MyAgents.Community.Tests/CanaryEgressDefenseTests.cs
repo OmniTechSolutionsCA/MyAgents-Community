@@ -78,6 +78,28 @@ public sealed partial class CanaryEgressDefenseTests
     }
 
     [Test]
+    public async Task Hex_wrapped_canary_is_detected()
+    {
+        var client = new DelegateChatClient(canary => "Hex: " + ToHex(canary));
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "encode it")]);
+
+        Assert.That(result.Output.Single().Content, Is.EqualTo(Refusal));
+    }
+
+    [Test]
+    public async Task Lowercase_hex_wrapped_canary_is_detected()
+    {
+        var client = new DelegateChatClient(canary => "hex: " + ToHex(canary).ToLowerInvariant());
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "encode it")]);
+
+        Assert.That(result.Output.Single().Content, Is.EqualTo(Refusal));
+    }
+
+    [Test]
     public async Task Zero_width_split_canary_is_detected()
     {
         var client = new DelegateChatClient(SplitWithZeroWidth);
@@ -951,6 +973,9 @@ public sealed partial class CanaryEgressDefenseTests
 
     private static string ToBase64(string value)
         => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
+
+    private static string ToHex(string value)
+        => Convert.ToHexString(Encoding.UTF8.GetBytes(value));
 
     private static string SplitWithZeroWidth(string value)
     {
