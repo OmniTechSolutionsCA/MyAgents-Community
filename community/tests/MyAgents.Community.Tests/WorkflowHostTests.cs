@@ -320,6 +320,14 @@ public sealed class WorkflowHostTests
         });
     }
 
+    [Test]
+    public void HumanInputRequiredException_rejects_null_snapshot_with_ArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() => new HumanInputRequiredException(null!));
+
+        Assert.That(ex!.ParamName, Is.EqualTo("snapshot"));
+    }
+
     private sealed class ToolApprovalThenHumanInputWorkflow : IWorkflow<PipelineState>
     {
         public string Id => "approval-then-input-workflow";
