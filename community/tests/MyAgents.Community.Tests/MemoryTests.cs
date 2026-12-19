@@ -322,4 +322,116 @@ public sealed class MemoryTests
 
         Assert.That(recalled, Is.Empty);
     }
+
+    [Test]
+    public async Task EpisodicMemoryStore_recall_with_SessionIdFilter_finds_matching_episode()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "recall-session-filter");
+        var now = DateTimeOffset.UtcNow;
+
+        for (var i = 0; i < 6; i++)
+        {
+            await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+                EpisodeId: $"busy-{i}",
+                SessionId: "busy",
+                Summary: "otter otter otter",
+                KeyFacts: [],
+                Entities: [],
+                Timestamp: now,
+                Salience: 1.0));
+        }
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "quiet-1",
+            SessionId: "quiet",
+            Summary: "A long quiet story that mentions an otter just once among many other words",
+            KeyFacts: [],
+            Entities: [],
+            Timestamp: now,
+            Salience: 1.0));
+
+        var recalled = await episodicStore.RecallEpisodesAsync(new EpisodicRecallQuery(
+            "otter",
+            SessionIdFilter: "quiet",
+            MaxEpisodes: 1));
+
+        Assert.That(recalled, Has.Count.EqualTo(1));
+        Assert.That(recalled[0].EpisodeId, Is.EqualTo("quiet-1"));
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_recall_widens_candidates_to_satisfy_MinSalience()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "recall-salience-widen");
+        var now = DateTimeOffset.UtcNow;
+
+        for (var i = 0; i < 6; i++)
+        {
+            await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+                EpisodeId: $"low-{i}",
+                SessionId: "s",
+                Summary: "otter otter otter",
+                KeyFacts: [],
+                Entities: [],
+                Timestamp: now,
+                Salience: 0.2));
+        }
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "high-1",
+            SessionId: "s",
+            Summary: "otter and then a great many other unrelated words to keep the density low",
+            KeyFacts: [],
+            Entities: [],
+            Timestamp: now,
+            Salience: 0.9));
+
+        var recalled = await episodicStore.RecallEpisodesAsync(new EpisodicRecallQuery(
+            "otter",
+            MinSalience: 0.5,
+            MaxEpisodes: 1));
+
+        Assert.That(recalled, Has.Count.EqualTo(1));
+        Assert.That(recalled[0].EpisodeId, Is.EqualTo("high-1"));
+    }
+
+    [Test]
+    public async Task EpisodicMemoryStore_recall_widens_candidates_to_satisfy_MaxAge()
+    {
+        var store = new InMemoryMemoryStore();
+        var episodicStore = new EpisodicMemoryStore(store, new HybridMemoryRetriever(store), "recall-age-widen");
+        var now = DateTimeOffset.UtcNow;
+        var old = now.AddDays(-30);
+
+        for (var i = 0; i < 6; i++)
+        {
+            await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+                EpisodeId: $"old-{i}",
+                SessionId: "s",
+                Summary: "otter otter otter",
+                KeyFacts: [],
+                Entities: [],
+                Timestamp: old,
+                Salience: 1.0));
+        }
+
+        await episodicStore.SaveEpisodeAsync(new EpisodicMemoryEntry(
+            EpisodeId: "new-1",
+            SessionId: "s",
+            Summary: "otter and then a great many other unrelated words to keep the density low",
+            KeyFacts: [],
+            Entities: [],
+            Timestamp: now,
+            Salience: 1.0));
+
+        var recalled = await episodicStore.RecallEpisodesAsync(new EpisodicRecallQuery(
+            "otter",
+            MaxAge: TimeSpan.FromDays(7),
+            MaxEpisodes: 1));
+
+        Assert.That(recalled, Has.Count.EqualTo(1));
+        Assert.That(recalled[0].EpisodeId, Is.EqualTo("new-1"));
+    }
 }

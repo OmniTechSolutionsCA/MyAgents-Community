@@ -55,13 +55,43 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var hybridQuery = new HybridMemoryQuery(
-            QueryText: query.Query,
-            MaxResults: query.MaxEpisodes * 3);
+        if (query.MaxEpisodes <= 0)
+            return Array.Empty<EpisodicMemoryEntry>();
 
-        var searchResults = await _retriever.SearchHybridAsync(_namespace, hybridQuery, cancellationToken).ConfigureAwait(false);
+        // Push the session filter down into the retriever so non-matching sessions cannot
+        // crowd out the requested session before top-K selection.
+        var metadataFilters = string.IsNullOrWhiteSpace(query.SessionIdFilter)
+            ? null
+            : new Dictionary<string, string> { ["session_id"] = query.SessionIdFilter };
+
         var now = DateTimeOffset.UtcNow;
+        var maxResults = query.MaxEpisodes * 3;
+        while (true)
+        {
+            var hybridQuery = new HybridMemoryQuery(
+                QueryText: query.Query,
+                MaxResults: maxResults,
+                MetadataFilters: metadataFilters);
 
+            var searchResults = await _retriever.SearchHybridAsync(_namespace, hybridQuery, cancellationToken).ConfigureAwait(false);
+
+            var episodes = FilterRecall(searchResults, query, now);
+
+            // Stop when we have enough episodes, or when the retriever returned fewer
+            // candidates than requested (the matching pool is exhausted, so widening again
+            // cannot add results).
+            if (episodes.Count >= query.MaxEpisodes || searchResults.Count < maxResults)
+                return episodes;
+
+            maxResults = (int)Math.Min((long)maxResults * 3, int.MaxValue);
+        }
+    }
+
+    private static List<EpisodicMemoryEntry> FilterRecall(
+        IReadOnlyList<HybridMemorySearchResult> searchResults,
+        EpisodicRecallQuery query,
+        DateTimeOffset now)
+    {
         var episodes = new List<EpisodicMemoryEntry>();
         foreach (var r in searchResults)
         {
