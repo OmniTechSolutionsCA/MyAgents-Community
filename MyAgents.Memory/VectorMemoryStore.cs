@@ -176,6 +176,12 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
 
+        // Asking for no results is not an error; the entity loop adds before checking the
+        // limit (so 0 would return one entry) and a negative value would throw from the
+        // List capacity.
+        if (maxResults <= 0)
+            return Array.Empty<MemoryEntry>();
+
         if (!string.IsNullOrWhiteSpace(query))
         {
             var vectorResults = await VectorSearchAsync(ns, query, maxResults, cancellationToken: cancellationToken)
