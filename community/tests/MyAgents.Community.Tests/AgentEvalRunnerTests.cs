@@ -162,6 +162,55 @@ public sealed class AgentEvalRunnerTests
     }
 
     [Test]
+    public async Task AgentEvalRunner_captures_custom_evaluator_exceptions_without_aborting_suite()
+    {
+        var factory = new EvalStubSessionFactory(_ =>
+            new AgentTurnResult([AgentMessage.FromText("assistant", "ok")], new AgentTurnTelemetry(TimeSpan.Zero)));
+
+        var scorecard = await AgentEvalRunner.RunAsync(
+            factory,
+            new AgentDefinition("eval-errors", []),
+            [
+                new AgentEvalCase(
+                    "throwing",
+                    [AgentMessage.FromText("user", "hi")],
+                    CustomEvaluator: _ => throw new InvalidOperationException("judge failed")),
+                new AgentEvalCase("ok", [AgentMessage.FromText("user", "hi")])
+            ]);
+
+        var throwing = scorecard.Outcomes.Single(o => o.CaseId == "throwing");
+        var ok = scorecard.Outcomes.Single(o => o.CaseId == "ok");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scorecard.TotalCases, Is.EqualTo(2));
+            Assert.That(scorecard.PassedCases, Is.EqualTo(1));
+            Assert.That(throwing.Passed, Is.False);
+            Assert.That(throwing.FailureReason, Is.EqualTo("judge failed"));
+            Assert.That(throwing.OutputText, Is.EqualTo("ok"));
+            Assert.That(ok.Passed, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task AgentEvalRunner_propagates_cancellation_from_custom_evaluator()
+    {
+        var factory = new EvalStubSessionFactory(_ =>
+            new AgentTurnResult([AgentMessage.FromText("assistant", "ok")], new AgentTurnTelemetry(TimeSpan.Zero)));
+
+        Assert.CatchAsync<OperationCanceledException>(async () =>
+            await AgentEvalRunner.RunAsync(
+                factory,
+                new AgentDefinition("eval-cancel", []),
+                [
+                    new AgentEvalCase(
+                        "cancel",
+                        [AgentMessage.FromText("user", "hi")],
+                        CustomEvaluator: _ => throw new OperationCanceledException())
+                ]));
+    }
+
+    [Test]
     public async Task AgentEvalJudges_CreateLlmJudge_grades_output_using_IChatClient()
     {
         var factory = new EvalStubSessionFactory(_ =>

@@ -248,9 +248,16 @@ public static class AgentEvalRunner
 
         if (preliminary.Passed && evalCase.CustomEvaluator is not null)
         {
-            var customPassed = await evalCase.CustomEvaluator(preliminary).ConfigureAwait(false);
-            if (!customPassed)
-                return preliminary with { Passed = false, FailureReason = "Custom evaluator returned false." };
+            try
+            {
+                var customPassed = await evalCase.CustomEvaluator(preliminary).ConfigureAwait(false);
+                if (!customPassed)
+                    return preliminary with { Passed = false, FailureReason = "Custom evaluator returned false." };
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return preliminary with { Passed = false, FailureReason = ex.Message };
+            }
         }
 
         return preliminary;
