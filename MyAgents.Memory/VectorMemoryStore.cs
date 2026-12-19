@@ -243,6 +243,11 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
 
+        // Asking for no results is not an error (mirrors SqliteMemoryStore); also avoids a
+        // zero-capacity PriorityQueue whose DequeueEnqueue throws "Queue empty".
+        if (maxResults <= 0)
+            return Array.Empty<VectorSearchResult>();
+
         if (!_collections.TryGetValue(ns, out var collection) || collection.Entries.IsEmpty)
         {
             return Array.Empty<VectorSearchResult>();

@@ -997,6 +997,25 @@ public sealed class RagIngestionAndCitationsTests
     }
 
     [Test]
+    public async Task VectorMemoryStore_VectorSearchAsync_returns_empty_when_maxResults_is_zero_or_negative()
+    {
+        var store = new VectorMemoryStore(new ScaledEmbeddingGenerator());
+        await store.SetAsync(new MemoryEntry("k", "zero-vec", "otter"));
+
+        var zero = await store.VectorSearchAsync("zero-vec", "otter", maxResults: 0);
+        var negative = await store.VectorSearchAsync("zero-vec", "otter", maxResults: -1);
+        var one = await store.VectorSearchAsync("zero-vec", "otter", maxResults: 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(zero, Is.Empty);
+            Assert.That(negative, Is.Empty);
+            Assert.That(one, Has.Count.EqualTo(1));
+            Assert.That(one[0].Entry.Key, Is.EqualTo("k"));
+        });
+    }
+
+    [Test]
     public async Task Optimization4_DefaultDocumentIngestor_autoSynced_avoids_duplicate_BM25_indexing()
     {
         var embedder = new RecordingEmbeddingGenerator();
