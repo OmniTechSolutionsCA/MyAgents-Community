@@ -414,6 +414,80 @@ public sealed class RagIngestionAndCitationsTests
     }
 
     [Test]
+    public async Task IngestBatchAsync_with_duplicate_source_keeps_only_last_version()
+    {
+        var embedder = new RecordingEmbeddingGenerator();
+        var vectorStore = new VectorMemoryStore(embedder);
+        var retriever = new HybridMemoryRetriever(vectorStore, vectorStore);
+        var ingestor = new DefaultDocumentIngestor(vectorStore, hybridRetriever: retriever, vectorStore: vectorStore);
+
+        var longDoc = new IngestDocument(
+            Source: "doc://dup-source",
+            Content: "Longmarker one text longdupone.\n\nLongmarker two text longduptwo.\n\nLongmarker three text longdupthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        var shortDoc = new IngestDocument(
+            Source: "doc://dup-source",
+            Content: "Shortmarker only text shortduponly.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+
+        var batchResult = await ingestor.IngestBatchAsync("dup-ns", [longDoc, shortDoc]);
+        var stored = await vectorStore.SearchAsync("dup-ns", maxResults: 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(batchResult.TotalChunks, Is.EqualTo(1));
+            Assert.That(batchResult.TotalReplacedChunks, Is.EqualTo(0));
+            Assert.That(batchResult.Documents, Has.Count.EqualTo(2));
+            Assert.That(batchResult.Documents[0].Chunks, Is.Empty);
+            Assert.That(batchResult.Documents[1].Chunks, Has.Count.EqualTo(1));
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].Key, Is.EqualTo("doc://dup-source#chunk-0000"));
+            Assert.That(stored[0].Metadata![DocumentMetadataKeys.ChunkCount], Is.EqualTo("1"));
+            Assert.That(stored[0].Content, Does.Contain("shortduponly"));
+            Assert.That(stored.Any(static e => e.Content.Contains("longdup", StringComparison.Ordinal)), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task IngestBatchAsync_with_duplicate_source_replaces_prior_chunks_once()
+    {
+        var embedder = new RecordingEmbeddingGenerator();
+        var vectorStore = new VectorMemoryStore(embedder);
+        var retriever = new HybridMemoryRetriever(vectorStore, vectorStore);
+        var ingestor = new DefaultDocumentIngestor(vectorStore, hybridRetriever: retriever, vectorStore: vectorStore);
+
+        var previousDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Oldmarker one text oldpriorone.\n\nOldmarker two text oldpriortwo.\n\nOldmarker three text oldpriorthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        await ingestor.IngestAsync("dup-prior-ns", previousDoc);
+
+        var longDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Longmarker one text longdupone.\n\nLongmarker two text longduptwo.\n\nLongmarker three text longdupthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        var shortDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Shortmarker only text shortduponly.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+
+        var batchResult = await ingestor.IngestBatchAsync("dup-prior-ns", [longDoc, shortDoc]);
+        var stored = await vectorStore.SearchAsync("dup-prior-ns", maxResults: 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(batchResult.TotalReplacedChunks, Is.EqualTo(3));
+            Assert.That(batchResult.Documents[0].ReplacedChunkCount, Is.EqualTo(0));
+            Assert.That(batchResult.Documents[1].ReplacedChunkCount, Is.EqualTo(3));
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].Content, Does.Contain("shortduponly"));
+            Assert.That(stored[0].Metadata![DocumentMetadataKeys.ChunkCount], Is.EqualTo("1"));
+            Assert.That(stored.Any(static e => e.Content.Contains("longdup", StringComparison.Ordinal) ||
+                                               e.Content.Contains("oldprior", StringComparison.Ordinal)), Is.False);
+        });
+    }
+
+    [Test]
     public async Task RetrievalAugmentationFeature_enforces_MaxContextCharacters_and_DeduplicateAcrossTurns()
     {
         var store = new InMemoryMemoryStore();

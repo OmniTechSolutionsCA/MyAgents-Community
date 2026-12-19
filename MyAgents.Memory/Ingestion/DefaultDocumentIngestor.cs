@@ -77,24 +77,30 @@ public sealed class DefaultDocumentIngestor : IDocumentIngestor
         var allNewEntries = new List<MemoryEntry>();
         var newKeysBySource = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
+        // When the same Source appears more than once in a batch, only its last occurrence is
+        // ingested, so earlier versions never leave chunks behind (same final state as two
+        // sequential IngestAsync calls).
+        var lastIndexBySource = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var d = 0; d < documents.Count; d++)
+            lastIndexBySource[documents[d].Source] = d;
+
         for (var d = 0; d < documents.Count; d++)
         {
             var document = documents[d];
+            if (lastIndexBySource[document.Source] != d)
+            {
+                perDocChunks[d] = [];
+                continue;
+            }
+
             var chunkingOptions = document.ChunkingOptions ?? _defaultChunkingOptions;
             var textChunks = _chunker.Chunk(document.Content, chunkingOptions);
             var title = string.IsNullOrWhiteSpace(document.Title) ? document.Source : document.Title;
             var chunkCountText = textChunks.Count.ToString(CultureInfo.InvariantCulture);
 
             var docEntries = new MemoryEntry[textChunks.Count];
-            if (!newKeysBySource.TryGetValue(document.Source, out var sourceKeySet))
-            {
-                sourceKeySet = new HashSet<string>(StringComparer.Ordinal);
-                newKeysBySource[document.Source] = sourceKeySet;
-            }
-            else
-            {
-                sourceKeySet.Clear();
-            }
+            var sourceKeySet = new HashSet<string>(StringComparer.Ordinal);
+            newKeysBySource[document.Source] = sourceKeySet;
 
             for (var i = 0; i < textChunks.Count; i++)
             {
@@ -250,7 +256,10 @@ public sealed class DefaultDocumentIngestor : IDocumentIngestor
         for (var d = 0; d < documents.Count; d++)
         {
             var source = documents[d].Source;
-            var replacedCount = previousBySource.TryGetValue(source, out var oldList) ? oldList.Count : 0;
+            var isEffective = lastIndexBySource[source] == d;
+            var replacedCount = isEffective && previousBySource.TryGetValue(source, out var oldList)
+                ? oldList.Count
+                : 0;
             totalReplaced += replacedCount;
             docResults[d] = new DocumentIngestionResult(
                 Namespace: ns,
