@@ -73,9 +73,12 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         var json = JsonSerializer.Serialize(snapshot, s_jsonOptions);
 
         var lockEntry = AcquireLockEntry(snapshot.SessionId);
-        await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        var acquired = false;
         try
         {
+            await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
+
             // Atomic replace: readers never observe a partially written file, and a failed
             // write leaves the previous checkpoint intact. Writing to the final path directly
             // can also fail with IOException when a concurrent reader holds the file open.
@@ -83,7 +86,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
             try
             {
                 await File.WriteAllTextAsync(tempPath, json, cancellationToken).ConfigureAwait(false);
-                File.Move(tempPath, filePath, overwrite: true);
+                await MoveFileWithRetryAsync(tempPath, filePath, cancellationToken).ConfigureAwait(false);
             }
             catch
             {
@@ -93,7 +96,9 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         }
         finally
         {
-            lockEntry.Semaphore.Release();
+            // A wait cancelled before acquisition must still release its lock entry reference.
+            if (acquired)
+                lockEntry.Semaphore.Release();
             ReleaseLockEntry(snapshot.SessionId, lockEntry);
         }
     }
@@ -215,6 +220,26 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         catch
         {
             // Best effort cleanup of a failed save's temp file.
+        }
+    }
+
+    private static async Task MoveFileWithRetryAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken)
+    {
+        // On Windows, replacing a file that a concurrent reader currently holds open fails
+        // with Access Denied even when the reader opened it with FileShare.Delete. Retry
+        // briefly so a LoadAsync in progress can finish before the replace is re-attempted.
+        const int maxAttempts = 20;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(sourcePath, destinationPath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

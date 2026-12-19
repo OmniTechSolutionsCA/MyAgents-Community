@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
@@ -537,5 +538,61 @@ public sealed class CheckpointerAndHistoryTests
 
         var afterDelete = await checkpointer.LoadAsync("sess-cache-1");
         Assert.That(afterDelete, Is.Null);
+    }
+
+    [Test]
+    public async Task FileSystemCheckpointer_cancelled_queued_save_releases_lock_entry()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"myagents_fs_cancel_{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointer = new FileSystemCheckpointer(tempDir);
+            var sessionId = "cancel-session";
+
+            // Hold the private per-session lock entry to simulate an in-progress save.
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var acquire = typeof(FileSystemCheckpointer).GetMethod("AcquireLockEntry", flags)!;
+            var release = typeof(FileSystemCheckpointer).GetMethod("ReleaseLockEntry", flags)!;
+            var locks = typeof(FileSystemCheckpointer).GetField("_locks", flags)!.GetValue(checkpointer)!;
+
+            var lockEntry = acquire.Invoke(checkpointer, [sessionId])!;
+            var semaphore = (SemaphoreSlim)lockEntry.GetType().GetProperty("Semaphore")!.GetValue(lockEntry)!;
+            var activeUsers = lockEntry.GetType().GetProperty("ActiveUsers")!;
+            var containsKey = locks.GetType().GetMethod("ContainsKey")!;
+
+            semaphore.Wait();
+
+            using var cts = new CancellationTokenSource();
+            var snapshot = new WorkflowSnapshot("wf", 1, sessionId, "{}");
+            var saveTask = checkpointer.SaveAsync(snapshot, cts.Token).AsTask();
+
+            for (var i = 0; i < 100 && (int)activeUsers.GetValue(lockEntry)! < 2; i++)
+                await Task.Delay(10);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeUsers.GetValue(lockEntry), Is.EqualTo(2), "The queued save must have acquired a user reference.");
+                Assert.That(saveTask.IsCompleted, Is.False, "The queued save must be waiting for the lock.");
+            });
+
+            await cts.CancelAsync();
+            Assert.CatchAsync<OperationCanceledException>(async () => await saveTask);
+
+            Assert.That(activeUsers.GetValue(lockEntry), Is.EqualTo(1),
+                "The cancelled waiter must release its reference while the other save still holds the lock.");
+
+            semaphore.Release();
+            release.Invoke(checkpointer, [sessionId, lockEntry]);
+
+            Assert.That(containsKey.Invoke(locks, [sessionId]), Is.False,
+                "The lock entry must be removed once the last user releases it.");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { /* best effort */ }
+            }
+        }
     }
 }
