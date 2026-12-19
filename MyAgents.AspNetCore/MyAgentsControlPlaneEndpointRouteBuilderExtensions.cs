@@ -90,7 +90,7 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
                     CreatedBefore: createdBefore,
                     CreatedBeforeRunId: createdBeforeRunId);
                 query.Validate();
-                var runs = await scope.ControlPlane.ListRunsAsync(query, cancellationToken).ConfigureAwait(false);
+                var runs = await scope.RequireControlPlane().ListRunsAsync(query, cancellationToken).ConfigureAwait(false);
                 return Results.Ok(runs);
             }));
 
@@ -103,7 +103,7 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
                 if (ScopeMismatch(scope, scopeKey) is { } forbidden)
                     return forbidden;
 
-                var depths = await scope.ControlPlane.GetQueueDepthsAsync(scopeKey, cancellationToken).ConfigureAwait(false);
+                var depths = await scope.RequireControlPlane().GetQueueDepthsAsync(scopeKey, cancellationToken).ConfigureAwait(false);
                 return Results.Ok(depths);
             }));
 
@@ -113,7 +113,7 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
             CancellationToken cancellationToken) =>
             ExecuteAsync(httpContext, options, async scope =>
             {
-                var submission = await scope.ControlPlane.ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
+                var submission = await scope.RequireControlPlane().ReplayAsync(runId, cancellationToken).ConfigureAwait(false);
                 return submission is null
                     ? Results.NotFound()
                     : Results.Accepted($"{location}/runs/{submission.RunId}", submission);
@@ -131,7 +131,7 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
                     return invalidStatus;
 
                 filter.Validate();
-                var result = await scope.ControlPlane.ReplayBatchAsync(filter, cancellationToken).ConfigureAwait(false);
+                var result = await scope.RequireControlPlane().ReplayBatchAsync(filter, cancellationToken).ConfigureAwait(false);
                 // Admission stops the batch without losing what was already replayed: 429 still carries the result.
                 return result.AdmissionRejection is null
                     ? Results.Accepted(value: result)
@@ -269,9 +269,7 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
 
         return new ControlPlaneScope(
             backend,
-            services.GetService<IAgentRunControlPlane>() ?? throw new NotSupportedException(
-                $"The registered IAgentRunBackend ('{backend.GetType().Name}') does not implement " +
-                $"{nameof(IAgentRunControlPlane)}, so run listing, queue depths and replay are unavailable."),
+            services.GetService<IAgentRunControlPlane>(),
             TenantId: null);
     }
 
@@ -306,6 +304,13 @@ public static class MyAgentsControlPlaneEndpointRouteBuilderExtensions
 
     private sealed record ControlPlaneScope(
         IAgentRunBackend Backend,
-        IAgentRunControlPlane ControlPlane,
-        string? TenantId);
+        IAgentRunControlPlane? ControlPlane,
+        string? TenantId)
+    {
+        // Resolved lazily so backend-only routes (submit, get, cancel, resume) work when
+        // AllowUnscopedAccess is on and only IAgentRunBackend is registered.
+        public IAgentRunControlPlane RequireControlPlane() => ControlPlane ?? throw new NotSupportedException(
+            $"The registered IAgentRunBackend ('{Backend.GetType().Name}') does not implement " +
+            $"{nameof(IAgentRunControlPlane)}, so run listing, queue depths and replay are unavailable.");
+    }
 }
