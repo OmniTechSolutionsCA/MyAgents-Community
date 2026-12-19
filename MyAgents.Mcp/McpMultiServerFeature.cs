@@ -77,73 +77,91 @@ public sealed class McpMultiServerFeature : IAgentFeature
         var sessionResources = new SessionResources();
         var registrations = new List<McpServerRegistration>(_servers.Count);
 
-        foreach (var server in _servers)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var client = await McpClient.CreateAsync(
-                server.Transport,
-                clientOptions: null,
-                loggerFactory: null,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-
-            sessionResources.Clients.Add((client, server));
-
-            var listedTools = await client.ListToolsAsync(
-                options: null,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            var tools = _options.AllowedToolNames is { Count: > 0 } allowedToolNames
-                ? listedTools.Where(tool => allowedToolNames.Contains(tool.Name)).ToArray()
-                : listedTools;
-            var descriptors = tools
-                .Select(tool => new McpToolDescriptor($"{server.Name}_{tool.Name}", tool.Description))
-                .ToArray();
-
-            registrations.Add(new McpServerRegistration(
-                Prefix: server.Name,
-                DisplayName: server.Name,
-                Client: client,
-                Tools: descriptors));
-
-            foreach (McpClientTool mcpTool in tools)
-            {
-                // Prefix tool names with server name to avoid collisions
-                assembly.Tools.Add(new McpToolAdapter(client, mcpTool, prefix: server.Name));
-            }
-        }
-
-        var sessionContext = new McpSessionContext(registrations);
-        assembly.RegisterSessionService<IMcpSessionContext>(sessionContext);
-
-        if (_options.ImportPrompts)
-        {
-            assembly.PromptRegistry ??= new PromptRegistry();
-            await sessionContext.ImportPromptsAsync(assembly.PromptRegistry, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (_options.ExposeResourceTools)
+        try
         {
             foreach (var server in _servers)
             {
-                assembly.Tools.Add(new McpListResourcesTool(sessionContext, prefix: server.Name, serverPrefix: server.Name));
-                assembly.Tools.Add(new McpReadResourceTool(sessionContext, prefix: server.Name, serverPrefix: server.Name));
-            }
-        }
+                cancellationToken.ThrowIfCancellationRequested();
 
-        if (_refreshInterval.HasValue && _refreshInterval.Value > TimeSpan.Zero)
-        {
-            sessionResources.RefreshTimer = new Timer(
-                static state =>
+                var client = await McpClient.CreateAsync(
+                    server.Transport,
+                    clientOptions: null,
+                    loggerFactory: null,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                sessionResources.Clients.Add((client, server));
+
+                var listedTools = await client.ListToolsAsync(
+                    options: null,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                var tools = _options.AllowedToolNames is { Count: > 0 } allowedToolNames
+                    ? listedTools.Where(tool => allowedToolNames.Contains(tool.Name)).ToArray()
+                    : listedTools;
+                var descriptors = tools
+                    .Select(tool => new McpToolDescriptor($"{server.Name}_{tool.Name}", tool.Description))
+                    .ToArray();
+
+                registrations.Add(new McpServerRegistration(
+                    Prefix: server.Name,
+                    DisplayName: server.Name,
+                    Client: client,
+                    Tools: descriptors));
+
+                foreach (McpClientTool mcpTool in tools)
                 {
-                    var (resources, feature) = ((SessionResources, McpMultiServerFeature))state!;
-                    _ = feature.RefreshToolsAsync(resources);
-                },
-                (sessionResources, this),
-                _refreshInterval.Value,
-                _refreshInterval.Value);
-        }
+                    // Prefix tool names with server name to avoid collisions
+                    assembly.Tools.Add(new McpToolAdapter(client, mcpTool, prefix: server.Name));
+                }
+            }
 
-        assembly.RegisterOwnedResource(sessionResources);
+            var sessionContext = new McpSessionContext(registrations);
+            assembly.RegisterSessionService<IMcpSessionContext>(sessionContext);
+
+            if (_options.ImportPrompts)
+            {
+                assembly.PromptRegistry ??= new PromptRegistry();
+                await sessionContext.ImportPromptsAsync(assembly.PromptRegistry, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (_options.ExposeResourceTools)
+            {
+                foreach (var server in _servers)
+                {
+                    assembly.Tools.Add(new McpListResourcesTool(sessionContext, prefix: server.Name, serverPrefix: server.Name));
+                    assembly.Tools.Add(new McpReadResourceTool(sessionContext, prefix: server.Name, serverPrefix: server.Name));
+                }
+            }
+
+            if (_refreshInterval.HasValue && _refreshInterval.Value > TimeSpan.Zero)
+            {
+                sessionResources.RefreshTimer = new Timer(
+                    static state =>
+                    {
+                        var (resources, feature) = ((SessionResources, McpMultiServerFeature))state!;
+                        _ = feature.RefreshToolsAsync(resources);
+                    },
+                    (sessionResources, this),
+                    _refreshInterval.Value,
+                    _refreshInterval.Value);
+            }
+
+            assembly.RegisterOwnedResource(sessionResources);
+        }
+        catch
+        {
+            // Dispose clients that connected before the failure: the caller never receives
+            // a session that could dispose them, and the assembly is discarded.
+            try
+            {
+                await sessionResources.DisposeAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Do not mask the original failure.
+            }
+
+            throw;
+        }
     }
 
     /// <summary>
