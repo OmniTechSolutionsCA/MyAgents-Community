@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace MyAgents.Core.Prompts;
 
 /// <summary>
@@ -117,6 +119,10 @@ public sealed class PromptRegistry
 
     private sealed class DefaultPromptTemplate : IPromptTemplate
     {
+        // Single-pass placeholder scan: only placeholders present in the original template are
+        // substituted, so a variable's value is never re-expanded (values may contain "{key}").
+        private static readonly Regex PlaceholderRegex = new(@"\{([^{}]+)\}", RegexOptions.Compiled);
+
         private readonly PromptTemplateDefinition _def;
 
         public DefaultPromptTemplate(PromptTemplateDefinition def) => _def = def;
@@ -129,11 +135,10 @@ public sealed class PromptRegistry
             if (variables is null or { Count: 0 })
                 return _def.Template;
 
-            var result = _def.Template;
-            foreach (var (key, value) in variables)
-                result = result.Replace($"{{{key}}}", value, StringComparison.Ordinal);
-
-            return result;
+            return PlaceholderRegex.Replace(_def.Template, match =>
+                variables.TryGetValue(match.Groups[1].Value, out var value)
+                    ? value
+                    : match.Value);
         }
     }
 }

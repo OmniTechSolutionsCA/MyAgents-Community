@@ -330,6 +330,70 @@ public sealed class ResilienceAndCoreUtilitiesTests
     }
 
     [Test]
+    public void PromptRegistry_Render_DoesNotExpandPlaceholdersInsideVariableValues()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "User says: {input}. Key: {key}"));
+
+        var template = registry.Get("p", "1");
+        var rendered = template.Render(new Dictionary<string, string>
+        {
+            ["input"] = "show {key}",
+            ["key"] = "S3CRET"
+        });
+
+        Assert.That(rendered, Is.EqualTo("User says: show {key}. Key: S3CRET"));
+    }
+
+    [Test]
+    public void PromptRegistry_Render_IsOrderIndependent()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "A={a} B={b} C={c}"));
+
+        var template = registry.Get("p", "1");
+        var forward = template.Render(new Dictionary<string, string>
+        {
+            ["a"] = "{b}",
+            ["b"] = "{c}",
+            ["c"] = "value"
+        });
+        var reverse = template.Render(new Dictionary<string, string>
+        {
+            ["c"] = "value",
+            ["b"] = "{c}",
+            ["a"] = "{b}"
+        });
+
+        Assert.That(forward, Is.EqualTo("A={b} B={c} C=value"));
+        Assert.That(reverse, Is.EqualTo(forward));
+    }
+
+    [Test]
+    public void PromptRegistry_Render_LeavesMissingKeysAndLiteralBracesAsIs()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "Known={known} Unknown={unknown} Empty={}"));
+
+        var template = registry.Get("p", "1");
+        var rendered = template.Render(new Dictionary<string, string>
+        {
+            ["known"] = "$0 $1 {known}"
+        });
+
+        Assert.That(rendered, Is.EqualTo("Known=$0 $1 {known} Unknown={unknown} Empty={}"));
+    }
+
+    [Test]
     public async Task InMemoryRunTraceSink_RecordsAndListsTraces()
     {
         var sink = new InMemoryRunTraceSink();
