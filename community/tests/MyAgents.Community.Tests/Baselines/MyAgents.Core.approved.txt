@@ -990,6 +990,7 @@ TYPE class MyAgents.Core.Memory.TenantScopedMemoryStore
   CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, MyAgents.Core.Security.AgentTenantContext tenantContext)
   CTOR TenantScopedMemoryStore(MyAgents.Core.Memory.IMemoryStore inner, string tenantId)
   PROP string TenantId { get; }
+  METHOD System.IDisposable Subscribe(System.Action<MyAgents.Core.Memory.MemoryStoreChangedEvent> listener)
   METHOD System.Threading.Tasks.ValueTask ClearAsync(string ns, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask DeleteAsync(string ns, string key, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask SetAsync(MyAgents.Core.Memory.MemoryEntry entry, System.Threading.CancellationToken cancellationToken)

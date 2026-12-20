@@ -111,6 +111,7 @@ public sealed class InMemoryAgentChannel : IAgentChannel, IDisposable
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(envelope);
+        cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         var envelope2 = envelope with { PublishedAt = envelope.PublishedAt ?? DateTimeOffset.UtcNow };

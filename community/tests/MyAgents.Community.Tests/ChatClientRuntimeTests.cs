@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -289,6 +290,60 @@ public sealed class ChatClientRuntimeTests
     {
         public ValueTask<ToolApprovalDecision> DecideAsync(ToolApprovalRequest request, CancellationToken cancellationToken = default)
             => ValueTask.FromResult(ToolApprovalDecision.Pending("review required"));
+    }
+
+    [Test]
+    public async Task ChatRuntime_marks_the_agent_turn_activity_as_error_when_the_turn_fails()
+    {
+        var activities = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = static source => source.Name == MyAgentsTelemetry.ActivitySourceName,
+            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        var client = new QueuedChatClient();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(client, Options.Create(new ChatClientRuntimeOptions()));
+        await using var session = await new DefaultAgentSessionFactory(runtime, services)
+            .CreateSessionAsync("session-error", new AgentDefinition("community-agent", []));
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await session.InvokeAsync([AgentMessage.FromText("user", "say hello")]));
+
+        var turnActivity = activities.Single(static a => a.OperationName == "agent.turn");
+        Assert.Multiple(() =>
+        {
+            Assert.That(turnActivity.Status, Is.EqualTo(ActivityStatusCode.Error));
+            Assert.That(turnActivity.StatusDescription, Is.EqualTo("No fake chat response is queued."));
+        });
+    }
+
+    [Test]
+    public async Task ChatRuntime_leaves_the_agent_turn_activity_status_unset_on_success()
+    {
+        var activities = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = static source => source.Name == MyAgentsTelemetry.ActivitySourceName,
+            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        var client = new QueuedChatClient();
+        client.EnqueueResponse(TextResponse("finished", inputTokens: 1, outputTokens: 1));
+        var services = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(client, Options.Create(new ChatClientRuntimeOptions()));
+        await using var session = await new DefaultAgentSessionFactory(runtime, services)
+            .CreateSessionAsync("session-success", new AgentDefinition("community-agent", []));
+
+        await session.InvokeAsync([AgentMessage.FromText("user", "say hello")]);
+
+        var turnActivity = activities.Single(static a => a.OperationName == "agent.turn");
+        Assert.That(turnActivity.Status, Is.EqualTo(ActivityStatusCode.Unset));
     }
 
     private sealed class QueuedChatClient : IChatClient

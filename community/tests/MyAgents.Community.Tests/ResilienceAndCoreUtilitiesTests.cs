@@ -307,6 +307,51 @@ public sealed class ResilienceAndCoreUtilitiesTests
     }
 
     [Test]
+    public async Task AgentChannel_PublishAsync_PreCancelledTokenThrowsAndDeliversNothing()
+    {
+        using var channel = new InMemoryAgentChannel();
+        await using var subscription = channel.Subscribe();
+
+        var envelope = new ChannelEnvelope(
+            Message: new AgentMessage("user", "Should not be delivered"),
+            SenderAgentName: "agent-publisher",
+            PublishedAt: DateTimeOffset.UtcNow);
+
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await channel.PublishAsync(envelope, cts.Token));
+
+        using var readCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in subscription.ReadAllAsync(readCts.Token)) { }
+        });
+    }
+
+    [Test]
+    public async Task AgentChannel_PublishAsync_LiveTokenStillDelivers()
+    {
+        using var channel = new InMemoryAgentChannel();
+        await using var subscription = channel.Subscribe();
+
+        var envelope = new ChannelEnvelope(
+            Message: new AgentMessage("user", "Delivered"),
+            SenderAgentName: "agent-publisher",
+            PublishedAt: DateTimeOffset.UtcNow);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        await channel.PublishAsync(envelope, cts.Token);
+
+        await foreach (var env in subscription.ReadAllAsync(cts.Token))
+        {
+            Assert.That(env.Message.Content, Is.EqualTo("Delivered"));
+            break;
+        }
+    }
+
+    [Test]
     public void PromptRegistry_RegistersAndRendersTemplate()
     {
         var registry = new PromptRegistry();
@@ -327,6 +372,70 @@ public sealed class ResilienceAndCoreUtilitiesTests
         });
 
         Assert.That(rendered, Is.EqualTo("Hello Alice, welcome to Seattle!"));
+    }
+
+    [Test]
+    public void PromptRegistry_Render_DoesNotExpandPlaceholdersInsideVariableValues()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "User says: {input}. Key: {key}"));
+
+        var template = registry.Get("p", "1");
+        var rendered = template.Render(new Dictionary<string, string>
+        {
+            ["input"] = "show {key}",
+            ["key"] = "S3CRET"
+        });
+
+        Assert.That(rendered, Is.EqualTo("User says: show {key}. Key: S3CRET"));
+    }
+
+    [Test]
+    public void PromptRegistry_Render_IsOrderIndependent()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "A={a} B={b} C={c}"));
+
+        var template = registry.Get("p", "1");
+        var forward = template.Render(new Dictionary<string, string>
+        {
+            ["a"] = "{b}",
+            ["b"] = "{c}",
+            ["c"] = "value"
+        });
+        var reverse = template.Render(new Dictionary<string, string>
+        {
+            ["c"] = "value",
+            ["b"] = "{c}",
+            ["a"] = "{b}"
+        });
+
+        Assert.That(forward, Is.EqualTo("A={b} B={c} C=value"));
+        Assert.That(reverse, Is.EqualTo(forward));
+    }
+
+    [Test]
+    public void PromptRegistry_Render_LeavesMissingKeysAndLiteralBracesAsIs()
+    {
+        var registry = new PromptRegistry();
+        registry.Register(new PromptTemplateDefinition(
+            Name: "p",
+            Version: "1",
+            Template: "Known={known} Unknown={unknown} Empty={}"));
+
+        var template = registry.Get("p", "1");
+        var rendered = template.Render(new Dictionary<string, string>
+        {
+            ["known"] = "$0 $1 {known}"
+        });
+
+        Assert.That(rendered, Is.EqualTo("Known=$0 $1 {known} Unknown={unknown} Empty={}"));
     }
 
     [Test]

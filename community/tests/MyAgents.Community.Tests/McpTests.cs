@@ -207,4 +207,59 @@ public sealed class McpTests
             Assert.That(result.ErrorMessage, Does.Contain("not registered"));
         });
     }
+
+    [Test]
+    public async Task McpMultiServerFeature_disposes_connected_clients_when_a_later_server_fails_to_connect()
+    {
+        await using var server = new InProcessMcpServer("echo");
+        var trackingTransport = new TrackingClientTransport(server.ClientTransport);
+        var feature = new McpMultiServerFeature(
+        [
+            new McpMultiServerFeature.ServerConfig("alpha", trackingTransport),
+            new McpMultiServerFeature.ServerConfig("down", new ThrowingClientTransport()),
+        ]);
+        var assembly = new AgentAssembly();
+
+        var thrown = Assert.ThrowsAsync<IOException>(async () => await feature.ContributeAsync(assembly));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown!.Message, Is.EqualTo("connect failed"));
+            Assert.That(trackingTransport.Disposed, Is.True, "The connected server's client/transport must be disposed on failure.");
+        });
+    }
+
+    private sealed class TrackingClientTransport(IClientTransport inner) : IClientTransport
+    {
+        public bool Disposed { get; private set; }
+
+        public string Name => inner.Name;
+
+        public async Task<ITransport> ConnectAsync(CancellationToken cancellationToken = default)
+            => new TrackingTransport(await inner.ConnectAsync(cancellationToken).ConfigureAwait(false), this);
+
+        private sealed class TrackingTransport(ITransport inner, TrackingClientTransport owner) : ITransport
+        {
+            public string? SessionId => inner.SessionId;
+
+            public System.Threading.Channels.ChannelReader<JsonRpcMessage> MessageReader => inner.MessageReader;
+
+            public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken)
+                => inner.SendMessageAsync(message, cancellationToken);
+
+            public async ValueTask DisposeAsync()
+            {
+                owner.Disposed = true;
+                await inner.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    private sealed class ThrowingClientTransport : IClientTransport
+    {
+        public string Name => "down";
+
+        public Task<ITransport> ConnectAsync(CancellationToken cancellationToken = default)
+            => throw new IOException("connect failed");
+    }
 }

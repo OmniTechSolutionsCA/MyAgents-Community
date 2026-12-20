@@ -628,6 +628,45 @@ public sealed class AspireControlPlaneEndpointTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
     }
 
+    [Test]
+    public async Task Backend_only_unscoped_host_serves_backend_routes_and_keeps_control_plane_routes_501()
+    {
+        var backend = new InMemoryAgentRunBackend();
+        await using var host = await ControlPlaneHost.StartBackendOnlyAsync(
+            backend,
+            opts => opts.AllowUnscopedAccess = true);
+
+        var submitResp = await host.SendAsync(
+            HttpMethod.Post,
+            "/myagents/runs",
+            tenant: null,
+            JsonContent.Create(new AgentRunRequest("h", "{}")));
+        Assert.That(submitResp.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        var submission = await submitResp.Content.ReadFromJsonAsync<AgentRunSubmission>();
+        Assert.That(submission, Is.Not.Null);
+
+        var getResp = await host.SendAsync(HttpMethod.Get, $"/myagents/runs/{submission!.RunId}", tenant: null);
+        var cancelResp = await host.SendAsync(HttpMethod.Post, $"/myagents/runs/{submission.RunId}/cancel", tenant: null);
+        var listResp = await host.SendAsync(HttpMethod.Get, "/myagents/runs", tenant: null);
+        var depthsResp = await host.SendAsync(HttpMethod.Get, "/myagents/runs/depths", tenant: null);
+        var replayResp = await host.SendAsync(HttpMethod.Post, $"/myagents/runs/{submission.RunId}/replay", tenant: null);
+        var replayBatchResp = await host.SendAsync(
+            HttpMethod.Post,
+            "/myagents/runs/replay-batch",
+            tenant: null,
+            JsonContent.Create(new AgentRunQuery()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(getResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(cancelResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(listResp.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
+            Assert.That(depthsResp.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
+            Assert.That(replayResp.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
+            Assert.That(replayBatchResp.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
+        });
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;
