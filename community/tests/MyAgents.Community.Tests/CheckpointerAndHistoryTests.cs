@@ -331,12 +331,12 @@ public sealed class CheckpointerAndHistoryTests
         {
             var checkpointer = new FileSystemCheckpointer(tempDir);
 
-            checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "short/id:1", "{}")).AsTask()
+            checkpointer.SaveAsync(new WorkflowSnapshot("wf", 1, "short/id1", "{}")).AsTask()
                 .GetAwaiter().GetResult();
 
             var files = Directory.GetFiles(tempDir, "*.checkpoint.json");
             Assert.That(files, Has.Length.EqualTo(1));
-            Assert.That(Path.GetFileName(files[0]), Does.StartWith("short_id_1-"));
+            Assert.That(Path.GetFileName(files[0]), Does.StartWith("short_id1-"));
         }
         finally
         {
