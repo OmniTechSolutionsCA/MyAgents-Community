@@ -55,10 +55,7 @@ public sealed class DelegateToSubagentTool : ITool
                 });
             }
 
-            var task = new SubagentTask(
-                TaskId: Guid.NewGuid().ToString("N"),
-                TargetAgentName: targetAgent,
-                Instructions: instructions);
+            var task = SubagentExecutionContext.CreateChildTask(targetAgent, instructions);
 
             var result = await _dispatcher.DelegateAsync(task, cancellationToken).ConfigureAwait(false);
 
@@ -134,10 +131,7 @@ public sealed class ForkSubagentTool : ITool
                 });
             }
 
-            var task = new SubagentTask(
-                TaskId: Guid.NewGuid().ToString("N"),
-                TargetAgentName: targetAgent,
-                Instructions: instructions);
+            var task = SubagentExecutionContext.CreateChildTask(targetAgent, instructions);
 
             var handle = await _dispatcher.ForkAsync(task, cancellationToken).ConfigureAwait(false);
 
