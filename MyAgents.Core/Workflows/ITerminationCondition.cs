@@ -53,9 +53,16 @@ public interface ITerminationCondition
     {
         public bool ShouldTerminate(AgentTurnResult result, int turnsCompleted)
         {
+            // Evaluate every condition even after one triggers, so stateful conditions
+            // (e.g. TokenBudgetTermination) observe every turn instead of being starved
+            // by an earlier condition short-circuiting the loop.
+            var any = false;
             foreach (var c in conditions)
-                if (c.ShouldTerminate(result, turnsCompleted)) return true;
-            return false;
+            {
+                if (c.ShouldTerminate(result, turnsCompleted))
+                    any = true;
+            }
+            return any;
         }
 
         public void Reset()
@@ -69,9 +76,16 @@ public interface ITerminationCondition
     {
         public bool ShouldTerminate(AgentTurnResult result, int turnsCompleted)
         {
+            // Evaluate every condition even after one returns false, so stateful conditions
+            // (e.g. TokenBudgetTermination) observe every turn instead of being starved
+            // by an earlier condition short-circuiting the loop.
+            var all = true;
             foreach (var c in conditions)
-                if (!c.ShouldTerminate(result, turnsCompleted)) return false;
-            return true;
+            {
+                if (!c.ShouldTerminate(result, turnsCompleted))
+                    all = false;
+            }
+            return all;
         }
 
         public void Reset()

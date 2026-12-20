@@ -77,6 +77,11 @@ public sealed class HybridMemoryRetriever : IHybridMemoryRetriever, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         ArgumentNullException.ThrowIfNull(query);
 
+        // Nothing requested: avoid building candidates and an invalid zero-capacity top-K heap
+        // (PriorityQueue.DequeueEnqueue throws "Queue empty" when MaxResults is 0).
+        if (query.MaxResults <= 0)
+            return Array.Empty<HybridMemorySearchResult>();
+
         await EnsureIndexPopulatedAsync(ns, cancellationToken).ConfigureAwait(false);
 
         var bm25Index = _bm25Indices.GetOrAdd(ns, _ => new BM25Index());
