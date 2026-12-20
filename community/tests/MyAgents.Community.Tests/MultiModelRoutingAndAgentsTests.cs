@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using MyAgents.Agents;
@@ -323,6 +325,255 @@ public sealed class MultiModelRoutingAndAgentsTests
         public bool ShouldTerminate(AgentTurnResult result, int hopsCompletedSoFar)
         {
             return result.Output.Any(m => m.Content?.Contains(text, StringComparison.OrdinalIgnoreCase) == true);
+        }
+    }
+
+    [Test]
+    public async Task SubagentTools_delegate_to_subagent_enforces_MaxDelegationDepth_and_prefixes_session_ids()
+    {
+        var recordedSessions = new ConcurrentQueue<string>();
+        HierarchicalSubagentDispatcher? dispatcher = null;
+        var sessionFactory = new ToolInvokingSubagentSessionFactory(
+            "delegate_to_subagent",
+            sessionId => recordedSessions.Enqueue(sessionId));
+
+        var definition = new AgentDefinition(
+            "looper",
+            [new SubagentDelegationFeature(new LazyDispatcherProxy(() => dispatcher!))]);
+
+        dispatcher = new HierarchicalSubagentDispatcher(
+            sessionFactory,
+            [definition],
+            new SubagentOrchestratorOptions
+            {
+                MaxDelegationDepth = 3,
+                PrefixSubagentSessionId = true,
+            });
+
+        var result = await dispatcher.DelegateAsync(
+            new SubagentTask("root-task", "looper", "start", ParentSessionId: "root", CurrentDepth: 1));
+
+        Assert.That(result.Status, Is.EqualTo(SubagentExecutionState.Completed));
+        using var finalDoc = JsonDocument.Parse(result.FinalOutput!);
+        Assert.That(finalDoc.RootElement.GetProperty("status").GetString(), Is.EqualTo("completed"));
+
+        // Walk down the nested tool outputs to the leaf where depth 4 was rejected.
+        var leaf = finalDoc.RootElement;
+        while (leaf.TryGetProperty("output", out var nested) && nested.ValueKind == JsonValueKind.String)
+        {
+            leaf = JsonDocument.Parse(nested.GetString()!).RootElement;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(leaf.GetProperty("status").GetString(), Is.EqualTo("error"));
+            Assert.That(leaf.GetProperty("error").GetString(), Does.Contain("Subagent delegation depth limit exceeded"));
+            Assert.That(recordedSessions.Count, Is.EqualTo(3));
+        });
+
+        var sessions = recordedSessions.ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sessions[0], Does.StartWith("root:sub:looper:"));
+            Assert.That(sessions[1], Does.StartWith($"{sessions[0]}:sub:looper:"));
+            Assert.That(sessions[2], Does.StartWith($"{sessions[1]}:sub:looper:"));
+        });
+    }
+
+    [Test]
+    public async Task SubagentTools_fork_subagent_enforces_MaxDelegationDepth_synchronously()
+    {
+        var recordedSessions = new ConcurrentQueue<string>();
+        HierarchicalSubagentDispatcher? dispatcher = null;
+        var sessionFactory = new ToolInvokingSubagentSessionFactory(
+            "fork_subagent",
+            sessionId => recordedSessions.Enqueue(sessionId));
+
+        var definition = new AgentDefinition(
+            "looper",
+            [new SubagentDelegationFeature(new LazyDispatcherProxy(() => dispatcher!))]);
+
+        dispatcher = new HierarchicalSubagentDispatcher(
+            sessionFactory,
+            [definition],
+            new SubagentOrchestratorOptions
+            {
+                MaxDelegationDepth = 2,
+                PrefixSubagentSessionId = true,
+            });
+
+        // Depth 1 -> forks Depth 2 -> tries to fork Depth 3, which must fail synchronously with status=error.
+        var handle = await dispatcher.ForkAsync(
+            new SubagentTask("root-fork", "looper", "start", ParentSessionId: "root", CurrentDepth: 1));
+
+        var rootResult = await WaitForTerminalResultAsync(dispatcher, handle.TaskId, TimeSpan.FromSeconds(10));
+        Assert.That(rootResult.Status, Is.EqualTo(SubagentExecutionState.Completed));
+
+        using var depth1Output = JsonDocument.Parse(rootResult.FinalOutput!);
+        Assert.That(depth1Output.RootElement.GetProperty("status").GetString(), Is.EqualTo("running"));
+        var depth2TaskId = depth1Output.RootElement.GetProperty("task_id").GetString()!;
+
+        var depth2Result = await WaitForTerminalResultAsync(dispatcher, depth2TaskId, TimeSpan.FromSeconds(10));
+        Assert.That(depth2Result.Status, Is.EqualTo(SubagentExecutionState.Completed));
+
+        using var depth2Output = JsonDocument.Parse(depth2Result.FinalOutput!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(depth2Output.RootElement.GetProperty("status").GetString(), Is.EqualTo("error"));
+            Assert.That(depth2Output.RootElement.GetProperty("error").GetString(), Does.Contain("Subagent delegation depth limit exceeded"));
+            Assert.That(recordedSessions.Count, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task SubagentTools_parallel_siblings_preserve_independent_depth_frames()
+    {
+        var recordedSessions = new ConcurrentQueue<string>();
+        HierarchicalSubagentDispatcher? dispatcher = null;
+        var sessionFactory = new ToolInvokingSubagentSessionFactory(
+            "delegate_to_subagent",
+            sessionId => recordedSessions.Enqueue(sessionId));
+
+        var definition = new AgentDefinition(
+            "looper",
+            [new SubagentDelegationFeature(new LazyDispatcherProxy(() => dispatcher!))]);
+
+        dispatcher = new HierarchicalSubagentDispatcher(
+            sessionFactory,
+            [definition],
+            new SubagentOrchestratorOptions
+            {
+                MaxDelegationDepth = 2,
+                PrefixSubagentSessionId = true,
+            });
+
+        var siblingTasks = Enumerable.Range(0, 4)
+            .Select(i => dispatcher.DelegateAsync(
+                new SubagentTask($"sib-{i}", "looper", "go", ParentSessionId: $"parent-{i}", CurrentDepth: 1)).AsTask())
+            .ToArray();
+
+        var results = await Task.WhenAll(siblingTasks);
+        Assert.That(results.All(r => r.Status == SubagentExecutionState.Completed), Is.True);
+        Assert.That(recordedSessions.Count, Is.EqualTo(8));
+    }
+
+    [Test]
+    public async Task SubagentTools_streaming_delegation_enforces_MaxDelegationDepth()
+    {
+        var recordedSessions = new ConcurrentQueue<string>();
+        HierarchicalSubagentDispatcher? dispatcher = null;
+        var sessionFactory = new ToolInvokingSubagentSessionFactory(
+            "delegate_to_subagent",
+            sessionId => recordedSessions.Enqueue(sessionId));
+
+        var definition = new AgentDefinition(
+            "looper",
+            [new SubagentDelegationFeature(new LazyDispatcherProxy(() => dispatcher!))]);
+
+        dispatcher = new HierarchicalSubagentDispatcher(
+            sessionFactory,
+            [definition],
+            new SubagentOrchestratorOptions
+            {
+                MaxDelegationDepth = 2,
+                PrefixSubagentSessionId = true,
+            });
+
+        var outputs = new List<AgentTurnResult>();
+        await foreach (var turn in dispatcher.DelegateStreamingAsync(
+            new SubagentTask("stream-root", "looper", "start", ParentSessionId: "root", CurrentDepth: 1)))
+        {
+            outputs.Add(turn);
+        }
+
+        Assert.That(outputs, Has.Count.EqualTo(1));
+        using var doc1 = JsonDocument.Parse(outputs[0].Output[0].Content!);
+        using var doc2 = JsonDocument.Parse(doc1.RootElement.GetProperty("output").GetString()!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(doc2.RootElement.GetProperty("status").GetString(), Is.EqualTo("error"));
+            Assert.That(doc2.RootElement.GetProperty("error").GetString(), Does.Contain("Subagent delegation depth limit exceeded"));
+            Assert.That(recordedSessions.Count, Is.EqualTo(2));
+        });
+    }
+
+    private sealed class LazyDispatcherProxy(Func<ISubagentDispatcher> resolve) : ISubagentDispatcher
+    {
+        public ValueTask<SubagentResult> DelegateAsync(SubagentTask task, CancellationToken cancellationToken = default)
+            => resolve().DelegateAsync(task, cancellationToken);
+
+        public IAsyncEnumerable<AgentTurnResult> DelegateStreamingAsync(SubagentTask task, CancellationToken cancellationToken = default)
+            => resolve().DelegateStreamingAsync(task, cancellationToken);
+
+        public ValueTask<SubagentTaskHandle> ForkAsync(SubagentTask task, CancellationToken cancellationToken = default)
+            => resolve().ForkAsync(task, cancellationToken);
+
+        public ValueTask<SubagentResult?> GetTaskResultAsync(string taskId, CancellationToken cancellationToken = default)
+            => resolve().GetTaskResultAsync(taskId, cancellationToken);
+
+        public ValueTask<bool> CancelTaskAsync(string taskId, CancellationToken cancellationToken = default)
+            => resolve().CancelTaskAsync(taskId, cancellationToken);
+
+        public IReadOnlyList<string> GetAvailableSubagentNames()
+            => resolve().GetAvailableSubagentNames();
+
+        public AgentDefinition? GetSubagentDefinition(string agentName)
+            => resolve().GetSubagentDefinition(agentName);
+    }
+
+    private sealed class ToolInvokingSubagentSessionFactory(
+        string toolName,
+        Action<string> onInvoke) : IAgentSessionFactory
+    {
+        private int _invocationCount;
+
+        public IAgentSession CreateSession(string sessionId, AgentDefinition definition)
+            => new ToolInvokingSession(sessionId, definition, toolName, onInvoke, () => Interlocked.Increment(ref _invocationCount));
+
+        private sealed class ToolInvokingSession(
+            string sessionId,
+            AgentDefinition definition,
+            string toolName,
+            Action<string> onInvoke,
+            Func<int> nextInvocation) : IAgentSession
+        {
+            public string SessionId => sessionId;
+            public IReadOnlyList<IAgentCapability> Capabilities => [];
+
+            public async ValueTask<AgentTurnResult> InvokeAsync(
+                IReadOnlyList<AgentMessage> messages,
+                CancellationToken cancellationToken = default)
+            {
+                if (nextInvocation() > 20)
+                {
+                    throw new InvalidOperationException("Unbounded subagent recursion detected in test.");
+                }
+
+                onInvoke(sessionId);
+
+                var assembly = new AgentAssembly();
+                foreach (var feature in definition.Features)
+                {
+                    feature.Contribute(assembly);
+                }
+
+                var tool = assembly.Tools.Build().First(t => t.Name == toolName);
+                var payload = JsonSerializer.Serialize(new { target_agent = definition.Name, instructions = "step" });
+                var toolOutput = await tool.InvokeAsync(payload, cancellationToken).ConfigureAwait(false);
+                return new AgentTurnResult(
+                    [AgentMessage.FromText("assistant", toolOutput)],
+                    new AgentTurnTelemetry(TimeSpan.Zero));
+            }
+
+            public async IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
+                IReadOnlyList<AgentMessage> messages,
+                [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+            {
+                yield return await InvokeAsync(messages, cancellationToken).ConfigureAwait(false);
+            }
+
+            public void Dispose() { }
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         }
     }
 }

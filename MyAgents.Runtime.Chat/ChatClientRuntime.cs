@@ -269,6 +269,13 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
                 throw new InvalidOperationException("The chat client runtime did not complete the turn.");
             }
+            catch (Exception ex)
+            {
+                // The agent.turn span is the only turn span without TelemetryFeature, so a failed
+                // turn must not end with an Unset status while the turn-errors metric says failure.
+                turnActivity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                throw;
+            }
             finally
             {
                 RecordTurnTelemetry(started, promptTokens, completionTokens, turnSucceeded, modelId);

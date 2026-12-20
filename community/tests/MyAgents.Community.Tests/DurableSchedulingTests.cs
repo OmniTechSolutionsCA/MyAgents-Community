@@ -84,6 +84,80 @@ public sealed class DurableSchedulingTests
     }
 
     [Test]
+    public async Task SqliteAgentScheduleStore_rejects_scope_change_on_upsert()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "scope-ownership.db");
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "scoped-job",
+            CronExpression: "0 * * * *",
+            HandlerId: "owner-handler",
+            InputJson: "{}",
+            ScopeKey: "tenant-a"));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                ScheduleId: "scoped-job",
+                CronExpression: "* * * * *",
+                HandlerId: "other-handler",
+                InputJson: "{\"owner\":\"tenant-b\"}",
+                ScopeKey: "tenant-b")));
+
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                ScheduleId: "scoped-job",
+                CronExpression: "* * * * *",
+                HandlerId: "unscoped-handler",
+                InputJson: "{}",
+                ScopeKey: null)));
+
+        var stored = await store.GetAsync("scoped-job");
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored?.Definition.ScopeKey, Is.EqualTo("tenant-a"));
+            Assert.That(stored?.Definition.HandlerId, Is.EqualTo("owner-handler"));
+            Assert.That(stored?.Definition.CronExpression, Is.EqualTo("0 * * * *"));
+        });
+
+        // Same-scope updates still work.
+        var updated = await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "scoped-job",
+            CronExpression: "15 * * * *",
+            HandlerId: "updated-handler",
+            InputJson: "{\"v\":2}",
+            ScopeKey: "tenant-a"));
+        Assert.That(updated.Definition.HandlerId, Is.EqualTo("updated-handler"));
+
+        // Null-to-null unscoped updates remain allowed, but transitioning null <-> scoped is rejected.
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "unscoped-job",
+            CronExpression: "0 * * * *",
+            HandlerId: "legacy-handler",
+            InputJson: "{}",
+            ScopeKey: null));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await store.UpsertAsync(new AgentScheduleDefinition(
+                ScheduleId: "unscoped-job",
+                CronExpression: "* * * * *",
+                HandlerId: "tenant-handler",
+                InputJson: "{}",
+                ScopeKey: "tenant-a")));
+        var unscoped = await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "unscoped-job",
+            CronExpression: "*/5 * * * *",
+            HandlerId: "legacy-handler-2",
+            InputJson: "{\"v\":2}",
+            ScopeKey: null));
+        Assert.Multiple(() =>
+        {
+            Assert.That(unscoped.Definition.ScopeKey, Is.Null);
+            Assert.That(unscoped.Definition.HandlerId, Is.EqualTo("legacy-handler-2"));
+        });
+    }
+
+    [Test]
     public async Task Two_concurrent_scheduler_instances_submit_at_most_one_run_per_occurrence()
     {
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));

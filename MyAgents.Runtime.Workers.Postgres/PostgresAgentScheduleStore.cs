@@ -100,39 +100,62 @@ public sealed class PostgresAgentScheduleStore : IAgentScheduleStore, IAsyncDisp
         var nowUtc = _timeProvider.GetUtcNow().ToUniversalTime();
         var nextRunAtUtc = cron.GetNextOccurrenceUtc(nowUtc);
 
-        await using var cmd = _dataSource.CreateCommand("""
-            INSERT INTO agent_schedules (
-                schedule_id, cron_expression, handler_id, input_json, scope_key,
-                max_attempts, missed_policy, status, next_run_at_utc, last_triggered_at_utc,
-                created_at_utc, updated_at_utc)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULL, $10, $10)
-            ON CONFLICT (schedule_id) DO UPDATE SET
-                cron_expression = EXCLUDED.cron_expression,
-                handler_id = EXCLUDED.handler_id,
-                input_json = EXCLUDED.input_json,
-                scope_key = EXCLUDED.scope_key,
-                max_attempts = EXCLUDED.max_attempts,
-                missed_policy = EXCLUDED.missed_policy,
-                next_run_at_utc = EXCLUDED.next_run_at_utc,
-                updated_at_utc = EXCLUDED.updated_at_utc
-            RETURNING schedule_id, cron_expression, handler_id, input_json, scope_key,
-                      max_attempts, missed_policy, status, next_run_at_utc, last_triggered_at_utc,
-                      created_at_utc, updated_at_utc;
-            """);
-        cmd.Parameters.AddWithValue(definition.ScheduleId);
-        cmd.Parameters.AddWithValue(cron.Expression);
-        cmd.Parameters.AddWithValue(definition.HandlerId);
-        cmd.Parameters.AddWithValue(definition.InputJson);
-        cmd.Parameters.AddWithValue((object?)definition.ScopeKey ?? DBNull.Value);
-        cmd.Parameters.AddWithValue(definition.MaxAttempts);
-        cmd.Parameters.AddWithValue((int)definition.MissedPolicy);
-        cmd.Parameters.AddWithValue((int)AgentScheduleStatus.Active);
-        cmd.Parameters.AddWithValue(nextRunAtUtc);
-        cmd.Parameters.AddWithValue(nowUtc);
+        for (var attempt = 0; ; attempt++)
+        {
+            await using var cmd = _dataSource.CreateCommand("""
+                INSERT INTO agent_schedules (
+                    schedule_id, cron_expression, handler_id, input_json, scope_key,
+                    max_attempts, missed_policy, status, next_run_at_utc, last_triggered_at_utc,
+                    created_at_utc, updated_at_utc)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULL, $10, $10)
+                ON CONFLICT (schedule_id) DO UPDATE SET
+                    cron_expression = EXCLUDED.cron_expression,
+                    handler_id = EXCLUDED.handler_id,
+                    input_json = EXCLUDED.input_json,
+                    scope_key = EXCLUDED.scope_key,
+                    max_attempts = EXCLUDED.max_attempts,
+                    missed_policy = EXCLUDED.missed_policy,
+                    next_run_at_utc = EXCLUDED.next_run_at_utc,
+                    updated_at_utc = EXCLUDED.updated_at_utc
+                WHERE agent_schedules.scope_key IS NOT DISTINCT FROM EXCLUDED.scope_key
+                RETURNING schedule_id, cron_expression, handler_id, input_json, scope_key,
+                          max_attempts, missed_policy, status, next_run_at_utc, last_triggered_at_utc,
+                          created_at_utc, updated_at_utc;
+                """);
+            cmd.Parameters.AddWithValue(definition.ScheduleId);
+            cmd.Parameters.AddWithValue(cron.Expression);
+            cmd.Parameters.AddWithValue(definition.HandlerId);
+            cmd.Parameters.AddWithValue(definition.InputJson);
+            cmd.Parameters.AddWithValue((object?)definition.ScopeKey ?? DBNull.Value);
+            cmd.Parameters.AddWithValue(definition.MaxAttempts);
+            cmd.Parameters.AddWithValue((int)definition.MissedPolicy);
+            cmd.Parameters.AddWithValue((int)AgentScheduleStatus.Active);
+            cmd.Parameters.AddWithValue(nextRunAtUtc);
+            cmd.Parameters.AddWithValue(nowUtc);
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-        return ReadRecord(reader);
+            AgentScheduleRecord? updated = null;
+            await using (var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    updated = ReadRecord(reader);
+            }
+
+            if (updated is not null)
+                return updated;
+
+            var existing = await GetAsync(definition.ScheduleId, cancellationToken).ConfigureAwait(false);
+            if (existing is not null)
+            {
+                throw new UnauthorizedAccessException(
+                    $"Schedule '{definition.ScheduleId}' belongs to a different scope.");
+            }
+
+            if (attempt >= 2)
+            {
+                throw new InvalidOperationException(
+                    $"Schedule '{definition.ScheduleId}' changed concurrently during upsert.");
+            }
+        }
     }
 
     /// <inheritdoc />

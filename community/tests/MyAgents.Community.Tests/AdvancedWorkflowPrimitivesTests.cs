@@ -391,4 +391,60 @@ public sealed class AdvancedWorkflowPrimitivesTests
         Assert.That(selected, Is.Not.Null);
         Assert.That(selected!.Candidate.CandidateId, Is.EqualTo("model-fast"));
     }
+
+    [Test]
+    public void AllTermination_evaluates_stateful_conditions_even_after_one_returns_false()
+    {
+        var condition = ITerminationCondition.All(
+            new TextMentionTermination("DONE"),
+            new TokenBudgetTermination(100));
+        var telemetry = new AgentTurnTelemetry(TimeSpan.Zero, PromptTokens: 60, CompletionTokens: 0);
+
+        var turn1 = new AgentTurnResult([AgentMessage.FromText("assistant", "still working")], telemetry);
+        var turn2 = new AgentTurnResult([AgentMessage.FromText("assistant", "DONE")], telemetry);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(condition.ShouldTerminate(turn1, 1), Is.False);
+            Assert.That(condition.ShouldTerminate(turn2, 2), Is.True);
+        });
+    }
+
+    [Test]
+    public void AnyTermination_evaluates_stateful_conditions_even_after_one_triggers()
+    {
+        var condition = ITerminationCondition.Any(
+            new TextMentionTermination("DONE"),
+            new TokenBudgetTermination(100));
+        var telemetry = new AgentTurnTelemetry(TimeSpan.Zero, PromptTokens: 60, CompletionTokens: 0);
+
+        var turn1 = new AgentTurnResult([AgentMessage.FromText("assistant", "DONE")], telemetry);
+        var turn2 = new AgentTurnResult([AgentMessage.FromText("assistant", "still working")], telemetry);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(condition.ShouldTerminate(turn1, 1), Is.True);
+            Assert.That(condition.ShouldTerminate(turn2, 2), Is.True);
+        });
+    }
+
+    [Test]
+    public void Composite_termination_Reset_resets_stateful_conditions()
+    {
+        var condition = ITerminationCondition.All(
+            new TextMentionTermination("DONE"),
+            new TokenBudgetTermination(100));
+        var telemetry = new AgentTurnTelemetry(TimeSpan.Zero, PromptTokens: 60, CompletionTokens: 0);
+
+        var turn1 = new AgentTurnResult([AgentMessage.FromText("assistant", "still working")], telemetry);
+        var turn2 = new AgentTurnResult([AgentMessage.FromText("assistant", "DONE")], telemetry);
+
+        Assert.That(condition.ShouldTerminate(turn1, 1), Is.False);
+        Assert.That(condition.ShouldTerminate(turn2, 2), Is.True);
+
+        condition.Reset();
+
+        Assert.That(condition.ShouldTerminate(turn2, 1), Is.False,
+            "After Reset the token budget must start from zero again.");
+    }
 }

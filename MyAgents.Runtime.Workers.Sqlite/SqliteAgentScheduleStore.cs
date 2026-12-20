@@ -48,6 +48,13 @@ public sealed class SqliteAgentScheduleStore : IAgentScheduleStore
         using var transaction = connection.BeginTransaction(deferred: false);
 
         var existing = await GetCoreAsync(connection, transaction, definition.ScheduleId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null &&
+            !string.Equals(existing.Definition.ScopeKey, definition.ScopeKey, StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                $"Schedule '{definition.ScheduleId}' belongs to a different scope.");
+        }
+
         var createdAtUtc = existing?.CreatedAtUtc ?? nowUtc;
         var status = existing?.Status ?? AgentScheduleStatus.Active;
         var lastTriggered = existing?.LastTriggeredAtUtc;

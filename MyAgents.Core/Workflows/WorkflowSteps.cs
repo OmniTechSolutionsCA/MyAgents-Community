@@ -239,7 +239,10 @@ public static class WorkflowSteps
 
         var snapshot = session.CreateSnapshot() with
         {
-            PendingHumanInput = new HumanInputRequest(stepId, prompt)
+            PendingHumanInput = new HumanInputRequest(stepId, prompt),
+            // A human-input pause carries only the human-input request; clear any
+            // already-decided tool approval left on the resumed session's snapshot.
+            PendingToolApproval = null
         };
         throw new HumanInputRequiredException(snapshot);
     }
@@ -258,7 +261,10 @@ public static class WorkflowSteps
 
         var snapshot = session.CreateSnapshot() with
         {
-            PendingToolApproval = approval
+            PendingToolApproval = approval,
+            // A tool-approval pause carries only the approval request; clear any
+            // human-input request left on the resumed session's snapshot.
+            PendingHumanInput = null
         };
 
         throw new HumanInputRequiredException(snapshot);

@@ -202,4 +202,176 @@ public sealed class WorkflowHostTests
             Assert.That(finalState.ResultList, Does.Contain("handoff:agent2-handoff-final"));
         });
     }
+
+    [Test]
+    public async Task WorkflowHost_resume_rejects_snapshot_with_mismatched_state_version()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        var host = new WorkflowHost(factory);
+
+        var workflow = new HumanInTheLoopWorkflow();
+        WorkflowSnapshot? snapshot = null;
+        try
+        {
+            await host.RunAsync(workflow, new PipelineState());
+            Assert.Fail("Workflow should have paused for human input.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            snapshot = ex.Snapshot;
+        }
+
+        Assert.That(snapshot, Is.Not.Null);
+        var newerWorkflow = new VersionedWorkflow("hitl-workflow", stateVersion: 2);
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.ResumeAsync(newerWorkflow, snapshot!));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.ResumeWithInputAsync(newerWorkflow, snapshot!, "Yes, approved!"));
+    }
+
+    [Test]
+    public async Task WorkflowHost_human_input_pause_after_tool_approval_resume_clears_decided_approval()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        var host = new WorkflowHost(factory);
+
+        var workflow = new ToolApprovalThenHumanInputWorkflow();
+
+        WorkflowSnapshot? approvalSnapshot = null;
+        try
+        {
+            await host.RunAsync(workflow, new PipelineState());
+            Assert.Fail("Workflow should have paused for tool approval.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            approvalSnapshot = ex.Snapshot;
+        }
+
+        Assert.That(approvalSnapshot, Is.Not.Null);
+        Assert.That(approvalSnapshot!.PendingToolApproval, Is.Not.Null);
+
+        HumanInputRequiredException? inputException = null;
+        try
+        {
+            await host.ResumeWithToolApprovalAsync(workflow, approvalSnapshot, ToolApprovalDecision.Approve("operator authorized"));
+            Assert.Fail("Workflow should have paused for human input.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            inputException = ex;
+        }
+
+        Assert.That(inputException, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(inputException!.Snapshot.PendingToolApproval, Is.Null);
+            Assert.That(inputException.Snapshot.PendingHumanInput?.StepId, Is.EqualTo("post-approval-question"));
+            Assert.That(inputException.Message, Does.Contain("post-approval-question"));
+            Assert.That(inputException.Message, Does.Not.Contain("tool approval"));
+        });
+    }
+
+    [Test]
+    public async Task WorkflowHost_tool_approval_pause_after_human_input_resume_clears_human_input()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        var host = new WorkflowHost(factory);
+
+        var workflow = new HumanInputThenToolApprovalWorkflow();
+
+        WorkflowSnapshot? inputSnapshot = null;
+        try
+        {
+            await host.RunAsync(workflow, new PipelineState());
+            Assert.Fail("Workflow should have paused for human input.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            inputSnapshot = ex.Snapshot;
+        }
+
+        Assert.That(inputSnapshot, Is.Not.Null);
+
+        HumanInputRequiredException? approvalException = null;
+        try
+        {
+            await host.ResumeWithInputAsync(workflow, inputSnapshot!, "yes");
+            Assert.Fail("Workflow should have paused for tool approval.");
+        }
+        catch (HumanInputRequiredException ex)
+        {
+            approvalException = ex;
+        }
+
+        Assert.That(approvalException, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(approvalException!.Snapshot.PendingHumanInput, Is.Null);
+            Assert.That(approvalException.Snapshot.PendingToolApproval, Is.Not.Null);
+            Assert.That(approvalException.Message, Does.Contain("tool approval"));
+        });
+    }
+
+    [Test]
+    public void HumanInputRequiredException_rejects_null_snapshot_with_ArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() => new HumanInputRequiredException(null!));
+
+        Assert.That(ex!.ParamName, Is.EqualTo("snapshot"));
+    }
+
+    private sealed class ToolApprovalThenHumanInputWorkflow : IWorkflow<PipelineState>
+    {
+        public string Id => "approval-then-input-workflow";
+        public int StateVersion => 1;
+
+        public async ValueTask RunAsync(IWorkflowSession<PipelineState> session, CancellationToken cancellationToken = default)
+        {
+            if (session is IWorkflowApprovalContext approvalContext &&
+                approvalContext.GetPendingToolApproval()?.Decision.Status == ToolApprovalStatus.Approved)
+            {
+                await WorkflowSteps.RequestHumanInputAsync(session, "post-approval-question", "Anything else?", cancellationToken);
+                return;
+            }
+
+            var request = new ToolApprovalRequest("req-2", session.SessionId, "deploy_prod", "{}", DateTimeOffset.UtcNow);
+            var pending = new PendingToolApproval("req-2", request, ToolApprovalDecision.Pending("admin approval needed"));
+            await WorkflowSteps.RequestToolApprovalAsync(session, pending, cancellationToken);
+        }
+    }
+
+    private sealed class HumanInputThenToolApprovalWorkflow : IWorkflow<PipelineState>
+    {
+        public string Id => "input-then-approval-workflow";
+        public int StateVersion => 1;
+
+        public async ValueTask RunAsync(IWorkflowSession<PipelineState> session, CancellationToken cancellationToken = default)
+        {
+            if (session.GetPendingHumanInput() is not null)
+            {
+                var request = new ToolApprovalRequest("req-3", session.SessionId, "deploy_prod", "{}", DateTimeOffset.UtcNow);
+                var pending = new PendingToolApproval("req-3", request, ToolApprovalDecision.Pending("admin approval needed"));
+                await WorkflowSteps.RequestToolApprovalAsync(session, pending, cancellationToken);
+                return;
+            }
+
+            await WorkflowSteps.RequestHumanInputAsync(session, "ask-first", "Proceed?", cancellationToken);
+        }
+    }
+
+    private sealed class VersionedWorkflow(string id, int stateVersion) : IWorkflow<PipelineState>
+    {
+        public string Id => id;
+        public int StateVersion => stateVersion;
+        public ValueTask RunAsync(IWorkflowSession<PipelineState> session, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("Workflow should not run when the snapshot version mismatches.");
+    }
 }
