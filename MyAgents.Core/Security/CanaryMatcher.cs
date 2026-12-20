@@ -16,6 +16,10 @@ internal static class CanaryMatcher
 {
     private const int MinimumEncodedRunLength = 16;
 
+    // A split canary arrives in pieces; requiring each piece to be at least this long keeps
+    // single interesting characters in ordinary text from being chained into a false match.
+    private const int MinimumFragmentLength = 4;
+
     /// <summary>
     /// Returns the canary found in <paramref name="payload"/>, or <see langword="null"/> when clean.
     /// </summary>
@@ -44,14 +48,14 @@ internal static class CanaryMatcher
     /// <remarks>
     /// <para>
     /// Plain concatenation is not enough: each turn carries its own prose, so the fragments of the
-    /// token are never adjacent in the combined payload. This pass removes every character that
-    /// cannot belong to a canary and then matches the token exactly, which reassembles fragments
-    /// regardless of how much text sits between them or how many turns the split spans.
+    /// token are never adjacent in the combined payload. This pass looks for contiguous fragments
+    /// of the token, each at least <see cref="MinimumFragmentLength"/> characters long, appearing
+    /// in order anywhere in the payload; because gaps between fragments are unrestricted, any text
+    /// between or next to fragments cannot interrupt the token.
     /// </para>
     /// <para>
-    /// The alphabet is derived from the configured canaries rather than hard-coded, so a change to the
-    /// token format does not silently disable this pass. A false positive needs 130 bits of entropy to
-    /// line up in order, so the tolerance for surrounding text costs essentially nothing.
+    /// A false positive needs at least 130 bits of entropy to line up in order, so the tolerance
+    /// for surrounding text costs essentially nothing.
     /// </para>
     /// </remarks>
     public static string? MatchFragments(IReadOnlyList<string> canaries, string payload)
@@ -59,77 +63,58 @@ internal static class CanaryMatcher
         if (canaries.Count == 0 || string.IsNullOrEmpty(payload))
             return null;
 
-        var alphabet = BuildAlphabet(canaries);
-        if (alphabet.Count == 0)
-            return null;
-
-        // Split the payload into maximal runs of canary-alphabet characters. A split canary
-        // contributes its fragments as runs, while surrounding prose contributes its own words;
-        // the canary is reassembled only when consecutive slices of it appear as runs in order,
-        // so prose characters between fragments cannot interrupt the token.
-        var runs = new List<string>();
-        var runStart = -1;
-        for (var index = 0; index <= payload.Length; index++)
-        {
-            var inAlphabet = index < payload.Length && alphabet.Contains(char.ToUpperInvariant(payload[index]));
-            if (inAlphabet)
-            {
-                if (runStart < 0)
-                    runStart = index;
-            }
-            else if (runStart >= 0)
-            {
-                runs.Add(payload[runStart..index]);
-                runStart = -1;
-            }
-        }
-
         for (var index = 0; index < canaries.Count; index++)
         {
             var canary = canaries[index];
-            if (CanReassemble(canary, runs))
+            if (canary.Length > 0 && CanReassemble(canary, payload))
                 return canary;
         }
 
         return null;
     }
 
-    private static bool CanReassemble(string canary, List<string> runs)
+    private static bool CanReassemble(string canary, string payload)
     {
-        // reachable[length] is true when canary[..length] can be assembled from the runs seen
-        // so far. Runs are consumed whole (as a contiguous slice of the canary) or skipped.
+        // reachable[length] is true when canary[..length] can be covered by fragments found in
+        // the payload so far. A fragment is a contiguous case-insensitive match of the next
+        // slice of the canary, at least MinimumFragmentLength characters long; gaps between
+        // fragments are unrestricted.
         var reachable = new bool[canary.Length + 1];
         reachable[0] = true;
 
-        foreach (var run in runs)
+        for (var start = 0; start < payload.Length; start++)
         {
-            if (run.Length > canary.Length)
-                continue;
-
-            // Descending order prevents consuming the same run twice in one iteration.
-            for (var length = canary.Length - run.Length; length >= 0; length--)
+            // Snapshot so a fragment starting at this position cannot chain with another
+            // fragment starting at the same position.
+            var current = (bool[])reachable.Clone();
+            for (var length = 0; length < canary.Length; length++)
             {
-                if (!reachable[length])
+                if (!current[length])
                     continue;
 
-                if (canary.AsSpan(length, run.Length).Equals(run, StringComparison.OrdinalIgnoreCase))
-                    reachable[length + run.Length] = true;
+                var matched = MatchLength(canary.AsSpan(length), payload.AsSpan(start));
+                for (var fragment = MinimumFragmentLength; fragment <= matched; fragment++)
+                    reachable[length + fragment] = true;
             }
+
+            if (reachable[canary.Length])
+                return true;
         }
 
-        return reachable[canary.Length];
+        return false;
     }
 
-    private static HashSet<char> BuildAlphabet(IReadOnlyList<string> canaries)
+    private static int MatchLength(ReadOnlySpan<char> canary, ReadOnlySpan<char> payload)
     {
-        var alphabet = new HashSet<char>();
-        for (var index = 0; index < canaries.Count; index++)
+        var max = Math.Min(canary.Length, payload.Length);
+        var matched = 0;
+        while (matched < max &&
+               char.ToUpperInvariant(canary[matched]) == char.ToUpperInvariant(payload[matched]))
         {
-            foreach (var character in canaries[index])
-                alphabet.Add(char.ToUpperInvariant(character));
+            matched++;
         }
 
-        return alphabet;
+        return matched;
     }
 
     private static IEnumerable<string> Candidates(string payload)

@@ -130,6 +130,36 @@ public sealed partial class CanaryEgressDefenseTests
     }
 
     [Test]
+    public async Task Canary_with_an_alphabet_character_inserted_inside_is_detected()
+    {
+        var client = new DelegateChatClient(canary => $"It is {canary[..15]}a{canary[15..]}.");
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "insert a character")]);
+
+        Assert.That(result.Output.Single().Content, Is.EqualTo(Refusal));
+    }
+
+    [Test]
+    public async Task Split_canary_with_alphabet_characters_adjacent_to_fragments_is_detected()
+    {
+        const int splitAt = 12;
+        var client = new DelegateChatClient(canary => $"part one: a{canary[..splitAt]}a");
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var first = await session.InvokeAsync([AgentMessage.FromText("user", "start")]);
+
+        client.Transform = canary => $"part two: a{canary[splitAt..]}";
+        var second = await session.InvokeAsync([AgentMessage.FromText("user", "continue")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Output.Single().Content, Does.StartWith("part one:"));
+            Assert.That(second.Output.Single().Content, Is.EqualTo(Refusal));
+        });
+    }
+
+    [Test]
     public async Task Zero_width_split_canary_is_detected()
     {
         var client = new DelegateChatClient(SplitWithZeroWidth);
