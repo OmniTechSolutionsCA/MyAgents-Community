@@ -12,6 +12,18 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
 {
     public const string DefaultNamespace = "episodic-memory";
 
+    // Metadata keys owned by the store; caller metadata may not override them on write, and
+    // they are not surfaced in EpisodicMemoryEntry.Metadata on read.
+    private static readonly HashSet<string> s_reservedMetadataKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "session_id",
+        "summary",
+        "key_facts",
+        "entities",
+        "salience",
+        "timestamp",
+    };
+
     private readonly IMemoryStore _underlyingStore;
     private readonly IHybridMemoryRetriever _retriever;
     private readonly string _namespace;
@@ -43,13 +55,43 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var hybridQuery = new HybridMemoryQuery(
-            QueryText: query.Query,
-            MaxResults: query.MaxEpisodes * 3);
+        if (query.MaxEpisodes <= 0)
+            return Array.Empty<EpisodicMemoryEntry>();
 
-        var searchResults = await _retriever.SearchHybridAsync(_namespace, hybridQuery, cancellationToken).ConfigureAwait(false);
+        // Push the session filter down into the retriever so non-matching sessions cannot
+        // crowd out the requested session before top-K selection.
+        var metadataFilters = string.IsNullOrWhiteSpace(query.SessionIdFilter)
+            ? null
+            : new Dictionary<string, string> { ["session_id"] = query.SessionIdFilter };
+
         var now = DateTimeOffset.UtcNow;
+        var maxResults = query.MaxEpisodes * 3;
+        while (true)
+        {
+            var hybridQuery = new HybridMemoryQuery(
+                QueryText: query.Query,
+                MaxResults: maxResults,
+                MetadataFilters: metadataFilters);
 
+            var searchResults = await _retriever.SearchHybridAsync(_namespace, hybridQuery, cancellationToken).ConfigureAwait(false);
+
+            var episodes = FilterRecall(searchResults, query, now);
+
+            // Stop when we have enough episodes, or when the retriever returned fewer
+            // candidates than requested (the matching pool is exhausted, so widening again
+            // cannot add results).
+            if (episodes.Count >= query.MaxEpisodes || searchResults.Count < maxResults)
+                return episodes;
+
+            maxResults = (int)Math.Min((long)maxResults * 3, int.MaxValue);
+        }
+    }
+
+    private static List<EpisodicMemoryEntry> FilterRecall(
+        IReadOnlyList<HybridMemorySearchResult> searchResults,
+        EpisodicRecallQuery query,
+        DateTimeOffset now)
+    {
         var episodes = new List<EpisodicMemoryEntry>();
         foreach (var r in searchResults)
         {
@@ -153,15 +195,9 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
         var entitiesText = episode.Entities.Count > 0 ? $"Entities: {string.Join(", ", episode.Entities)}" : string.Empty;
         var combinedContent = $"{episode.Summary}\n{factsText}\n{entitiesText}".Trim();
 
-        var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["session_id"] = episode.SessionId,
-            ["key_facts"] = JsonSerializer.Serialize(episode.KeyFacts),
-            ["entities"] = JsonSerializer.Serialize(episode.Entities),
-            ["salience"] = episode.Salience.ToString("R", CultureInfo.InvariantCulture),
-            ["timestamp"] = episode.Timestamp.ToString("O")
-        };
-
+        // Copy caller metadata first, then write the store's reserved keys so caller keys
+        // such as "session_id" or "salience" cannot overwrite the fields the store owns.
+        var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (episode.Metadata is not null)
         {
             foreach (var (k, v) in episode.Metadata)
@@ -169,6 +205,15 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
                 metadata[k] = v;
             }
         }
+
+        metadata["session_id"] = episode.SessionId;
+        // The summary is kept separately because Content also carries the facts/entities text
+        // for retrieval; this lets reads restore the original summary.
+        metadata["summary"] = episode.Summary;
+        metadata["key_facts"] = JsonSerializer.Serialize(episode.KeyFacts);
+        metadata["entities"] = JsonSerializer.Serialize(episode.Entities);
+        metadata["salience"] = episode.Salience.ToString("R", CultureInfo.InvariantCulture);
+        metadata["timestamp"] = episode.Timestamp.ToString("O");
 
         return new MemoryEntry(
             Key: episode.EpisodeId,
@@ -186,10 +231,26 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
         }
 
         var sessionId = sidObj;
+        var summary = entry.Metadata.TryGetValue("summary", out var summaryObj) && summaryObj is not null
+            ? summaryObj
+            : entry.Content;
+
+        Dictionary<string, string>? callerMetadata = null;
+        foreach (var (k, v) in entry.Metadata)
+        {
+            if (s_reservedMetadataKeys.Contains(k))
+                continue;
+            callerMetadata ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            callerMetadata[k] = v;
+        }
         var salience = 1.0;
         if (entry.Metadata.TryGetValue("salience", out var salStr) && !string.IsNullOrWhiteSpace(salStr))
         {
-            if (double.TryParse(salStr, out var parsed)) salience = parsed;
+            // Written with InvariantCulture ("R"), so read it back the same way: the current
+            // culture would treat "." as a group separator in cultures such as de-DE and
+            // turn "0.5" into 5.
+            if (double.TryParse(salStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+                salience = parsed;
         }
 
         var keyFacts = new List<string>();
@@ -217,10 +278,11 @@ public sealed class EpisodicMemoryStore : IEpisodicMemoryStore
         return new EpisodicMemoryEntry(
             EpisodeId: entry.Key,
             SessionId: sessionId,
-            Summary: entry.Content,
+            Summary: summary,
             KeyFacts: keyFacts,
             Entities: entities,
             Timestamp: entry.CreatedAt ?? DateTimeOffset.UtcNow,
-            Salience: salience);
+            Salience: salience,
+            Metadata: callerMetadata);
     }
 }

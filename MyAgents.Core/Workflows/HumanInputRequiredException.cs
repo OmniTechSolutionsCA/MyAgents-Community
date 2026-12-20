@@ -30,9 +30,9 @@ public sealed class HumanInputRequiredException : Exception
     /// Initialises a new instance with the paused snapshot.
     /// </summary>
     public HumanInputRequiredException(WorkflowSnapshot snapshot)
-        : base(CreateMessage(snapshot))
+        : base(CreateMessage(snapshot ?? throw new ArgumentNullException(nameof(snapshot))))
     {
-        Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+        Snapshot = snapshot;
     }
 
     private static string CreateMessage(WorkflowSnapshot snapshot)

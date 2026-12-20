@@ -414,6 +414,80 @@ public sealed class RagIngestionAndCitationsTests
     }
 
     [Test]
+    public async Task IngestBatchAsync_with_duplicate_source_keeps_only_last_version()
+    {
+        var embedder = new RecordingEmbeddingGenerator();
+        var vectorStore = new VectorMemoryStore(embedder);
+        var retriever = new HybridMemoryRetriever(vectorStore, vectorStore);
+        var ingestor = new DefaultDocumentIngestor(vectorStore, hybridRetriever: retriever, vectorStore: vectorStore);
+
+        var longDoc = new IngestDocument(
+            Source: "doc://dup-source",
+            Content: "Longmarker one text longdupone.\n\nLongmarker two text longduptwo.\n\nLongmarker three text longdupthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        var shortDoc = new IngestDocument(
+            Source: "doc://dup-source",
+            Content: "Shortmarker only text shortduponly.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+
+        var batchResult = await ingestor.IngestBatchAsync("dup-ns", [longDoc, shortDoc]);
+        var stored = await vectorStore.SearchAsync("dup-ns", maxResults: 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(batchResult.TotalChunks, Is.EqualTo(1));
+            Assert.That(batchResult.TotalReplacedChunks, Is.EqualTo(0));
+            Assert.That(batchResult.Documents, Has.Count.EqualTo(2));
+            Assert.That(batchResult.Documents[0].Chunks, Is.Empty);
+            Assert.That(batchResult.Documents[1].Chunks, Has.Count.EqualTo(1));
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].Key, Is.EqualTo("doc://dup-source#chunk-0000"));
+            Assert.That(stored[0].Metadata![DocumentMetadataKeys.ChunkCount], Is.EqualTo("1"));
+            Assert.That(stored[0].Content, Does.Contain("shortduponly"));
+            Assert.That(stored.Any(static e => e.Content.Contains("longdup", StringComparison.Ordinal)), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task IngestBatchAsync_with_duplicate_source_replaces_prior_chunks_once()
+    {
+        var embedder = new RecordingEmbeddingGenerator();
+        var vectorStore = new VectorMemoryStore(embedder);
+        var retriever = new HybridMemoryRetriever(vectorStore, vectorStore);
+        var ingestor = new DefaultDocumentIngestor(vectorStore, hybridRetriever: retriever, vectorStore: vectorStore);
+
+        var previousDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Oldmarker one text oldpriorone.\n\nOldmarker two text oldpriortwo.\n\nOldmarker three text oldpriorthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        await ingestor.IngestAsync("dup-prior-ns", previousDoc);
+
+        var longDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Longmarker one text longdupone.\n\nLongmarker two text longduptwo.\n\nLongmarker three text longdupthree.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+        var shortDoc = new IngestDocument(
+            Source: "doc://dup-prior",
+            Content: "Shortmarker only text shortduponly.",
+            ChunkingOptions: new TextChunkingOptions(ChunkSize: 40, ChunkOverlap: 0));
+
+        var batchResult = await ingestor.IngestBatchAsync("dup-prior-ns", [longDoc, shortDoc]);
+        var stored = await vectorStore.SearchAsync("dup-prior-ns", maxResults: 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(batchResult.TotalReplacedChunks, Is.EqualTo(3));
+            Assert.That(batchResult.Documents[0].ReplacedChunkCount, Is.EqualTo(0));
+            Assert.That(batchResult.Documents[1].ReplacedChunkCount, Is.EqualTo(3));
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].Content, Does.Contain("shortduponly"));
+            Assert.That(stored[0].Metadata![DocumentMetadataKeys.ChunkCount], Is.EqualTo("1"));
+            Assert.That(stored.Any(static e => e.Content.Contains("longdup", StringComparison.Ordinal) ||
+                                               e.Content.Contains("oldprior", StringComparison.Ordinal)), Is.False);
+        });
+    }
+
+    [Test]
     public async Task RetrievalAugmentationFeature_enforces_MaxContextCharacters_and_DeduplicateAcrossTurns()
     {
         var store = new InMemoryMemoryStore();
@@ -994,6 +1068,46 @@ public sealed class RagIngestionAndCitationsTests
         Assert.That(hits, Has.Count.EqualTo(1));
         // Both vectors have identical direction; normalized dot product must be 1.0f
         Assert.That(hits[0].Score, Is.EqualTo(1.0f).Within(1e-4f));
+    }
+
+    [Test]
+    public async Task VectorMemoryStore_VectorSearchAsync_returns_empty_when_maxResults_is_zero_or_negative()
+    {
+        var store = new VectorMemoryStore(new ScaledEmbeddingGenerator());
+        await store.SetAsync(new MemoryEntry("k", "zero-vec", "otter"));
+
+        var zero = await store.VectorSearchAsync("zero-vec", "otter", maxResults: 0);
+        var negative = await store.VectorSearchAsync("zero-vec", "otter", maxResults: -1);
+        var one = await store.VectorSearchAsync("zero-vec", "otter", maxResults: 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(zero, Is.Empty);
+            Assert.That(negative, Is.Empty);
+            Assert.That(one, Has.Count.EqualTo(1));
+            Assert.That(one[0].Entry.Key, Is.EqualTo("k"));
+        });
+    }
+
+    [Test]
+    public async Task VectorMemoryStore_SearchAsync_returns_empty_when_maxResults_is_zero_or_negative()
+    {
+        var store = new VectorMemoryStore(new ScaledEmbeddingGenerator());
+        await store.SetAsync(new MemoryEntry("k1", "search-vec", "otter"));
+        await store.SetAsync(new MemoryEntry("k2", "search-vec", "beaver"));
+
+        var zero = await store.SearchAsync("search-vec", query: null, maxResults: 0);
+        var negative = await store.SearchAsync("search-vec", query: null, maxResults: -1);
+        var zeroQuery = await store.SearchAsync("search-vec", "otter", maxResults: 0);
+        var one = await store.SearchAsync("search-vec", query: null, maxResults: 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(zero, Is.Empty);
+            Assert.That(negative, Is.Empty);
+            Assert.That(zeroQuery, Is.Empty);
+            Assert.That(one, Has.Count.EqualTo(1));
+        });
     }
 
     [Test]

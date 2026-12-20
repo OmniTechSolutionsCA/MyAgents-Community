@@ -92,6 +92,36 @@ public sealed class SqliteStoreRemediationTests
         }
     }
 
+    /// <summary>SearchAsync with a non-positive limit returns an empty result.</summary>
+    [Test]
+    public async Task Search_with_a_non_positive_limit_returns_empty()
+    {
+        var databasePath = TemporaryPath("myagents-memory-search");
+        try
+        {
+            using var store = new SqliteMemoryStore(databasePath);
+            await store.SetAsync(new MemoryEntry("k1", "ns", "hello world"));
+            await store.SetAsync(new MemoryEntry("k2", "ns", "other value"));
+
+            var zero = await store.SearchAsync("ns", null, 0);
+            var negative = await store.SearchAsync("ns", null, -1);
+            var zeroSubstring = await store.SearchAsync("ns", "hello", 0);
+            var one = await store.SearchAsync("ns", null, 1);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(zero, Is.Empty);
+                Assert.That(negative, Is.Empty);
+                Assert.That(zeroSubstring, Is.Empty);
+                Assert.That(one, Has.Count.EqualTo(1));
+            });
+        }
+        finally
+        {
+            CleanUp(databasePath);
+        }
+    }
+
     /// <summary>S4: the checkpointer validates the table name instead of interpolating it into DDL.</summary>
     [Test]
     public void Checkpointer_rejects_a_table_name_that_is_not_an_identifier()

@@ -722,4 +722,56 @@ public sealed class TenantIsolationTests
             => ValueTask.CompletedTask;
     }
 
+    [Test]
+    public async Task TenantScopedMemoryStore_rejects_blank_or_null_namespace()
+    {
+        var inner = new InMemoryMemoryStore();
+        var tenant = new TenantScopedMemoryStore(inner, "tenant-a");
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SetAsync(new MemoryEntry("k", " ", "x")));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.GetAsync(" ", "k"));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SearchAsync(" "));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.DeleteAsync(" ", "k"));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.ClearAsync(" "));
+
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.SetAsync(new MemoryEntry("k", null!, "x")));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.GetAsync(null!, "k"));
+
+        // Nothing may have been stored under a fabricated tenant-prefixed namespace.
+        Assert.Multiple(async () =>
+        {
+            var prefix = $"tenant:{Convert.ToHexStringLower(System.Text.Encoding.UTF8.GetBytes("tenant-a"))}:";
+            Assert.That(await inner.GetAsync(prefix + " ", "k"), Is.Null);
+            Assert.That(await inner.GetAsync(prefix, "k"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task TenantScopedMemoryStore_rejects_blank_or_null_key()
+    {
+        var inner = new InMemoryMemoryStore();
+        var tenant = new TenantScopedMemoryStore(inner, "tenant-a");
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.SetAsync(new MemoryEntry(" ", "prefs", "x")));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.GetAsync("prefs", " "));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await tenant.DeleteAsync("prefs", " "));
+
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.SetAsync(new MemoryEntry(null!, "prefs", "x")));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.GetAsync("prefs", null!));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await tenant.DeleteAsync("prefs", null!));
+    }
+
 }

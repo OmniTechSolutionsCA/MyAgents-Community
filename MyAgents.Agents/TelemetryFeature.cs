@@ -174,28 +174,51 @@ public sealed class TelemetryMiddleware : IAgentMiddleware
         }
 
         AgentTurnResult? last = null;
-        var succeeded = false;
 
-        IAsyncEnumerable<AgentTurnResult> Enumerate()
+        // Drive the stream manually so the error path runs where the failure actually occurs
+        // (inside MoveNextAsync). yield return must stay outside a try/catch, and the previous
+        // Enumerate() wrapper only guarded the call that creates the stream, so exceptions
+        // thrown while reading it escaped without marking the span or counting the error.
+        IAsyncEnumerator<AgentTurnResult> enumerator;
+        try
         {
-            try
-            {
-                return next(context, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-                throw;
-            }
+            enumerator = next(context, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            _turnErrors.Add(1,
+                new KeyValuePair<string, object?>("agent.session_id", context.SessionId));
+            throw;
         }
 
-        await foreach (var chunk in Enumerate().ConfigureAwait(false))
+        try
         {
-            last = chunk;
-            yield return chunk;
-        }
+            while (true)
+            {
+                AgentTurnResult chunk;
+                try
+                {
+                    if (!await enumerator.MoveNextAsync().ConfigureAwait(false))
+                        break;
+                    chunk = enumerator.Current;
+                }
+                catch (Exception ex)
+                {
+                    activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                    _turnErrors.Add(1,
+                        new KeyValuePair<string, object?>("agent.session_id", context.SessionId));
+                    throw;
+                }
 
-        succeeded = true;
+                last = chunk;
+                yield return chunk;
+            }
+        }
+        finally
+        {
+            await enumerator.DisposeAsync().ConfigureAwait(false);
+        }
 
         // Set activity span tags from last chunk
         if (last is not null)
@@ -244,13 +267,6 @@ public sealed class TelemetryMiddleware : IAgentMiddleware
                     RecordedAt: DateTimeOffset.UtcNow,
                     PayloadJson: System.Text.Json.JsonSerializer.Serialize(last.Telemetry)), cancellationToken).ConfigureAwait(false);
             }
-        }
-
-        if (!succeeded)
-        {
-            activity?.SetStatus(ActivityStatusCode.Error, "Streaming enumeration did not complete.");
-            _turnErrors.Add(1,
-                new KeyValuePair<string, object?>("agent.session_id", context.SessionId));
         }
     }
 }

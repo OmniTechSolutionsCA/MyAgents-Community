@@ -307,6 +307,51 @@ public sealed class ResilienceAndCoreUtilitiesTests
     }
 
     [Test]
+    public async Task AgentChannel_PublishAsync_PreCancelledTokenThrowsAndDeliversNothing()
+    {
+        using var channel = new InMemoryAgentChannel();
+        await using var subscription = channel.Subscribe();
+
+        var envelope = new ChannelEnvelope(
+            Message: new AgentMessage("user", "Should not be delivered"),
+            SenderAgentName: "agent-publisher",
+            PublishedAt: DateTimeOffset.UtcNow);
+
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await channel.PublishAsync(envelope, cts.Token));
+
+        using var readCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in subscription.ReadAllAsync(readCts.Token)) { }
+        });
+    }
+
+    [Test]
+    public async Task AgentChannel_PublishAsync_LiveTokenStillDelivers()
+    {
+        using var channel = new InMemoryAgentChannel();
+        await using var subscription = channel.Subscribe();
+
+        var envelope = new ChannelEnvelope(
+            Message: new AgentMessage("user", "Delivered"),
+            SenderAgentName: "agent-publisher",
+            PublishedAt: DateTimeOffset.UtcNow);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        await channel.PublishAsync(envelope, cts.Token);
+
+        await foreach (var env in subscription.ReadAllAsync(cts.Token))
+        {
+            Assert.That(env.Message.Content, Is.EqualTo("Delivered"));
+            break;
+        }
+    }
+
+    [Test]
     public void PromptRegistry_RegistersAndRendersTemplate()
     {
         var registry = new PromptRegistry();

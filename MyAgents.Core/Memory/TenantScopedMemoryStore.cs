@@ -37,6 +37,7 @@ public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNo
         string key,
         CancellationToken cancellationToken = default)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
         var entry = await _inner.GetAsync(ScopeNamespace(ns), key, cancellationToken).ConfigureAwait(false);
         return entry is null ? null : entry with { Namespace = ns };
     }
@@ -47,6 +48,7 @@ public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNo
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entry.Key);
         return _inner.SetAsync(entry with { Namespace = ScopeNamespace(entry.Namespace) }, cancellationToken);
     }
 
@@ -55,7 +57,10 @@ public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNo
         string ns,
         string key,
         CancellationToken cancellationToken = default)
-        => _inner.DeleteAsync(ScopeNamespace(ns), key, cancellationToken);
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        return _inner.DeleteAsync(ScopeNamespace(ns), key, cancellationToken);
+    }
 
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<MemoryEntry>> SearchAsync(
@@ -102,6 +107,8 @@ public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNo
 
     private string ScopeNamespace(string ns)
     {
+        // Validate before prefixing: a blank or null namespace would otherwise become
+        // "tenant:{hexTenantId}:{ns}", which the inner store's own check would accept.
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         return string.Concat(_namespacePrefix, ns);
     }
