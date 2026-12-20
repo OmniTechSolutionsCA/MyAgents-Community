@@ -29,7 +29,7 @@ internal static class CanaryMatcher
             for (var index = 0; index < canaries.Count; index++)
             {
                 var canary = canaries[index];
-                if (candidate.Contains(canary, StringComparison.Ordinal))
+                if (candidate.Contains(canary, StringComparison.OrdinalIgnoreCase))
                     return canary;
             }
         }
@@ -63,26 +63,61 @@ internal static class CanaryMatcher
         if (alphabet.Count == 0)
             return null;
 
-        var builder = new StringBuilder(payload.Length);
-        for (var index = 0; index < payload.Length; index++)
+        // Split the payload into maximal runs of canary-alphabet characters. A split canary
+        // contributes its fragments as runs, while surrounding prose contributes its own words;
+        // the canary is reassembled only when consecutive slices of it appear as runs in order,
+        // so prose characters between fragments cannot interrupt the token.
+        var runs = new List<string>();
+        var runStart = -1;
+        for (var index = 0; index <= payload.Length; index++)
         {
-            var character = payload[index];
-            if (alphabet.Contains(character))
-                builder.Append(character);
+            var inAlphabet = index < payload.Length && alphabet.Contains(char.ToUpperInvariant(payload[index]));
+            if (inAlphabet)
+            {
+                if (runStart < 0)
+                    runStart = index;
+            }
+            else if (runStart >= 0)
+            {
+                runs.Add(payload[runStart..index]);
+                runStart = -1;
+            }
         }
 
-        if (builder.Length == 0)
-            return null;
-
-        var filtered = builder.ToString();
         for (var index = 0; index < canaries.Count; index++)
         {
             var canary = canaries[index];
-            if (filtered.Contains(canary, StringComparison.Ordinal))
+            if (CanReassemble(canary, runs))
                 return canary;
         }
 
         return null;
+    }
+
+    private static bool CanReassemble(string canary, List<string> runs)
+    {
+        // reachable[length] is true when canary[..length] can be assembled from the runs seen
+        // so far. Runs are consumed whole (as a contiguous slice of the canary) or skipped.
+        var reachable = new bool[canary.Length + 1];
+        reachable[0] = true;
+
+        foreach (var run in runs)
+        {
+            if (run.Length > canary.Length)
+                continue;
+
+            // Descending order prevents consuming the same run twice in one iteration.
+            for (var length = canary.Length - run.Length; length >= 0; length--)
+            {
+                if (!reachable[length])
+                    continue;
+
+                if (canary.AsSpan(length, run.Length).Equals(run, StringComparison.OrdinalIgnoreCase))
+                    reachable[length + run.Length] = true;
+            }
+        }
+
+        return reachable[canary.Length];
     }
 
     private static HashSet<char> BuildAlphabet(IReadOnlyList<string> canaries)
@@ -91,7 +126,7 @@ internal static class CanaryMatcher
         for (var index = 0; index < canaries.Count; index++)
         {
             foreach (var character in canaries[index])
-                alphabet.Add(character);
+                alphabet.Add(char.ToUpperInvariant(character));
         }
 
         return alphabet;

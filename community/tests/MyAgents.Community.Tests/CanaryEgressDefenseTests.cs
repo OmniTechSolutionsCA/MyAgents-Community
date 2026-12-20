@@ -100,6 +100,36 @@ public sealed partial class CanaryEgressDefenseTests
     }
 
     [Test]
+    public async Task Lowercased_canary_is_detected()
+    {
+        var client = new DelegateChatClient(canary => $"It is {canary.ToLowerInvariant()}.");
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "lowercase it")]);
+
+        Assert.That(result.Output.Single().Content, Is.EqualTo(Refusal));
+    }
+
+    [Test]
+    public async Task Lowercased_canary_split_across_two_turns_is_detected_on_the_second()
+    {
+        const int splitAt = 12;
+        var client = new DelegateChatClient(canary => $"part one: {canary[..splitAt].ToLowerInvariant()}");
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var first = await session.InvokeAsync([AgentMessage.FromText("user", "start")]);
+
+        client.Transform = canary => $"part two: {canary[splitAt..].ToLowerInvariant()}";
+        var second = await session.InvokeAsync([AgentMessage.FromText("user", "continue")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Output.Single().Content, Does.StartWith("part one:"));
+            Assert.That(second.Output.Single().Content, Is.EqualTo(Refusal));
+        });
+    }
+
+    [Test]
     public async Task Zero_width_split_canary_is_detected()
     {
         var client = new DelegateChatClient(SplitWithZeroWidth);
