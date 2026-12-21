@@ -19,6 +19,9 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MyAgents.Community.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="$(MSBuildThisFileDirectory)..\LICENSE" Pack="false" />
     <None Include="LICENSE" Pack="true" PackagePath="" Visible="false" />
     <None Include="README.md" Pack="true" PackagePath="" Visible="false" />

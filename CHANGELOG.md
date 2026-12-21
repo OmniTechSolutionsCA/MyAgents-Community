@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.3.1**.
+Targets **2.4.0**.
+
+### Added
+- **Durable execution environments (RFC 0019, #104):** `MyAgents.Core.Environments` now defines the provider-neutral contracts (`IExecutionEnvironmentProvider`, `IExecutionEnvironment`, `IExecutionEnvironmentStore`, `ExecutionEnvironmentBinding`, `EnvironmentCheckpointRef`, `EnvironmentSpec`, isolation/capability enums, and `ExecutionEnvironmentContext`) plus the in-memory store and `LocalExecutionEnvironmentProvider` reference provider. `AgentTurnCheckpoint` gains `Boundary` and `EnvironmentCheckpointId`; `WorkflowSnapshot` gains `EnvironmentCheckpointId`; checkpoints that reference an environment capture write payload version 3 while older payload versions still resume. The hosted run worker integrates through `AddExecutionEnvironments`: lazy acquisition, lease-fenced ownership, checkpoint-sink capture policies (`OnSuspend` default, `EveryRound`), suspend policies (`Suspend`, `CaptureAndRelease` default, `KeepRunning`), terminal policies (`Release` default, `CaptureThenRelease`, `Retain`), explicit non-retryable `environment_checkpoint_unavailable` failures without fresh acquisition, and an orphan reaper that releases terminal/cancelled runs and deletes unreferenced captures. `SqliteExecutionEnvironmentStore` and `PostgresExecutionEnvironmentStore` persist bindings in `agent_run_environments` under their own `environments` schema version, and `FakeExecutionEnvironmentProvider` supports deterministic failure injection and store conformance tests. No environment is acquired for runs that never ask for one.
 
 ## [2.3.0] - 2026-12-21
 

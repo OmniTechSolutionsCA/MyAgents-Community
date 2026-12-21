@@ -32,6 +32,12 @@ TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore
   METHOD System.Threading.Tasks.ValueTask<bool> RemoveAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> ResumeAsync(string scheduleId, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<bool> TryAdvanceAsync(string scheduleId, System.DateTimeOffset expectedNextRunAtUtc, System.DateTimeOffset newNextRunAtUtc, System.DateTimeOffset lastTriggeredAtUtc, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteExecutionEnvironmentStore
+  CTOR SqliteExecutionEnvironmentStore(string databasePath, System.TimeProvider timeProvider)
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.ExecutionEnvironmentBinding> ListOpenAsync(int limit, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ExecutionEnvironmentBinding> GetAsync(string bindingKey, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TryDeleteAsync(string bindingKey, long expectedVersion, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<bool> TrySaveAsync(MyAgents.Core.Environments.ExecutionEnvironmentBinding binding, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Runtime.Workers.Sqlite.SqliteSessionApprovalMemory
   CTOR SqliteSessionApprovalMemory(string connectionString)
   METHOD System.Threading.Tasks.ValueTask ClearSessionAsync(string sessionId, System.Threading.CancellationToken cancellationToken)

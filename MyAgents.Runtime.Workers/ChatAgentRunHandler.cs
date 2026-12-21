@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using MyAgents.Core;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Execution;
 
 namespace MyAgents.Runtime.Workers;
@@ -21,6 +22,8 @@ public sealed record ChatAgentRunCheckpoint(
 /// </summary>
 public sealed class ChatAgentRunHandler : IAgentRunHandler
 {
+    private const int EnvironmentPayloadVersion = 3;
+
     private readonly IAgentSessionFactory _sessionFactory;
     private readonly AgentDefinition _definition;
     private readonly JsonTypeInfo<IReadOnlyList<AgentMessage>> _messagesTypeInfo;
@@ -60,6 +63,7 @@ public sealed class ChatAgentRunHandler : IAgentRunHandler
 
         IReadOnlyList<AgentMessage> messages;
         TurnResumeState? resumeState = null;
+        string? environmentCheckpointId = null;
 
         if (context.CheckpointJson is null)
         {
@@ -85,9 +89,17 @@ public sealed class ChatAgentRunHandler : IAgentRunHandler
 
             messages = checkpoint.Messages;
             resumeState = new TurnResumeState(checkpoint.TurnCheckpoint, decision);
+            environmentCheckpointId = checkpoint.TurnCheckpoint.EnvironmentCheckpointId;
         }
 
+        var environmentSession = ExecutionEnvironmentContext.Current as IEnvironmentRuntimeSession;
+        if (environmentSession is not null)
+            await environmentSession.PrepareResumeAsync(environmentCheckpointId, cancellationToken).ConfigureAwait(false);
+
         var checkpointSink = new RunContextCheckpointSink(context, messages, _checkpointTypeInfo);
+        ITurnCheckpointSink registeredSink = environmentSession is null
+            ? checkpointSink
+            : environmentSession.DecorateCheckpointSink(checkpointSink);
 
         await using var session = _sessionFactory.CreateSession(context.RunId, _definition);
         try
@@ -96,7 +108,7 @@ public sealed class ChatAgentRunHandler : IAgentRunHandler
                 messages,
                 turnContext =>
                 {
-                    turnContext.Capabilities.Set<ITurnCheckpointSink>(checkpointSink);
+                    turnContext.Capabilities.Set<ITurnCheckpointSink>(registeredSink);
                     if (resumeState is not null)
                     {
                         turnContext.Capabilities.Set(resumeState);
@@ -128,6 +140,8 @@ public sealed class ChatAgentRunHandler : IAgentRunHandler
             AgentTurnCheckpoint checkpoint,
             CancellationToken cancellationToken = default)
         {
+            if (checkpoint.EnvironmentCheckpointId is not null && checkpoint.Version < EnvironmentPayloadVersion)
+                checkpoint = checkpoint with { Version = EnvironmentPayloadVersion };
             LastCheckpoint = checkpoint;
             var wrapper = new ChatAgentRunCheckpoint(
                 initialMessages,

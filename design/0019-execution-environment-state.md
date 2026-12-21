@@ -1,8 +1,8 @@
 # RFC 0019 — Execution environment state: durable binding of sandboxes to agent runs
 
 - **Status:** Proposed
-- **Tracking issue:** [#104](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/104); prerequisite bug [#103](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/103)
-- **Target release:** 2.3.0 (additive; no breaking change)
+- **Tracking issue:** [#104](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/104); prerequisite bug [#103](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/103) shipped in 2.3.0
+- **Target release:** 2.4.0 (additive; no breaking change)
 - **Scope:** `MyAgents.Core` contracts, `MyAgents.Runtime.Workers` coordination, `MyAgents.Runtime.Workers.Sqlite` and
   `MyAgents.Runtime.Workers.Postgres` stores, `MyAgents.Testing` doubles
 - **Related:** [RFC 0002, durable mid-turn checkpointing](0002-durable-mid-turn-checkpointing.md),
@@ -58,7 +58,7 @@ guarantees MAC gives agent state.
 
 ## 4. Verified platform constraints
 
-Checked against `main` at `767ef4d`.
+Checked against `main` at `f97b863`.
 
 1. **Checkpoints already reach one decoratable sink.** `ChatClientRuntime` hands every checkpoint to
    `ITurnCheckpointSink.SaveAsync` (`MyAgents.Core/Execution/ITurnCheckpointSink.cs:8-17`). The durable chat worker's
@@ -387,13 +387,25 @@ covered by the relevant tool/target integration tests, not inferred from environ
   is unchanged; `PackageValidationBaselineVersion` is unaffected.
 - Public API baselines for `MyAgents.Core`, `MyAgents.Runtime.Workers`, `.Sqlite`, `.Postgres` and `MyAgents.Testing`
   change and must be re-approved.
-- A 2.2 node reading a 2.3 checkpoint would ignore `EnvironmentCheckpointId` and resume without restoring the
-  environment, which is unsafe. RFC 0013 §7 says the runtime "rejects an unknown payload version", but no reader-side
-  check on `AgentTurnCheckpoint.Version` exists: the only reference is the writer at `ChatClientRuntime.cs:1338`
-  (`Version: persistJournal ? 2 : 1`), and a repository-wide search finds no comparison. **Prerequisite (#103):** ship that
-  check (a payload `Version` above the reader's maximum fails the attempt) in a 2.2.x patch, then bump the payload
-  `Version` to 3 whenever `EnvironmentCheckpointId` is set. Mixed-version clusters are unsafe until the patch is
-  deployed everywhere.
+- A 2.2 node reading a 2.4 checkpoint would ignore `EnvironmentCheckpointId` and resume without restoring the
+  environment, which is unsafe. RFC 0013 §7 says the runtime "rejects an unknown payload version"; that reader-side
+  check on `AgentTurnCheckpoint.Version` shipped as prerequisite #103 in 2.3.0. This release writes payload `Version` 3
+  whenever `EnvironmentCheckpointId` is set (and keeps writing 1/2 for checkpoints without environment state); 2.3.0+
+  readers accept versions 1 through 3 and refuse newer ones. Mixed-version clusters with pre-2.3 nodes remain unsafe.
+
+## 11. Implementation notes (2.4.0)
+
+- **Q1 resolved for this release:** `LocalExecutionEnvironmentProvider` ships in `MyAgents.Core` as the runnable
+  reference provider with `None` isolation, directory workspaces, copy-based checkpoints, and a suspend marker.
+  Hosted sandbox providers remain separate packages.
+- **Q2 deferred:** no `IEnvironmentArtifactStore` ships; providers keep captured state and MAC stores references only.
+- **Q3 resolved:** `EnvironmentCapturePolicy.OnSuspend` is the default; `EveryRound` captures each completed tool round.
+- **Q4 deferred:** one environment per run; binding key is the run ID.
+- **Q5 deferred:** non-durable `WorkflowHost` runs do not use the coordinator yet.
+- `AddExecutionEnvironments` registers `ExecutionEnvironmentCoordinator`, the ambient `ExecutionEnvironmentContext`
+  push in the worker, and the hosted `ExecutionEnvironmentReaper`. Stores use schema component `environments` version 1
+  in a separate `agent_run_environments` table, so the `agent_runs` schema is unchanged.
+- Tests cover the §8 scenarios plus store conformance for in-memory, SQLite, and PostgreSQL (container-backed).
 
 ## 10. Open questions
 

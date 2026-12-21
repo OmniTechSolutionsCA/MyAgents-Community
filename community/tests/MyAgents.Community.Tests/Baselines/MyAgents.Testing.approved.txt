@@ -65,6 +65,44 @@ TYPE class MyAgents.Testing.FakeAgentSession
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
   METHOD void Dispose()
+TYPE class MyAgents.Testing.FakeEnvironmentCall
+  CTOR FakeEnvironmentCall(string Operation, string ClientKey, string Handle, string CheckpointId, string Label)
+  PROP string CheckpointId { get; set; }
+  PROP string ClientKey { get; set; }
+  PROP string Handle { get; set; }
+  PROP string Label { get; set; }
+  PROP string Operation { get; set; }
+  METHOD MyAgents.Testing.FakeEnvironmentCall <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.FakeEnvironmentCall other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Operation, string& ClientKey, string& Handle, string& CheckpointId, string& Label)
+TYPE class MyAgents.Testing.FakeExecutionEnvironmentProvider
+  CTOR FakeExecutionEnvironmentProvider(string providerId, MyAgents.Core.Environments.EnvironmentCapabilities capabilities, MyAgents.Core.Environments.EnvironmentIsolation isolation, System.TimeProvider timeProvider)
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.FakeEnvironmentCall> Calls { get; }
+  PROP MyAgents.Core.Environments.EnvironmentCapabilities Capabilities { get; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation Isolation { get; }
+  PROP System.Collections.Generic.IReadOnlyList<string> LiveHandles { get; }
+  PROP System.Action<string> OnCall { get; set; }
+  PROP string ProviderId { get; }
+  METHOD System.Threading.Tasks.ValueTask DeleteCheckpointAsync(MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ReleaseAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask RestoreAsync(string handle, MyAgents.Core.Environments.EnvironmentCheckpointRef checkpoint, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask ResumeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask SuspendAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentCheckpointRef> CaptureAsync(string handle, string label, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentProbe> ProbeAsync(string handle, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec spec, string clientKey, MyAgents.Core.Environments.EnvironmentCheckpointRef from, System.Threading.CancellationToken cancellationToken)
+  METHOD System.Threading.Tasks.ValueTask<string> FindAsync(string clientKey, System.Threading.CancellationToken cancellationToken)
+  METHOD bool IsCheckpointAvailable(string checkpointId)
+  METHOD string FindLiveHandleForClientKey(string clientKey)
+  METHOD string GetCheckpointLabel(string checkpointId)
+  METHOD string GetState(string handle)
+  METHOD void FailNext(string operation, System.Exception exception)
+  METHOD void FailNext(string operation, System.Exception exception, int count)
+  METHOD void MarkCheckpointMissing(string checkpointId)
+  METHOD void SetState(string handle, string state)
 TYPE class MyAgents.Testing.InMemoryAgent
   CTOR InMemoryAgent(string name)
   PROP int InvocationCount { get; }

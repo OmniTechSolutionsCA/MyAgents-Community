@@ -33,4 +33,9 @@ public sealed record WorkflowSnapshot(
     /// When non-null the workflow is paused and waiting for a tool approval decision.
     /// </summary>
     public PendingToolApproval? PendingToolApproval { get; init; }
+
+    /// <summary>
+    /// The environment checkpoint this snapshot pairs with when a workflow pauses (RFC 0019 §5.2), or null.
+    /// </summary>
+    public string? EnvironmentCheckpointId { get; init; }
 }

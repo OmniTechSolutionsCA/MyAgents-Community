@@ -2,7 +2,8 @@
 
 - **Status:** Proposed
 - **Tracking issue:** [#105](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/105)
-- **Target release:** 2.3.0, together with RFC 0019 (additive; no breaking change)
+- **Target release:** 2.4.0 with RFC 0019's `IExecutionEnvironment` shape (`Isolation`, `GetService`, extensions); the
+  command and file operations below follow in a later release (additive; no breaking change)
 - **Scope:** `MyAgents.Core` contracts and local implementation, `MyAgents.Agents` built-in tools, `MyAgents.Testing`
   doubles and conformance scenarios
 - **Depends on:** [RFC 0019, execution environment state](0019-execution-environment-state.md)
@@ -51,7 +52,7 @@ MAC already has a seed of the right abstraction, `IProcessRunner` in Core, but i
 
 ## 4. Verified platform constraints
 
-Checked against `main` at `767ef4d`.
+Checked against `main` at `f97b863`.
 
 1. **`IProcessRunner` is the existing exec seam, and it is narrow.** It has one method,
    `RunAsync(string fileName, IEnumerable<string> args, CancellationToken)` (`MyAgents.Core/Tools/IProcessRunner.cs:18`),

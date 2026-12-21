@@ -19,11 +19,14 @@ internal static class TurnCheckpointPayloadVersion
     /// <summary>The 2.1.0 shape: carries the tool-call journal.</summary>
     public const int WithJournal = 2;
 
+    /// <summary>The 2.4.0 shape: carries the RFC 0019 environment checkpoint reference and boundary.</summary>
+    public const int WithEnvironment = 3;
+
     /// <summary>The oldest payload version this build can resume.</summary>
     public const int MinimumReadable = WithoutJournal;
 
     /// <summary>The newest payload version this build can resume.</summary>
-    public const int MaximumReadable = WithJournal;
+    public const int MaximumReadable = WithEnvironment;
 
     /// <summary>
     /// Throws when <paramref name="checkpoint"/> has a payload version this build cannot resume. Called before the turn
