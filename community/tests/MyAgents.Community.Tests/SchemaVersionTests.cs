@@ -128,6 +128,7 @@ public sealed class SqliteSchemaVersionTests
         _ = new SqliteAgentScheduleStore(_databasePath);
         _ = new SqliteSessionApprovalMemory($"Data Source={_databasePath};Cache=Shared");
         using var memory = new MyAgents.Memory.Sqlite.SqliteMemoryStore(_databasePath);
+        _ = new SqliteExecutionEnvironmentStore(_databasePath);
 
         Assert.Multiple(() =>
         {
@@ -135,6 +136,24 @@ public sealed class SqliteSchemaVersionTests
             Assert.That(ReadVersion("schedules"), Is.EqualTo(1));
             Assert.That(ReadVersion("approvals"), Is.EqualTo(1));
             Assert.That(ReadVersion("memory"), Is.EqualTo(1));
+            Assert.That(ReadVersion("environments"), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void Newer_environment_binding_database_is_refused()
+    {
+        _ = new SqliteExecutionEnvironmentStore(_databasePath);
+        Execute("UPDATE myagents_schema SET version = 2 WHERE component = 'environments';");
+
+        var exception = Assert.Throws<SchemaVersionMismatchException>(() =>
+            new SqliteExecutionEnvironmentStore(_databasePath));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Component, Is.EqualTo("environments"));
+            Assert.That(exception.DatabaseVersion, Is.EqualTo(2));
+            Assert.That(exception.CurrentVersion, Is.EqualTo(1));
         });
     }
 
@@ -337,6 +356,8 @@ public sealed class PostgresSchemaVersionTests
             await limiter.EnsureSchemaAsync();
         await using (var approvals = new PostgresSessionApprovalMemory(_connectionString))
             await approvals.EnsureSchemaAsync();
+        await using (var environments = new PostgresExecutionEnvironmentStore(_connectionString))
+            await environments.EnsureSchemaAsync();
 
         Assert.Multiple(() =>
         {
@@ -344,6 +365,25 @@ public sealed class PostgresSchemaVersionTests
             Assert.That(ReadVersionAsync("schedules").GetAwaiter().GetResult(), Is.EqualTo(1));
             Assert.That(ReadVersionAsync("rate_limit").GetAwaiter().GetResult(), Is.EqualTo(1));
             Assert.That(ReadVersionAsync("approvals").GetAwaiter().GetResult(), Is.EqualTo(1));
+            Assert.That(ReadVersionAsync("environments").GetAwaiter().GetResult(), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Newer_environment_binding_database_is_refused()
+    {
+        await using (var store = new PostgresExecutionEnvironmentStore(_connectionString))
+            await store.EnsureSchemaAsync();
+        await ExecuteAsync("UPDATE myagents_schema SET version = 2 WHERE component = 'environments';");
+
+        await using var stale = new PostgresExecutionEnvironmentStore(_connectionString);
+        var exception = Assert.ThrowsAsync<SchemaVersionMismatchException>(async () => await stale.EnsureSchemaAsync());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Component, Is.EqualTo("environments"));
+            Assert.That(exception.DatabaseVersion, Is.EqualTo(2));
+            Assert.That(exception.CurrentVersion, Is.EqualTo(1));
         });
     }
 

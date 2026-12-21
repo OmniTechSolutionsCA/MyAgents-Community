@@ -25,6 +25,7 @@ public static class EnvironmentOperationsConformance
             await CheckAsync("Path_traversal_is_rejected", createEnvironment, PathTraversalAsync, ct).ConfigureAwait(false),
             await CheckAsync("Missing_executable_returns_127", createEnvironment, MissingExecutableAsync, ct).ConfigureAwait(false),
             await CheckAsync("Starting_a_job_twice_with_one_key_returns_same_job", createEnvironment, JobDeduplicationAsync, ct).ConfigureAwait(false),
+            await CheckAsync("Empty_argv_is_rejected", createEnvironment, EmptyArgvAsync, ct).ConfigureAwait(false),
         };
         return results;
     }
@@ -126,6 +127,20 @@ public static class EnvironmentOperationsConformance
         if (result.ExitCode != 127 || result.Termination != CommandTermination.Exited)
             throw new InvalidOperationException(
                 $"Missing executable returned termination '{result.Termination}' and exit code {result.ExitCode}.");
+    }
+
+    private static async ValueTask EmptyArgvAsync(IExecutionEnvironment environment, CancellationToken ct)
+    {
+        var runner = environment.GetRequiredService<ICommandRunner>();
+        try
+        {
+            await runner.RunAsync(new CommandSpec([]), ct).ConfigureAwait(false);
+        }
+        catch (ArgumentException)
+        {
+            return;
+        }
+        throw new InvalidOperationException("Empty argv did not throw ArgumentException.");
     }
 
     private static async ValueTask JobDeduplicationAsync(IExecutionEnvironment environment, CancellationToken ct)

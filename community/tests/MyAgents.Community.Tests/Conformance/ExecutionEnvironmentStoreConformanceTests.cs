@@ -142,6 +142,36 @@ public abstract class ExecutionEnvironmentStoreConformanceTests
 
         Assert.That(await store.TrySaveAsync(current with { Handle = "same-owner", FencingToken = 5 }), Is.True);
         Assert.That((await store.GetAsync("run-4"))!.Handle, Is.EqualTo("same-owner"));
+
+        var sameOwner = (await store.GetAsync("run-4"))!;
+        Assert.That(await store.TrySaveAsync(sameOwner with { Handle = "new-owner", FencingToken = 6 }), Is.True);
+        var newOwner = (await store.GetAsync("run-4"))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(newOwner.Handle, Is.EqualTo("new-owner"));
+            Assert.That(newOwner.FencingToken, Is.EqualTo(6));
+        });
+    }
+
+    [Test]
+    public async Task Concurrent_updates_have_one_winner_and_the_loser_does_not_overwrite()
+    {
+        var store = await StoreAsync();
+        await store.TrySaveAsync(Binding("run-race", handle: "initial"));
+        var current = (await store.GetAsync("run-race"))!;
+
+        var results = await Task.WhenAll(
+            Task.Run(async () => (Handle: "left", Saved: await store.TrySaveAsync(current with { Handle = "left" }))),
+            Task.Run(async () => (Handle: "right", Saved: await store.TrySaveAsync(current with { Handle = "right" }))));
+
+        var winner = results.Single(result => result.Saved);
+        var stored = (await store.GetAsync("run-race"))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(results.Count(result => result.Saved), Is.EqualTo(1));
+            Assert.That(stored.Handle, Is.EqualTo(winner.Handle));
+            Assert.That(stored.Version, Is.EqualTo(current.Version + 1));
+        });
     }
 
     [Test]

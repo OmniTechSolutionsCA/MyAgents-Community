@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using MyAgents.Core;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Tools;
 
@@ -1002,6 +1003,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             activity?.SetTag("agent.tool.name", tool.Name);
             if (!string.IsNullOrWhiteSpace(callId))
                 activity?.SetTag("agent.tool.call_id", callId);
+            if (ExecutionEnvironmentContext.Current is { } toolEnvironment)
+                activity?.SetTag("environment.isolation", toolEnvironment.Isolation.ToString());
 
             try
             {

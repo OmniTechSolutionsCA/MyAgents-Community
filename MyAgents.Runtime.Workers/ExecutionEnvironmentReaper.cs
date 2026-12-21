@@ -226,8 +226,11 @@ public sealed partial class ExecutionEnvironmentReaper : BackgroundService
 
         if (handle is null)
         {
-            if (binding.Status == EnvironmentBindingStatus.Acquiring)
+            if (binding.Status == EnvironmentBindingStatus.Acquiring &&
+                !provider.Capabilities.HasFlag(EnvironmentCapabilities.LookupByKey))
+            {
                 return binding;
+            }
 
             var savedNoHandle = await TrySaveAsync(binding with
             {

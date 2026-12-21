@@ -238,12 +238,63 @@ public sealed class EnvironmentOperationsTests
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
-            Assert.Ignore($"Symbolic links are not available in this test environment: {exception.Message}");
-            return;
+            if (!OperatingSystem.IsWindows() || !TryCreateJunction(link, outside))
+            {
+                Assert.Ignore($"Symbolic links are not available in this test environment: {exception.Message}");
+                return;
+            }
         }
 
-        Assert.CatchAsync<EnvironmentPathException>(async () =>
-            await fileSystem.WriteAsync("/escape/out.txt", new byte[] { 1 }));
+        try
+        {
+            Assert.CatchAsync<EnvironmentPathException>(async () =>
+                await fileSystem.WriteAsync("/escape/out.txt", new byte[] { 1 }));
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(link, recursive: false);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private static bool TryCreateJunction(string link, string target)
+    {
+        try
+        {
+            using var process = new Process
+            {
+                StartInfo = new ProcessStartInfo("cmd.exe")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                },
+            };
+            process.StartInfo.ArgumentList.Add("/c");
+            process.StartInfo.ArgumentList.Add("mklink");
+            process.StartInfo.ArgumentList.Add("/J");
+            process.StartInfo.ArgumentList.Add(link);
+            process.StartInfo.ArgumentList.Add(target);
+            process.Start();
+            if (!process.WaitForExit(5000))
+            {
+                process.Kill(entireProcessTree: true);
+                return false;
+            }
+            return process.ExitCode == 0 && Directory.Exists(link);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     [Test]

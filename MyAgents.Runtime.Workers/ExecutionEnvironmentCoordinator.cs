@@ -218,6 +218,19 @@ public sealed class ExecutionEnvironmentCoordinator
             }
         }
 
+        internal async ValueTask<string?> GetLatestCheckpointIdAsync(CancellationToken cancellationToken = default)
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return _binding is { Checkpoints.Count: > 0 } binding ? binding.Checkpoints[^1].Id : null;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         public async ValueTask ApplySuspendPolicyAsync(CancellationToken cancellationToken = default)
         {
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -261,8 +274,13 @@ public sealed class ExecutionEnvironmentCoordinator
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                if (_handle is null || _binding is null || _provider is null)
+                if (_binding is null || _provider is null || _released)
                     return;
+                if (_handle is null)
+                {
+                    await CloseHandlelessBindingLockedAsync(cancellationToken).ConfigureAwait(false);
+                    return;
+                }
 
                 switch (_coordinator._options.TerminalPolicy)
                 {
@@ -484,6 +502,7 @@ public sealed class ExecutionEnvironmentCoordinator
             };
             if (!await TrySaveBindingLockedAsync(intent, throwOnConflict: true, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException("The execution environment binding is owned by another worker.");
+            _released = false;
 
             var handle = await _provider.AcquireAsync(_spec, _binding.ClientKey, from, cancellationToken).ConfigureAwait(false);
             await SaveActiveLockedAsync(handle, cancellationToken).ConfigureAwait(false);
@@ -504,6 +523,7 @@ public sealed class ExecutionEnvironmentCoordinator
             };
             if (!await TrySaveBindingLockedAsync(intent, throwOnConflict: true, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException("The execution environment binding is owned by another worker.");
+            _released = false;
 
             var handle = await _provider.AcquireAsync(_spec, _binding.ClientKey, checkpoint, cancellationToken).ConfigureAwait(false);
             await SaveActiveLockedAsync(handle, cancellationToken).ConfigureAwait(false);
@@ -544,6 +564,57 @@ public sealed class ExecutionEnvironmentCoordinator
             if (!await TrySaveBindingLockedAsync(updated, throwOnConflict: true, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException("The execution environment binding changed before the capture could be recorded.");
             return checkpoint.Id;
+        }
+
+        private async ValueTask CloseHandlelessBindingLockedAsync(CancellationToken cancellationToken)
+        {
+            if (_binding is null || _provider is null || _binding.Status == EnvironmentBindingStatus.Released)
+                return;
+
+            var lookup = _provider.Capabilities.HasFlag(EnvironmentCapabilities.LookupByKey);
+            if (_binding.Status == EnvironmentBindingStatus.Acquiring && !lookup)
+                return;
+
+            var handle = _binding.Handle;
+            if (handle is null && lookup)
+                handle = await _provider.FindAsync(_binding.ClientKey, cancellationToken).ConfigureAwait(false);
+
+            if (handle is not null)
+            {
+                var releasing = _binding with
+                {
+                    Handle = handle,
+                    Status = EnvironmentBindingStatus.Releasing,
+                    FencingToken = _lease.FencingToken,
+                };
+                if (!await TrySaveBindingLockedAsync(releasing, throwOnConflict: false, cancellationToken).ConfigureAwait(false))
+                    return;
+                await _provider.ReleaseAsync(handle, cancellationToken).ConfigureAwait(false);
+                await TrySaveBindingLockedAsync(
+                    _binding with
+                    {
+                        Handle = null,
+                        Status = EnvironmentBindingStatus.Released,
+                        RetainedUntil = null,
+                        FencingToken = _lease.FencingToken,
+                    },
+                    throwOnConflict: false,
+                    cancellationToken).ConfigureAwait(false);
+                _released = true;
+                return;
+            }
+
+            await TrySaveBindingLockedAsync(
+                _binding with
+                {
+                    Handle = null,
+                    Status = EnvironmentBindingStatus.Released,
+                    RetainedUntil = null,
+                    FencingToken = _lease.FencingToken,
+                },
+                throwOnConflict: false,
+                cancellationToken).ConfigureAwait(false);
+            _released = true;
         }
 
         private async ValueTask ReleaseLockedAsync(CancellationToken cancellationToken)
@@ -665,6 +736,20 @@ public sealed class ExecutionEnvironmentCoordinator
                         ? "approval-suspended"
                         : $"round-{checkpoint.CompletedRounds}";
                     var environmentCheckpointId = await session.CaptureEnvironmentAsync(label, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (environmentCheckpointId is not null)
+                    {
+                        checkpoint = checkpoint with
+                        {
+                            EnvironmentCheckpointId = environmentCheckpointId,
+                            Version = Math.Max(checkpoint.Version, EnvironmentPayloadVersion),
+                        };
+                    }
+                }
+                else if (checkpoint.Boundary == AgentTurnCheckpointBoundary.ToolIntent &&
+                    session._coordinator._options.CapturePolicy == EnvironmentCapturePolicy.EveryRound)
+                {
+                    var environmentCheckpointId = await session.GetLatestCheckpointIdAsync(cancellationToken)
                         .ConfigureAwait(false);
                     if (environmentCheckpointId is not null)
                     {
