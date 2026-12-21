@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.3.0**.
+Targets **2.3.1**.
+
+## [2.3.0] - 2026-12-21
 
 ### Added
 - **Tenant-scoped memory change notifications (#158):** `TenantScopedMemoryStore` now implements `IMemoryStoreChangeNotifier` and exposes `Subscribe(Action<MemoryStoreChangedEvent>)`. Events from the inner store are forwarded only for the scoped tenant, with the namespace and entry rewritten to the unscoped name; when the inner store does not notify, a no-op subscription is returned.
