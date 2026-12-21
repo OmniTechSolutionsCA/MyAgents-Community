@@ -396,12 +396,14 @@ covered by the relevant tool/target integration tests, not inferred from environ
 ## 11. Implementation notes (2.4.0)
 
 - **Q1 resolved for this release:** `LocalExecutionEnvironmentProvider` ships in `MyAgents.Core` as the runnable
-  reference provider with `None` isolation, directory workspaces, copy-based checkpoints, and a suspend marker.
-  Hosted sandbox providers remain separate packages.
+  reference provider with `None` isolation, directory workspaces, copy-based checkpoints, a suspend marker, and the
+  RFC 0020 command/file features. Hosted sandbox providers remain separate packages.
 - **Q2 deferred:** no `IEnvironmentArtifactStore` ships; providers keep captured state and MAC stores references only.
 - **Q3 resolved:** `EnvironmentCapturePolicy.OnSuspend` is the default; `EveryRound` captures each completed tool round.
 - **Q4 deferred:** one environment per run; binding key is the run ID.
 - **Q5 deferred:** non-durable `WorkflowHost` runs do not use the coordinator yet.
+- **RFC 0020 ships with 2.4.0:** command/file features, `EnvironmentProcessRunner`, built-in environment tools with
+  explicit approval posture, the isolation gate, `FakeExecutionEnvironment`, and framework-neutral conformance checks.
 - `AddExecutionEnvironments` registers `ExecutionEnvironmentCoordinator`, the ambient `ExecutionEnvironmentContext`
   push in the worker, and the hosted `ExecutionEnvironmentReaper`. Stores use schema component `environments` version 1
   in a separate `agent_run_environments` table, so the `agent_runs` schema is unchanged.

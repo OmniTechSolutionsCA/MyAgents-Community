@@ -168,8 +168,16 @@ public sealed class ExecutionEnvironmentCoordinator
         {
             ArgumentNullException.ThrowIfNull(serviceType);
             var provider = _provider ?? TryResolveProvider();
-            return provider is null ? null : (provider as IExecutionEnvironment)?.GetService(serviceType, serviceKey)
-                ?? (provider as IServiceProvider)?.GetService(serviceType);
+            var service = provider switch
+            {
+                IExecutionEnvironmentServiceProvider featureProvider => featureProvider.GetService(this, serviceType, serviceKey),
+                IServiceProvider serviceProvider => serviceProvider.GetService(serviceType),
+                IExecutionEnvironment environment => environment.GetService(serviceType, serviceKey),
+                _ => null,
+            };
+            if (service is ICommandRunner commandRunner)
+                return new IsolationGatedCommandRunner(commandRunner, this, _coordinator._options);
+            return service;
         }
 
         public async ValueTask PrepareResumeAsync(
@@ -605,6 +613,41 @@ public sealed class ExecutionEnvironmentCoordinator
             catch (InvalidOperationException)
             {
                 return null;
+            }
+        }
+
+        private sealed class IsolationGatedCommandRunner(
+            ICommandRunner inner,
+            RunEnvironmentSession session,
+            ExecutionEnvironmentOptions options) : ICommandRunner
+        {
+            public CommandCapabilities Capabilities => inner.Capabilities;
+
+            public ValueTask<CommandResult> RunAsync(CommandSpec spec, CancellationToken ct = default)
+            {
+                EnsureAllowed();
+                return inner.RunAsync(spec, ct);
+            }
+
+            public ValueTask<ICommandJob> StartAsync(CommandSpec spec, CancellationToken ct = default)
+            {
+                EnsureAllowed();
+                return inner.StartAsync(spec, ct);
+            }
+
+            public ValueTask<ICommandJob?> FindJobAsync(string jobKey, CancellationToken ct = default)
+            {
+                EnsureAllowed();
+                return inner.FindJobAsync(jobKey, ct);
+            }
+
+            private void EnsureAllowed()
+            {
+                if (options.AllowUnisolatedCommands)
+                    return;
+                var actual = session.Isolation;
+                if ((int)actual < (int)options.MinimumIsolationForCommands)
+                    throw new EnvironmentIsolationException(actual, options.MinimumIsolationForCommands);
             }
         }
 

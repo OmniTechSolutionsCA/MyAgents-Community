@@ -9,12 +9,14 @@ namespace MyAgents.Core.Environments;
 /// replaces the workspace from a snapshot, and suspend pauses it with a marker file. Intended for development and as a
 /// runnable reference, not for untrusted code: <see cref="Isolation"/> is <see cref="EnvironmentIsolation.None"/>.
 /// </summary>
-public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentProvider
+public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentProvider, IExecutionEnvironmentServiceProvider
 {
     private readonly string _root;
     private readonly string _workspaces;
     private readonly string _checkpoints;
     private readonly string _state;
+    private readonly object _jobsSync = new();
+    private readonly Dictionary<string, Dictionary<string, LocalCommandJob>> _jobsByWorkspace = new(StringComparer.Ordinal);
 
     /// <summary>Creates a local-directory provider rooted at <paramref name="rootDirectory"/>.</summary>
     public LocalExecutionEnvironmentProvider(string rootDirectory, string providerId = "local")
@@ -45,7 +47,21 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
     public EnvironmentIsolation Isolation => EnvironmentIsolation.None;
 
     /// <inheritdoc />
-    public ValueTask<string> AcquireAsync(
+    public object? GetService(IExecutionEnvironment environment, Type serviceType, object? serviceKey = null)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(serviceType);
+        if (serviceKey is not null)
+            return null;
+        if (serviceType == typeof(ICommandRunner))
+            return new LocalCommandRunner(this, environment);
+        if (serviceType == typeof(IEnvironmentFileSystem))
+            return new LocalEnvironmentFileSystem(this, environment);
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<string> AcquireAsync(
         EnvironmentSpec spec,
         string clientKey,
         EnvironmentCheckpointRef? from,
@@ -62,6 +78,7 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
             if (!Directory.Exists(snapshot))
                 throw new EnvironmentCheckpointUnavailableException(ProviderId);
 
+            await KillJobsAsync(workspace, cancellationToken).ConfigureAwait(false);
             PrepareWorkspace(workspace);
             CopyDirectory(snapshot, workspace);
         }
@@ -79,7 +96,7 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
 
         cancellationToken.ThrowIfCancellationRequested();
         File.Delete(SuspendedMarker(Hash(clientKey)));
-        return ValueTask.FromResult(workspace);
+        return workspace;
     }
 
     /// <inheritdoc />
@@ -126,7 +143,7 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
     }
 
     /// <inheritdoc />
-    public ValueTask RestoreAsync(
+    public async ValueTask RestoreAsync(
         string handle,
         EnvironmentCheckpointRef checkpoint,
         CancellationToken cancellationToken = default)
@@ -140,10 +157,10 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
         if (!TryGetWorkspace(handle, out var workspace, out _))
             throw new InvalidOperationException("The supplied handle is not a local environment handle.");
 
+        await KillJobsAsync(workspace, cancellationToken).ConfigureAwait(false);
         PrepareWorkspace(workspace);
         CopyDirectory(snapshot, workspace);
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -170,17 +187,17 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
     }
 
     /// <inheritdoc />
-    public ValueTask ReleaseAsync(string handle, CancellationToken cancellationToken = default)
+    public async ValueTask ReleaseAsync(string handle, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(handle);
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetWorkspace(handle, out var workspace, out var keyHash))
         {
+            await KillJobsAsync(workspace, cancellationToken).ConfigureAwait(false);
             if (Directory.Exists(workspace))
                 Directory.Delete(workspace, recursive: true);
             File.Delete(SuspendedMarker(keyHash));
         }
-        return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -194,6 +211,55 @@ public sealed class LocalExecutionEnvironmentProvider : IExecutionEnvironmentPro
         if (Directory.Exists(snapshot))
             Directory.Delete(snapshot, recursive: true);
         return ValueTask.CompletedTask;
+    }
+
+    internal string ResolveWorkspace(string handle)
+    {
+        if (!TryGetWorkspace(handle, out var workspace, out _))
+            throw new InvalidOperationException("The supplied handle is not a local environment handle.");
+        if (!Directory.Exists(workspace))
+            throw new InvalidOperationException("The local environment does not exist or has been released.");
+        return workspace;
+    }
+
+    internal LocalCommandJob GetOrAddJob(string workspace, string key, Func<LocalCommandJob> create)
+    {
+        lock (_jobsSync)
+        {
+            if (!_jobsByWorkspace.TryGetValue(workspace, out var jobs))
+                _jobsByWorkspace[workspace] = jobs = new Dictionary<string, LocalCommandJob>(StringComparer.Ordinal);
+            if (jobs.TryGetValue(key, out var existing))
+                return existing;
+            var job = create();
+            jobs[key] = job;
+            return job;
+        }
+    }
+
+    private async ValueTask KillJobsAsync(string workspace, CancellationToken cancellationToken)
+    {
+        List<LocalCommandJob> jobs;
+        lock (_jobsSync)
+        {
+            if (!_jobsByWorkspace.Remove(workspace, out var map))
+                return;
+            jobs = map.Values.ToList();
+        }
+
+        foreach (var job in jobs)
+        {
+            try
+            {
+                await job.KillAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+            }
+        }
     }
 
     private string WorkspacePath(string clientKey)

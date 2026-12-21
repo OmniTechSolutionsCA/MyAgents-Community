@@ -53,9 +53,25 @@ TYPE class MyAgents.Agents.DelegateToSubagentTool
   PROP string Name { get; }
   PROP string ParametersSchemaJson { get; }
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Agents.DeleteFileTool
+  CTOR DeleteFileTool()
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Agents.EmptyResponseGuardrailPolicy
   CTOR EmptyResponseGuardrailPolicy()
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.GuardrailViolation> EvaluateAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> output, System.Threading.CancellationToken cancellationToken)
+TYPE enum MyAgents.Agents.EnvironmentToolApproval
+  FIELD MyAgents.Agents.EnvironmentToolApproval AllowAll
+  FIELD MyAgents.Agents.EnvironmentToolApproval RequireAll
+  FIELD MyAgents.Agents.EnvironmentToolApproval UsePostures
+TYPE class MyAgents.Agents.EnvironmentToolsFeature
+  CTOR EnvironmentToolsFeature()
+  METHOD void Contribute(MyAgents.Core.AgentAssembly assembly)
+TYPE class MyAgents.Agents.EnvironmentToolsServiceExtensions
+  METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddEnvironmentTools(Microsoft.Extensions.DependencyInjection.IServiceCollection services, MyAgents.Agents.EnvironmentToolApproval approval)
+  METHOD MyAgents.Agents.ToolsFeature AddEnvironmentTools(MyAgents.Agents.ToolsFeature tools, MyAgents.Agents.EnvironmentToolApproval approval)
 TYPE class MyAgents.Agents.FallbackFeature
   CTOR FallbackFeature(MyAgents.Core.IFallbackPolicy policy)
   METHOD void Contribute(MyAgents.Core.AgentAssembly assembly)
@@ -132,6 +148,12 @@ TYPE class MyAgents.Agents.InMemoryTokenCostTelemetrySink
   METHOD System.Threading.Tasks.ValueTask RecordMetricsAsync(MyAgents.Agents.ModelRoutingCostMetrics metrics, System.Threading.CancellationToken cancellationToken)
   METHOD decimal GetTotalCostUsd(string sessionId)
   METHOD long GetTotalTokens(string sessionId)
+TYPE class MyAgents.Agents.ListFilesTool
+  CTOR ListFilesTool()
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Agents.LoggingFeature
   CTOR LoggingFeature()
   METHOD void Contribute(MyAgents.Core.AgentAssembly assembly)
@@ -243,9 +265,21 @@ TYPE class MyAgents.Agents.PromptRegistryFeature
 TYPE class MyAgents.Agents.QuarantineSessionViolationHandler
   CTOR QuarantineSessionViolationHandler(MyAgents.Core.Security.ICanaryVault vault)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Security.CanaryDisposition> HandleAsync(MyAgents.Core.Security.CanaryViolationContext context, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Agents.ReadFileTool
+  CTOR ReadFileTool()
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Agents.RoutingException
   CTOR RoutingException(string rawResponse)
   PROP string RawResponse { get; }
+TYPE class MyAgents.Agents.RunCommandTool
+  CTOR RunCommandTool()
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Agents.Scrapai.ScrapaiCrawlTool
   CTOR ScrapaiCrawlTool(MyAgents.Core.Tools.IProcessRunner runner, string executablePath)
   PROP string Description { get; }
@@ -414,4 +448,10 @@ TYPE class MyAgents.Agents.WebSearch.WebSearchTool
   CTOR WebSearchTool(MyAgents.Agents.WebSearch.IWebSearchProvider provider)
   PROP string Description { get; }
   PROP string Name { get; }
+  METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Agents.WriteFileTool
+  CTOR WriteFileTool()
+  PROP string Description { get; }
+  PROP string Name { get; }
+  PROP string ParametersSchemaJson { get; }
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)

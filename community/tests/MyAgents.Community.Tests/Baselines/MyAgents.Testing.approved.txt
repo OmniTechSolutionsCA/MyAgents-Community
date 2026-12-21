@@ -49,6 +49,19 @@ TYPE class MyAgents.Testing.AgentEvalScorecard
   METHOD string ToMarkdown()
   METHOD string ToString()
   METHOD void Deconstruct(int& TotalCases, int& PassedCases, double& PassRate, double& EscalationRecall, double& EscalationPrecision, System.TimeSpan& AverageLatency, System.Collections.Generic.IReadOnlyList<MyAgents.Testing.AgentEvalOutcome>& Outcomes)
+TYPE class MyAgents.Testing.EnvironmentConformanceResult
+  CTOR EnvironmentConformanceResult(string Scenario, bool Passed, string FailureMessage)
+  PROP string FailureMessage { get; set; }
+  PROP bool Passed { get; set; }
+  PROP string Scenario { get; set; }
+  METHOD MyAgents.Testing.EnvironmentConformanceResult <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.EnvironmentConformanceResult other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Scenario, bool& Passed, string& FailureMessage)
+TYPE class MyAgents.Testing.EnvironmentOperationsConformance
+  METHOD System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<MyAgents.Testing.EnvironmentConformanceResult>> RunAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.IExecutionEnvironment>> createEnvironment, System.Threading.CancellationToken ct)
 TYPE class MyAgents.Testing.FakeAgentSession
   PROP MyAgents.Testing.InMemoryAgent Agent { get; }
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Core.IAgentCapability> Capabilities { get; }
@@ -65,6 +78,18 @@ TYPE class MyAgents.Testing.FakeAgentSession
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Action<MyAgents.Core.AgentTurnContext> configureContext, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.AgentTurnResult> InvokeAsync(System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage> messages, System.Threading.CancellationToken cancellationToken)
   METHOD void Dispose()
+TYPE class MyAgents.Testing.FakeCommandInvocation
+  CTOR FakeCommandInvocation(string Executable, System.Collections.Generic.IReadOnlyList<string> Argv, MyAgents.Core.Environments.CommandSpec Spec, string JobKey)
+  PROP System.Collections.Generic.IReadOnlyList<string> Argv { get; set; }
+  PROP string Executable { get; set; }
+  PROP string JobKey { get; set; }
+  PROP MyAgents.Core.Environments.CommandSpec Spec { get; set; }
+  METHOD MyAgents.Testing.FakeCommandInvocation <Clone>$()
+  METHOD bool Equals(MyAgents.Testing.FakeCommandInvocation other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Executable, System.Collections.Generic.IReadOnlyList<string>& Argv, MyAgents.Core.Environments.CommandSpec& Spec, string& JobKey)
 TYPE class MyAgents.Testing.FakeEnvironmentCall
   CTOR FakeEnvironmentCall(string Operation, string ClientKey, string Handle, string CheckpointId, string Label)
   PROP string CheckpointId { get; set; }
@@ -78,6 +103,30 @@ TYPE class MyAgents.Testing.FakeEnvironmentCall
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(string& Operation, string& ClientKey, string& Handle, string& CheckpointId, string& Label)
+TYPE class MyAgents.Testing.FakeExecutionEnvironment
+  CTOR FakeExecutionEnvironment(string providerId, MyAgents.Core.Environments.EnvironmentIsolation isolation, MyAgents.Core.Environments.CommandCapabilities capabilities, string handle)
+  PROP MyAgents.Core.Environments.CommandCapabilities Capabilities { get; set; }
+  PROP MyAgents.Core.Environments.CommandResult DefaultCommandResult { get; set; }
+  PROP string Handle { get; set; }
+  PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.FakeCommandInvocation> Invocations { get; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation Isolation { get; set; }
+  PROP string ProviderId { get; set; }
+  METHOD MyAgents.Testing.FakeExecutionEnvironment ScriptCommand(System.Func<MyAgents.Core.Environments.CommandSpec, bool> match, MyAgents.Core.Environments.CommandResult result, bool keepRunning)
+  METHOD MyAgents.Testing.FakeExecutionEnvironment ScriptCommand(string executable, MyAgents.Core.Environments.CommandResult result, bool keepRunning)
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.EnvironmentFileInfo> ListAsync(string path, bool recursive, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask WriteAsync(string path, System.IO.Stream content, bool createDirectories, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask WriteAsync(string path, System.ReadOnlyMemory<System.Byte> content, bool createDirectories, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.CommandResult> RunAsync(MyAgents.Core.Environments.CommandSpec spec, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentFileInfo> StatAsync(string path, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ICommandJob> FindJobAsync(string jobKey, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ICommandJob> StartAsync(MyAgents.Core.Environments.CommandSpec spec, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<System.IO.Stream> OpenReadAsync(string path, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<System.Byte>> ReadAsync(string path, long maxBytes, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<bool> DeleteAsync(string path, bool recursive, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<string> GetHandleAsync(System.Threading.CancellationToken cancellationToken)
+  METHOD bool CompleteJob(string jobKey, MyAgents.Core.Environments.CommandResult result)
+  METHOD object GetService(System.Type serviceType, object serviceKey)
+  METHOD void ClearJobs()
 TYPE class MyAgents.Testing.FakeExecutionEnvironmentProvider
   CTOR FakeExecutionEnvironmentProvider(string providerId, MyAgents.Core.Environments.EnvironmentCapabilities capabilities, MyAgents.Core.Environments.EnvironmentIsolation isolation, System.TimeProvider timeProvider)
   PROP System.Collections.Generic.IReadOnlyList<MyAgents.Testing.FakeEnvironmentCall> Calls { get; }

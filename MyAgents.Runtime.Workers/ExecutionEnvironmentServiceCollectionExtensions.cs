@@ -55,6 +55,20 @@ public sealed class ExecutionEnvironmentBuilder
         set => Options.Spec = value;
     }
 
+    /// <summary>Minimum isolation required before agent-issued commands run. Defaults to <see cref="EnvironmentIsolation.Container"/>.</summary>
+    public EnvironmentIsolation MinimumIsolationForCommands
+    {
+        get => Options.MinimumIsolationForCommands;
+        set => Options.MinimumIsolationForCommands = value;
+    }
+
+    /// <summary>Explicitly permits commands in environments below <see cref="MinimumIsolationForCommands"/>.</summary>
+    public bool AllowUnisolatedCommands
+    {
+        get => Options.AllowUnisolatedCommands;
+        set => Options.AllowUnisolatedCommands = value;
+    }
+
     /// <summary>Uses <typeparamref name="TStore"/> as the durable binding store, replacing any earlier store registration.</summary>
     public ExecutionEnvironmentBuilder UseStore<TStore>() where TStore : class, IExecutionEnvironmentStore
     {

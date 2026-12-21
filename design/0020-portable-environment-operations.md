@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Tracking issue:** [#105](https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/105)
-- **Target release:** 2.4.0 with RFC 0019's `IExecutionEnvironment` shape (`Isolation`, `GetService`, extensions); the
-  command and file operations below follow in a later release (additive; no breaking change)
+- **Target release:** 2.4.0, together with RFC 0019 (additive; no breaking change)
 - **Scope:** `MyAgents.Core` contracts and local implementation, `MyAgents.Agents` built-in tools, `MyAgents.Testing`
   doubles and conformance scenarios
 - **Depends on:** [RFC 0019, execution environment state](0019-execution-environment-state.md)
@@ -301,8 +300,8 @@ commands off the host. `UseEnvironmentProcessRunner(fallbackToHost: true)` opts 
 
 | Implementation | Package | Isolation | Capabilities |
 | :--- | :--- | :--- | :--- |
-| `LocalExecutionEnvironment` (directory per binding, host processes) | `MyAgents.Core` (see Q1) | `None` | `StandardInput`, `StreamingOutput`, `Jobs` |
-| `FakeExecutionEnvironment` (scripted commands, in-memory file system) | `MyAgents.Testing` | configurable | configurable, all |
+| `LocalExecutionEnvironmentProvider` (directory per binding, host processes; command and file features) | `MyAgents.Core` (see Q1) | `None` | `StandardInput`, `StreamingOutput`, `Jobs` |
+| `FakeExecutionEnvironment` (scripted commands, in-memory file system, pending/crash jobs) | `MyAgents.Testing` | configurable | configurable, all |
 
 `FakeExecutionEnvironment` scripts command outcomes by argv pattern, records every call, and can simulate a crash
 between start and completion with a job left running for `FindJobAsync`, so RFC 0013 replay paths are testable
@@ -384,3 +383,17 @@ NUnit suite runs them against both shipped implementations.
   is a separate decision.
 - **Q4. Next features.** Port forwarding and PTY are the most requested beyond this set; each needs its own pinned
   semantics before it joins the standard features.
+
+## 11. Implementation notes (2.4.0)
+
+- **Q1 resolved:** the local implementation ships as `LocalExecutionEnvironmentProvider` in `MyAgents.Core`, exposing
+  `ICommandRunner` and `IEnvironmentFileSystem` through `IExecutionEnvironment.GetService` without a separate package.
+- **Q2 resolved:** `MinimumIsolationForCommands` defaults to `Container`; `AllowUnisolatedCommands` is the explicit
+  opt-in, and the gate runs before the environment is acquired.
+- **Q3 resolved:** `AddEnvironmentTools` has no default posture. `UsePostures` installs the table in §5.7 as a
+  `RuleBasedToolApprovalPolicy` composed strictest-wins with the existing `IToolApprovalPolicy`; `read_file` and
+  `list_files` are allowed only under that explicitly selected posture.
+- **Q4 deferred:** port forwarding and PTY remain out of scope.
+- `EnvironmentOperationsConformance` in `MyAgents.Testing` ships framework-neutral file, path, missing-executable, and
+  job-deduplication checks; the Community NUnit suite runs them against `LocalExecutionEnvironmentProvider` and
+  `FakeExecutionEnvironment`.

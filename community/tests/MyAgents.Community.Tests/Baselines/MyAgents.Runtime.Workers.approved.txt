@@ -103,7 +103,9 @@ TYPE enum MyAgents.Runtime.Workers.EnvironmentTerminalPolicy
   FIELD MyAgents.Runtime.Workers.EnvironmentTerminalPolicy Release
   FIELD MyAgents.Runtime.Workers.EnvironmentTerminalPolicy Retain
 TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder
+  PROP bool AllowUnisolatedCommands { get; set; }
   PROP MyAgents.Runtime.Workers.EnvironmentCapturePolicy CapturePolicy { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation MinimumIsolationForCommands { get; set; }
   PROP System.TimeSpan RetainedDuration { get; set; }
   PROP MyAgents.Core.Environments.EnvironmentSpec Spec { get; set; }
   PROP MyAgents.Runtime.Workers.EnvironmentSuspendPolicy SuspendPolicy { get; set; }
@@ -122,8 +124,10 @@ TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator
   METHOD MyAgents.Core.Environments.IExecutionEnvironment CreateEnvironment(MyAgents.Core.Execution.AgentRunLease lease)
 TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentOptions
   CTOR ExecutionEnvironmentOptions()
+  PROP bool AllowUnisolatedCommands { get; set; }
   PROP MyAgents.Runtime.Workers.EnvironmentCapturePolicy CapturePolicy { get; set; }
   PROP string DefaultTemplate { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation MinimumIsolationForCommands { get; set; }
   PROP int ReaperBatchSize { get; set; }
   PROP System.TimeSpan ReaperInterval { get; set; }
   PROP System.TimeSpan RetainedDuration { get; set; }

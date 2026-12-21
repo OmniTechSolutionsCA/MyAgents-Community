@@ -59,6 +59,12 @@ public sealed class ExecutionEnvironmentOptions
     /// <summary>Template used when <see cref="Spec"/> is not set and exactly one provider is registered. Defaults to <c>default</c>.</summary>
     public string DefaultTemplate { get; set; } = "default";
 
+    /// <summary>Minimum environment isolation required before agent-issued commands run (RFC 0020 §5.6). Defaults to <see cref="EnvironmentIsolation.Container"/>.</summary>
+    public EnvironmentIsolation MinimumIsolationForCommands { get; set; } = EnvironmentIsolation.Container;
+
+    /// <summary>When true, permits commands in environments below <see cref="MinimumIsolationForCommands"/> (explicit local-development opt-in).</summary>
+    public bool AllowUnisolatedCommands { get; set; }
+
     /// <summary>How often the reaper scans open bindings. Defaults to one minute.</summary>
     public TimeSpan ReaperInterval { get; set; } = TimeSpan.FromMinutes(1);
 

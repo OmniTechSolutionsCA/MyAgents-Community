@@ -329,6 +329,62 @@ TYPE class MyAgents.Core.DocumentAgentContent
   METHOD int GetHashCode()
   METHOD string ToString()
   METHOD void Deconstruct(System.ReadOnlyMemory<System.Byte>& Data, string& MediaType, string& FileName)
+TYPE class MyAgents.Core.EnvironmentCoreServiceExtensions
+  METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection UseEnvironmentProcessRunner(Microsoft.Extensions.DependencyInjection.IServiceCollection services, bool fallbackToHost)
+TYPE enum MyAgents.Core.Environments.CommandCapabilities
+  FIELD MyAgents.Core.Environments.CommandCapabilities Jobs
+  FIELD MyAgents.Core.Environments.CommandCapabilities None
+  FIELD MyAgents.Core.Environments.CommandCapabilities ReattachJobs
+  FIELD MyAgents.Core.Environments.CommandCapabilities StandardInput
+  FIELD MyAgents.Core.Environments.CommandCapabilities StreamingOutput
+TYPE enum MyAgents.Core.Environments.CommandOutputChannel
+  FIELD MyAgents.Core.Environments.CommandOutputChannel StandardError
+  FIELD MyAgents.Core.Environments.CommandOutputChannel StandardOutput
+TYPE class MyAgents.Core.Environments.CommandOutputChunk
+  CTOR CommandOutputChunk(MyAgents.Core.Environments.CommandOutputChannel Channel, string Text)
+  PROP MyAgents.Core.Environments.CommandOutputChannel Channel { get; set; }
+  PROP string Text { get; set; }
+  METHOD MyAgents.Core.Environments.CommandOutputChunk <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.CommandOutputChunk other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Core.Environments.CommandOutputChannel& Channel, string& Text)
+TYPE class MyAgents.Core.Environments.CommandResult
+  CTOR CommandResult(MyAgents.Core.Environments.CommandTermination Termination, System.Nullable<int> ExitCode, string Stdout, string Stderr, bool StdoutTruncated, bool StderrTruncated, System.TimeSpan Duration)
+  PROP System.TimeSpan Duration { get; set; }
+  PROP System.Nullable<int> ExitCode { get; set; }
+  PROP string Stderr { get; set; }
+  PROP bool StderrTruncated { get; set; }
+  PROP string Stdout { get; set; }
+  PROP bool StdoutTruncated { get; set; }
+  PROP MyAgents.Core.Environments.CommandTermination Termination { get; set; }
+  METHOD MyAgents.Core.Environments.CommandResult <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.CommandResult other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(MyAgents.Core.Environments.CommandTermination& Termination, System.Nullable<int>& ExitCode, string& Stdout, string& Stderr, bool& StdoutTruncated, bool& StderrTruncated, System.TimeSpan& Duration)
+TYPE class MyAgents.Core.Environments.CommandSpec
+  CTOR CommandSpec(System.Collections.Generic.IReadOnlyList<string> Argv)
+  PROP System.Collections.Generic.IReadOnlyList<string> Argv { get; set; }
+  PROP System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; set; }
+  PROP string JobKey { get; set; }
+  PROP int MaxOutputBytes { get; set; }
+  PROP string StandardInput { get; set; }
+  PROP System.Nullable<System.TimeSpan> Timeout { get; set; }
+  PROP string WorkingDirectory { get; set; }
+  METHOD MyAgents.Core.Environments.CommandSpec <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.CommandSpec other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(System.Collections.Generic.IReadOnlyList<string>& Argv)
+TYPE enum MyAgents.Core.Environments.CommandTermination
+  FIELD MyAgents.Core.Environments.CommandTermination Exited
+  FIELD MyAgents.Core.Environments.CommandTermination Killed
+  FIELD MyAgents.Core.Environments.CommandTermination OutputLimitExceeded
+  FIELD MyAgents.Core.Environments.CommandTermination TimedOut
 TYPE enum MyAgents.Core.Environments.EnvironmentBindingStatus
   FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Acquiring
   FIELD MyAgents.Core.Environments.EnvironmentBindingStatus Active
@@ -358,11 +414,40 @@ TYPE class MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException
   PROP string ProviderId { get; }
 TYPE class MyAgents.Core.Environments.EnvironmentFailureCodes
   FIELD string CheckpointUnavailable
+TYPE class MyAgents.Core.Environments.EnvironmentFileInfo
+  CTOR EnvironmentFileInfo(string Path, MyAgents.Core.Environments.EnvironmentFileKind Kind, long Length, System.Nullable<System.DateTimeOffset> LastModified)
+  PROP MyAgents.Core.Environments.EnvironmentFileKind Kind { get; set; }
+  PROP System.Nullable<System.DateTimeOffset> LastModified { get; set; }
+  PROP long Length { get; set; }
+  PROP string Path { get; set; }
+  METHOD MyAgents.Core.Environments.EnvironmentFileInfo <Clone>$()
+  METHOD bool Equals(MyAgents.Core.Environments.EnvironmentFileInfo other)
+  METHOD bool Equals(object obj)
+  METHOD int GetHashCode()
+  METHOD string ToString()
+  METHOD void Deconstruct(string& Path, MyAgents.Core.Environments.EnvironmentFileKind& Kind, long& Length, System.Nullable<System.DateTimeOffset>& LastModified)
+TYPE enum MyAgents.Core.Environments.EnvironmentFileKind
+  FIELD MyAgents.Core.Environments.EnvironmentFileKind Directory
+  FIELD MyAgents.Core.Environments.EnvironmentFileKind File
+  FIELD MyAgents.Core.Environments.EnvironmentFileKind SymbolicLink
+TYPE class MyAgents.Core.Environments.EnvironmentFileTooLargeException
+  CTOR EnvironmentFileTooLargeException(string path, long maxBytes)
+  PROP long MaxBytes { get; }
+  PROP string Path { get; }
 TYPE enum MyAgents.Core.Environments.EnvironmentIsolation
   FIELD MyAgents.Core.Environments.EnvironmentIsolation Container
   FIELD MyAgents.Core.Environments.EnvironmentIsolation None
   FIELD MyAgents.Core.Environments.EnvironmentIsolation Process
   FIELD MyAgents.Core.Environments.EnvironmentIsolation VirtualMachine
+TYPE class MyAgents.Core.Environments.EnvironmentIsolationException
+  CTOR EnvironmentIsolationException(MyAgents.Core.Environments.EnvironmentIsolation actual, MyAgents.Core.Environments.EnvironmentIsolation minimum)
+  CTOR EnvironmentIsolationException(MyAgents.Core.Environments.EnvironmentIsolation actual, MyAgents.Core.Environments.EnvironmentIsolation minimum, string message)
+  PROP MyAgents.Core.Environments.EnvironmentIsolation Actual { get; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation Minimum { get; }
+TYPE class MyAgents.Core.Environments.EnvironmentPathException
+  CTOR EnvironmentPathException(string message)
+  CTOR EnvironmentPathException(string path, string message)
+  PROP string Path { get; }
 TYPE enum MyAgents.Core.Environments.EnvironmentProbe
   FIELD MyAgents.Core.Environments.EnvironmentProbe Gone
   FIELD MyAgents.Core.Environments.EnvironmentProbe Running
@@ -402,6 +487,24 @@ TYPE class MyAgents.Core.Environments.ExecutionEnvironmentContext
 TYPE class MyAgents.Core.Environments.ExecutionEnvironmentExtensions
   METHOD T GetRequiredService(MyAgents.Core.Environments.IExecutionEnvironment environment, object key)
   METHOD T GetService(MyAgents.Core.Environments.IExecutionEnvironment environment, object key)
+TYPE interface MyAgents.Core.Environments.ICommandJob
+  PROP string JobKey { get; }
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.CommandOutputChunk> ReadOutputAsync(System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask KillAsync(System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.CommandResult> WaitAsync(System.Threading.CancellationToken ct)
+TYPE interface MyAgents.Core.Environments.ICommandRunner
+  PROP MyAgents.Core.Environments.CommandCapabilities Capabilities { get; }
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.CommandResult> RunAsync(MyAgents.Core.Environments.CommandSpec spec, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ICommandJob> FindJobAsync(string jobKey, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ICommandJob> StartAsync(MyAgents.Core.Environments.CommandSpec spec, System.Threading.CancellationToken ct)
+TYPE interface MyAgents.Core.Environments.IEnvironmentFileSystem
+  METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.EnvironmentFileInfo> ListAsync(string path, bool recursive, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask WriteAsync(string path, System.IO.Stream content, bool createDirectories, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask WriteAsync(string path, System.ReadOnlyMemory<System.Byte> content, bool createDirectories, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentFileInfo> StatAsync(string path, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<System.IO.Stream> OpenReadAsync(string path, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<System.Byte>> ReadAsync(string path, long maxBytes, System.Threading.CancellationToken ct)
+  METHOD System.Threading.Tasks.ValueTask<bool> DeleteAsync(string path, bool recursive, System.Threading.CancellationToken ct)
 TYPE interface MyAgents.Core.Environments.IExecutionEnvironment
   PROP MyAgents.Core.Environments.EnvironmentIsolation Isolation { get; }
   PROP string ProviderId { get; }
@@ -420,6 +523,8 @@ TYPE interface MyAgents.Core.Environments.IExecutionEnvironmentProvider
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentProbe> ProbeAsync(string handle, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<string> AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec spec, string clientKey, MyAgents.Core.Environments.EnvironmentCheckpointRef from, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<string> FindAsync(string clientKey, System.Threading.CancellationToken cancellationToken)
+TYPE interface MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider
+  METHOD object GetService(MyAgents.Core.Environments.IExecutionEnvironment environment, System.Type serviceType, object serviceKey)
 TYPE interface MyAgents.Core.Environments.IExecutionEnvironmentStore
   METHOD System.Collections.Generic.IAsyncEnumerable<MyAgents.Core.Environments.ExecutionEnvironmentBinding> ListOpenAsync(int limit, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.ExecutionEnvironmentBinding> GetAsync(string bindingKey, System.Threading.CancellationToken cancellationToken)
@@ -445,6 +550,7 @@ TYPE class MyAgents.Core.Environments.LocalExecutionEnvironmentProvider
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Environments.EnvironmentProbe> ProbeAsync(string handle, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<string> AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec spec, string clientKey, MyAgents.Core.Environments.EnvironmentCheckpointRef from, System.Threading.CancellationToken cancellationToken)
   METHOD System.Threading.Tasks.ValueTask<string> FindAsync(string clientKey, System.Threading.CancellationToken cancellationToken)
+  METHOD object GetService(MyAgents.Core.Environments.IExecutionEnvironment environment, System.Type serviceType, object serviceKey)
 TYPE class MyAgents.Core.Execution.AgentRunAdmissionRejectedException
   CTOR AgentRunAdmissionRejectedException(string scopeKey, int limit)
   PROP int Limit { get; }
@@ -1527,6 +1633,9 @@ TYPE class MyAgents.Core.Tools.DelegateTool
   PROP string ParametersSchemaJson { get; }
   METHOD MyAgents.Core.Tools.DelegateTool Create(System.Delegate method, string name, string description, System.Text.Json.JsonSerializerOptions jsonSerializerOptions)
   METHOD System.Threading.Tasks.ValueTask<string> InvokeAsync(string jsonArguments, System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Core.Tools.EnvironmentProcessRunner
+  CTOR EnvironmentProcessRunner(bool fallbackToHost, MyAgents.Core.Tools.IProcessRunner hostRunner)
+  METHOD System.Threading.Tasks.Task<MyAgents.Core.Tools.ProcessResult> RunAsync(string fileName, System.Collections.Generic.IEnumerable<string> args, System.Threading.CancellationToken cancellationToken)
 TYPE class MyAgents.Core.Tools.HandoffTool
   CTOR HandoffTool()
   PROP string Description { get; }
