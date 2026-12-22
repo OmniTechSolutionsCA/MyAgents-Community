@@ -4,6 +4,7 @@ using MyAgents.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyAgents.Core.Execution;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Security;
 
 namespace MyAgents.Runtime.Workers;
@@ -15,6 +16,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
     private readonly AgentRunWorkerOptions _options;
     private readonly ILogger<AgentRunWorkerService> _logger;
     private readonly IAgentTenantContextAccessor? _tenantContextAccessor;
+    private readonly ExecutionEnvironmentCoordinator? _environmentCoordinator;
     private readonly string _workerId;
 
     public AgentRunWorkerService(
@@ -22,13 +24,15 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         IEnumerable<IAgentRunHandler> handlers,
         IOptions<AgentRunWorkerOptions> options,
         ILogger<AgentRunWorkerService> logger,
-        IAgentTenantContextAccessor? tenantContextAccessor = null)
+        IAgentTenantContextAccessor? tenantContextAccessor = null,
+        ExecutionEnvironmentCoordinator? environmentCoordinator = null)
     {
         _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         ArgumentNullException.ThrowIfNull(handlers);
         ArgumentNullException.ThrowIfNull(options);
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _tenantContextAccessor = tenantContextAccessor;
+        _environmentCoordinator = environmentCoordinator;
         _options = options.Value;
         ValidateOptions(_options);
 
@@ -161,9 +165,17 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         {
             Interlocked.CompareExchange(ref stopReason, (int)reason, 0);
         }, heartbeatCancellation.Token);
+        IEnvironmentRuntimeSession? environmentSession = null;
+        IDisposable? environmentScope = null;
 
         try
         {
+            if (_environmentCoordinator is not null)
+            {
+                environmentSession = _environmentCoordinator.CreateRunSession(lease);
+                environmentScope = ExecutionEnvironmentContext.Push(environmentSession);
+            }
+
             var context = new AgentRunContext(
                 lease,
                 (checkpoint, cancellationToken) => _backend.SaveCheckpointAsync(
@@ -192,17 +204,21 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             // W4: execution cancelled by the run's deadline is a deadline failure, never a success.
             if (IsDeadlineElapsed(lease))
             {
-                await _backend.FailAsync(
+                var failed = await _backend.FailAsync(
                     lease,
                     new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
                     persistToken).ConfigureAwait(false);
+                if (failed)
+                    await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
                 return;
             }
 
             if (reasonAfterRun == RunWorkerStopReason.CancellationRequested)
             {
                 // The backend turns an acknowledged cancellation into Cancelled for the run.
-                await _backend.CompleteAsync(lease, cancellationToken: persistToken).ConfigureAwait(false);
+                var cancelled = await _backend.CompleteAsync(lease, cancellationToken: persistToken).ConfigureAwait(false);
+                if (cancelled)
+                    await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
                 return;
             }
 
@@ -212,18 +228,22 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             switch (result.Disposition)
             {
                 case AgentRunHandlerDisposition.Completed:
-                    await _backend.CompleteAsync(lease, result.OutputJson, persistToken).ConfigureAwait(false);
+                    var completed = await _backend.CompleteAsync(lease, result.OutputJson, persistToken).ConfigureAwait(false);
+                    if (completed)
+                        await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
                     MyAgentsTelemetry.RunsCompleted.Add(1, handlerTag);
                     MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
                 case AgentRunHandlerDisposition.WaitingForInput:
                     if (result.CheckpointJson is null || string.IsNullOrWhiteSpace(result.PendingInputDescription))
                         throw new InvalidOperationException("A waiting result must include a checkpoint and input description.");
-                    await _backend.WaitForInputAsync(
+                    var waiting = await _backend.WaitForInputAsync(
                         lease,
                         result.CheckpointJson,
                         result.PendingInputDescription,
                         persistToken).ConfigureAwait(false);
+                    if (waiting)
+                        await ApplySuspendEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
                     MyAgentsTelemetry.RunsWaitingForInput.Add(1, handlerTag);
                     MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
                     break;
@@ -244,17 +264,21 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
 
             if (reason == RunWorkerStopReason.CancellationRequested)
             {
-                await _backend.CompleteAsync(lease, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                var completed = await _backend.CompleteAsync(lease, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                if (completed)
+                    await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
 
             if (IsDeadlineElapsed(lease))
             {
                 // W4: the deadline cancelled execution, so record the outcome the deadline implies.
-                await _backend.FailAsync(
+                var failed = await _backend.FailAsync(
                     lease,
                     new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
                     CancellationToken.None).ConfigureAwait(false);
+                if (failed)
+                    await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
 
@@ -272,6 +296,19 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 new AgentRunFailure("handler_cancelled", "The run handler cancelled its own execution.", Retryable: true),
                 ComputeRetryDelay(lease.Attempt),
                 CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (EnvironmentCheckpointUnavailableException exception)
+        {
+            LogEnvironmentCheckpointUnavailable(_logger, exception.ProviderId);
+            var failed = await _backend.FailAsync(
+                lease,
+                new AgentRunFailure(
+                    EnvironmentFailureCodes.CheckpointUnavailable,
+                    $"The execution environment checkpoint for provider '{exception.ProviderId}' is no longer available.",
+                    Retryable: false),
+                CancellationToken.None).ConfigureAwait(false);
+            if (failed)
+                await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -291,6 +328,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         }
         finally
         {
+            environmentScope?.Dispose();
+            environmentSession?.Dispose();
             heartbeatCancellation.Cancel();
             try
             {
@@ -300,6 +339,40 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             {
                 // Expected when the run ends or the worker is stopping.
             }
+        }
+    }
+
+    private async Task ApplySuspendEnvironmentPolicyAsync(
+        IEnvironmentRuntimeSession? session,
+        CancellationToken cancellationToken)
+    {
+        if (session is null)
+            return;
+
+        try
+        {
+            await session.ApplySuspendPolicyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogEnvironmentLifecycleFailed(_logger, "suspend", exception.GetType().Name);
+        }
+    }
+
+    private async Task ApplyTerminalEnvironmentPolicyAsync(
+        IEnvironmentRuntimeSession? session,
+        CancellationToken cancellationToken)
+    {
+        if (session is null)
+            return;
+
+        try
+        {
+            await session.ApplyTerminalPolicyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogEnvironmentLifecycleFailed(_logger, "terminal", exception.GetType().Name);
         }
     }
 
@@ -415,4 +488,16 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         Level = LogLevel.Warning,
         Message = "Waiting for a run notification failed with {ExceptionType}; falling back to polling.")]
     private static partial void LogNotificationWaitFailed(ILogger logger, string exceptionType);
+
+    [LoggerMessage(
+        EventId = 5,
+        Level = LogLevel.Warning,
+        Message = "Execution environment {Phase} lifecycle action failed with {ExceptionType}; the binding will be reconciled later.")]
+    private static partial void LogEnvironmentLifecycleFailed(ILogger logger, string phase, string exceptionType);
+
+    [LoggerMessage(
+        EventId = 6,
+        Level = LogLevel.Error,
+        Message = "The referenced execution environment checkpoint for provider {ProviderId} is unavailable; failing the run permanently.")]
+    private static partial void LogEnvironmentCheckpointUnavailable(ILogger logger, string providerId);
 }

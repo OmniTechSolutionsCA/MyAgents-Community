@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using MyAgents.Core;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Tools;
 
@@ -250,7 +251,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             toolCallCount,
                             exception.Approval,
                             exception.Approval.Request.CallId,
-                            reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                            reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                            boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                         await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
                         throw;
                     }
@@ -262,7 +264,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     {
                         var roundCheckpoint = CreateCheckpoint(
                             history, round + 1, promptTokens, completionTokens, toolCallCount,
-                            journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                            journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                            boundary: AgentTurnCheckpointBoundary.RoundCompleted);
                         await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                     }
                 }
@@ -452,7 +455,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         toolCallCount,
                         exception.Approval,
                         exception.Approval.Request.CallId,
-                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                        boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                     await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
                     throw;
                 }
@@ -464,7 +468,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 {
                     var roundCheckpoint = CreateCheckpoint(
                         history, round + 1, promptTokens, completionTokens, toolCallCount,
-                        journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                        journal: journal, reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                        boundary: AgentTurnCheckpointBoundary.RoundCompleted);
                     await checkpointSink.SaveAsync(roundCheckpoint, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -937,7 +942,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             CancellationToken cancellationToken)
         {
             var checkpoint = CreateCheckpoint(
-                history, round, promptTokens, completionTokens, toolCallCount, journal: journal);
+                history, round, promptTokens, completionTokens, toolCallCount,
+                journal: journal, boundary: AgentTurnCheckpointBoundary.ToolIntent);
             await sink.SaveAsync(checkpoint, cancellationToken).ConfigureAwait(false);
             journal.MarkCheckpointed();
         }
@@ -997,6 +1003,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             activity?.SetTag("agent.tool.name", tool.Name);
             if (!string.IsNullOrWhiteSpace(callId))
                 activity?.SetTag("agent.tool.call_id", callId);
+            if (ExecutionEnvironmentContext.Current is { } toolEnvironment)
+                activity?.SetTag("environment.isolation", toolEnvironment.Isolation.ToString());
 
             try
             {
@@ -1154,7 +1162,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         toolCallCount + executedCount,
                         exception.Approval,
                         exception.Approval.Request.CallId,
-                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                        reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                        boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                     await checkpointSink.SaveAsync(chainedSuspend, cancellationToken).ConfigureAwait(false);
                     throw;
                 }
@@ -1171,7 +1180,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     promptTokens,
                     completionTokens,
                     toolCallCount + executedCount,
-                    reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot);
+                    reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
+                    boundary: AgentTurnCheckpointBoundary.RoundCompleted);
                 await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
             }
 
@@ -1294,7 +1304,8 @@ public sealed class ChatClientRuntime : IAgentRuntime
             PendingToolApproval? pendingApproval = null,
             string? pendingToolCallId = null,
             TurnJournal? journal = null,
-            IReadOnlyList<string>? reducedToolCallIds = null)
+            IReadOnlyList<string>? reducedToolCallIds = null,
+            AgentTurnCheckpointBoundary boundary = AgentTurnCheckpointBoundary.Unspecified)
         {
             var transcript = new List<AgentTurnCheckpointMessage>(history.Count);
             foreach (var msg in history)
@@ -1357,6 +1368,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 Journal: persistJournal ? journal!.Snapshot : null)
             {
                 ReducedToolCallIds = reducedToolCallIds,
+                Boundary = boundary,
             };
         }
 

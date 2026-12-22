@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using MyAgents.Core;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Execution;
 using MyAgents.Core.Workflows;
 
@@ -54,19 +55,38 @@ public sealed class WorkflowAgentRunHandler<TState> : IAgentRunHandler
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        WorkflowSnapshot? snapshot = context.CheckpointJson is null
+            ? null
+            : JsonSerializer.Deserialize(context.CheckpointJson, _snapshotTypeInfo)
+                ?? throw new InvalidOperationException("The run checkpoint could not be deserialized to a workflow snapshot.");
+
+        var environmentSession = ExecutionEnvironmentContext.Current as IEnvironmentRuntimeSession;
+        if (environmentSession is not null)
+            await environmentSession.PrepareResumeAsync(snapshot?.EnvironmentCheckpointId, cancellationToken).ConfigureAwait(false);
+
         try
         {
-            var state = context.CheckpointJson is null
+            var state = snapshot is null
                 ? await StartAsync(context, cancellationToken).ConfigureAwait(false)
-                : await ResumeAsync(context, cancellationToken).ConfigureAwait(false);
+                : await ResumeAsync(context, snapshot, cancellationToken).ConfigureAwait(false);
 
             return AgentRunHandlerResult.Completed(JsonSerializer.Serialize(state, _stateTypeInfo));
         }
         catch (HumanInputRequiredException exception)
         {
-            var snapshotJson = JsonSerializer.Serialize(exception.Snapshot, _snapshotTypeInfo);
-            var description = exception.Snapshot.PendingHumanInput?.Prompt
-                ?? exception.Snapshot.PendingToolApproval?.Request.Reason
+            var suspended = exception.Snapshot;
+            if (environmentSession is not null)
+            {
+                var environmentCheckpointId = await environmentSession
+                    .CaptureEnvironmentAsync("workflow-suspend", cancellationToken)
+                    .ConfigureAwait(false);
+                if (environmentCheckpointId is not null)
+                    suspended = suspended with { EnvironmentCheckpointId = environmentCheckpointId };
+            }
+
+            var snapshotJson = JsonSerializer.Serialize(suspended, _snapshotTypeInfo);
+            var description = suspended.PendingHumanInput?.Prompt
+                ?? suspended.PendingToolApproval?.Request.Reason
                 ?? exception.Message;
 
             return AgentRunHandlerResult.WaitingForInput(snapshotJson, description);
@@ -85,11 +105,9 @@ public sealed class WorkflowAgentRunHandler<TState> : IAgentRunHandler
 
     private async ValueTask<TState> ResumeAsync(
         AgentRunContext context,
+        WorkflowSnapshot snapshot,
         CancellationToken cancellationToken)
     {
-        var snapshot = JsonSerializer.Deserialize(context.CheckpointJson!, _snapshotTypeInfo)
-            ?? throw new InvalidOperationException("The run checkpoint could not be deserialized to a workflow snapshot.");
-
         if (snapshot.PendingHumanInput is not null)
         {
             var reply = NormalizeHumanInputReply(context.ResumeInputJson);

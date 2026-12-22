@@ -46,6 +46,18 @@ public sealed record AgentTurnCheckpoint(
     public IReadOnlyList<string>? ReducedToolCallIds { get; init; }
 
     /// <summary>
+    /// The boundary kind that produced this checkpoint (RFC 0019 §5.2). Older checkpoints deserialize to
+    /// <see cref="AgentTurnCheckpointBoundary.Unspecified"/>.
+    /// </summary>
+    public AgentTurnCheckpointBoundary Boundary { get; init; }
+
+    /// <summary>
+    /// The environment checkpoint this agent checkpoint pairs with (RFC 0019 §5.2), or null when no environment
+    /// state is referenced.
+    /// </summary>
+    public string? EnvironmentCheckpointId { get; init; }
+
+    /// <summary>
     /// Creates a checkpoint with the pre-2.0 shape, so assemblies compiled against 1.6.0 keep working. The budget
     /// counters start at zero, which is what a checkpoint written before they existed means.
     /// </summary>

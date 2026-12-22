@@ -91,6 +91,54 @@ TYPE class MyAgents.Runtime.Workers.ChatAgentRunHandler
   CTOR ChatAgentRunHandler(string handlerId, MyAgents.Core.IAgentSessionFactory sessionFactory, MyAgents.Core.AgentDefinition definition, System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<MyAgents.Core.AgentMessage>> messagesTypeInfo, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Runtime.Workers.ChatAgentRunCheckpoint> checkpointTypeInfo, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.ToolApprovalDecision> approvalDecisionTypeInfo, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.AgentTurnResult> turnResultTypeInfo)
   PROP string HandlerId { get; }
   METHOD System.Threading.Tasks.ValueTask<MyAgents.Core.Execution.AgentRunHandlerResult> ExecuteAsync(MyAgents.Core.Execution.AgentRunContext context, System.Threading.CancellationToken cancellationToken)
+TYPE enum MyAgents.Runtime.Workers.EnvironmentCapturePolicy
+  FIELD MyAgents.Runtime.Workers.EnvironmentCapturePolicy EveryRound
+  FIELD MyAgents.Runtime.Workers.EnvironmentCapturePolicy OnSuspend
+TYPE enum MyAgents.Runtime.Workers.EnvironmentSuspendPolicy
+  FIELD MyAgents.Runtime.Workers.EnvironmentSuspendPolicy CaptureAndRelease
+  FIELD MyAgents.Runtime.Workers.EnvironmentSuspendPolicy KeepRunning
+  FIELD MyAgents.Runtime.Workers.EnvironmentSuspendPolicy Suspend
+TYPE enum MyAgents.Runtime.Workers.EnvironmentTerminalPolicy
+  FIELD MyAgents.Runtime.Workers.EnvironmentTerminalPolicy CaptureThenRelease
+  FIELD MyAgents.Runtime.Workers.EnvironmentTerminalPolicy Release
+  FIELD MyAgents.Runtime.Workers.EnvironmentTerminalPolicy Retain
+TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder
+  PROP bool AllowUnisolatedCommands { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentCapturePolicy CapturePolicy { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation MinimumIsolationForCommands { get; set; }
+  PROP System.TimeSpan RetainedDuration { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentSpec Spec { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentSuspendPolicy SuspendPolicy { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentTerminalPolicy TerminalPolicy { get; set; }
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder AddProvider()
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder AddProvider(MyAgents.Core.Environments.IExecutionEnvironmentProvider provider)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseCapturePolicy(MyAgents.Runtime.Workers.EnvironmentCapturePolicy policy)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseSpec(MyAgents.Core.Environments.EnvironmentSpec spec)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseSpec(string providerId, string template, System.Collections.Generic.IReadOnlyDictionary<string, string> options)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseStore()
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseStore(MyAgents.Core.Environments.IExecutionEnvironmentStore store)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseSuspendPolicy(MyAgents.Runtime.Workers.EnvironmentSuspendPolicy policy)
+  METHOD MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder UseTerminalPolicy(MyAgents.Runtime.Workers.EnvironmentTerminalPolicy policy)
+TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator
+  CTOR ExecutionEnvironmentCoordinator(MyAgents.Core.Environments.IExecutionEnvironmentStore store, System.Collections.Generic.IEnumerable<MyAgents.Core.Environments.IExecutionEnvironmentProvider> providers, Microsoft.Extensions.Options.IOptions<MyAgents.Runtime.Workers.ExecutionEnvironmentOptions> options, System.TimeProvider timeProvider)
+  METHOD MyAgents.Core.Environments.IExecutionEnvironment CreateEnvironment(MyAgents.Core.Execution.AgentRunLease lease)
+TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentOptions
+  CTOR ExecutionEnvironmentOptions()
+  PROP bool AllowUnisolatedCommands { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentCapturePolicy CapturePolicy { get; set; }
+  PROP string DefaultTemplate { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentIsolation MinimumIsolationForCommands { get; set; }
+  PROP int ReaperBatchSize { get; set; }
+  PROP System.TimeSpan ReaperInterval { get; set; }
+  PROP System.TimeSpan RetainedDuration { get; set; }
+  PROP MyAgents.Core.Environments.EnvironmentSpec Spec { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentSuspendPolicy SuspendPolicy { get; set; }
+  PROP MyAgents.Runtime.Workers.EnvironmentTerminalPolicy TerminalPolicy { get; set; }
+TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentReaper
+  CTOR ExecutionEnvironmentReaper(MyAgents.Core.Environments.IExecutionEnvironmentStore store, System.Collections.Generic.IEnumerable<MyAgents.Core.Environments.IExecutionEnvironmentProvider> providers, MyAgents.Core.Execution.IAgentRunBackend backend, Microsoft.Extensions.Options.IOptions<MyAgents.Runtime.Workers.ExecutionEnvironmentOptions> options, Microsoft.Extensions.Logging.ILogger<MyAgents.Runtime.Workers.ExecutionEnvironmentReaper> logger, System.TimeProvider timeProvider)
+  METHOD System.Threading.Tasks.Task<int> RunOnceAsync(System.Threading.CancellationToken cancellationToken)
+TYPE class MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions
+  METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddExecutionEnvironments(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder> configure)
 TYPE class MyAgents.Runtime.Workers.WorkflowAgentRunHandler<TState>
   CTOR WorkflowAgentRunHandler`1(string handlerId, MyAgents.Core.Workflows.WorkflowHost workflowHost, MyAgents.Core.Workflows.IWorkflow<TState> workflow, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TState> stateTypeInfo, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.Workflows.WorkflowSnapshot> snapshotTypeInfo, System.Text.Json.Serialization.Metadata.JsonTypeInfo<MyAgents.Core.ToolApprovalDecision> approvalDecisionTypeInfo)
   PROP string HandlerId { get; }

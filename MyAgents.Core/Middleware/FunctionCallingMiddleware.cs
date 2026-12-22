@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Security.Cryptography;
 using System.Text;
+using MyAgents.Core.Environments;
 using MyAgents.Core.Tools;
 
 namespace MyAgents.Core;
@@ -251,6 +252,8 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
             activity?.SetTag("agent.tool.name", functionCall.Name);
             if (!string.IsNullOrWhiteSpace(functionCall.CallId))
                 activity?.SetTag("agent.tool.call_id", functionCall.CallId);
+            if (ExecutionEnvironmentContext.Current is { } toolEnvironment)
+                activity?.SetTag("environment.isolation", toolEnvironment.Isolation.ToString());
 
             try
             {
