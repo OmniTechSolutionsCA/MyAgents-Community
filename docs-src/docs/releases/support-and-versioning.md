@@ -11,7 +11,7 @@ a test (`RepositoryHygieneTests.Support_policy_documents_agree_with_the_reposito
 
 | Release line | Status | Security fixes | Notes |
 | :--- | :--- | :--- | :--- |
-| `2.x` | Current published line (2.3.0) | Yes | Tenant-scoped memory notifications and SQLite legacy namespace migration; defect fixes |
+| `2.x` | Current published line (2.4.0) | Yes | Durable execution environments (RFC 0019) and portable environment operations (RFC 0020) |
 | `1.x` | Previous line (last published 1.6.0) | Yes — security fixes only, for 12 months after the 2.0.0 GA (until 2027-12-10) | No new features; no patch for the 1.6.0 lifecycle defects, which are fixed in 2.0.0 |
 | `0.x` | Unsupported | No | Preview releases only |
 
