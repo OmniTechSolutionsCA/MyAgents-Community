@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Targets **2.4.1**.
 
+### Fixed
+- **Stored tool approval decisions now respect request identity and scope (#207).** Generated approval IDs are scoped to the originating request; cached decisions are validated against their declared scope. Existing matching legacy decisions can be recovered. Treat approval IDs as opaque and use the ID returned by the approval workflow.
+
 ## [2.4.0] - 2026-12-22
 
 ### Added

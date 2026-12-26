@@ -16,10 +16,12 @@ public static class ToolApprovalEvaluator
     /// </summary>
     public static string CreateApprovalId(string sessionId, string toolName, string argumentsJson, string? callId = null)
     {
-        if (!string.IsNullOrWhiteSpace(callId))
-            return callId;
-
-        var raw = $"{sessionId}\n{toolName}\n{argumentsJson}";
+        // Provider call IDs are not globally unique. Bind them to the complete request
+        // using length-prefixed components so field boundaries cannot collide.
+        // Keep the historical argument-hash format for callers without a call ID.
+        var raw = string.IsNullOrWhiteSpace(callId)
+            ? $"{sessionId}\n{toolName}\n{argumentsJson}"
+            : FormattableString.Invariant($"{sessionId.Length}:{sessionId}{toolName.Length}:{toolName}{argumentsJson.Length}:{argumentsJson}{callId.Length}:{callId}");
         return "approval-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)))[..24];
     }
 
@@ -89,19 +91,36 @@ public static class ToolApprovalEvaluator
             }
         }
 
-        // 2. Check Persistent IToolApprovalStore
+        // 2. Check Persistent IToolApprovalStore. A matching lookup key is not itself an authorization.
+        var occupiedByDifferentRequest = false;
         if (approvalStore is not null)
         {
             var stored = await approvalStore.GetAsync(request.ApprovalId, cancellationToken).ConfigureAwait(false);
-            if (stored is null && string.IsNullOrWhiteSpace(request.CallId))
+            if (stored is not null)
+            {
+                occupiedByDifferentRequest = !IsExactRequest(stored.Request, request);
+                if (!CanReuseStoredDecision(stored, request))
+                    stored = null;
+            }
+            else if (!string.IsNullOrWhiteSpace(request.CallId) &&
+                !string.Equals(request.ApprovalId, request.CallId, StringComparison.Ordinal))
+            {
+                // An existing approval may have been written before call IDs were scoped.
+                // Only the exact original invocation may recover such a decision.
+                var legacy = await approvalStore.GetAsync(request.CallId, cancellationToken).ConfigureAwait(false);
+                if (legacy is not null && IsExactRequest(legacy.Request, request) && CanReuseStoredDecision(legacy, request))
+                    stored = legacy;
+            }
+            else if (string.IsNullOrWhiteSpace(request.CallId))
             {
                 var sessionApprovals = await approvalStore.ListBySessionAsync(request.SessionId, cancellationToken).ConfigureAwait(false);
                 stored = sessionApprovals.LastOrDefault(item =>
                     string.Equals(item.Request.ToolName, request.ToolName, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(item.Request.ArgumentsJson, request.ArgumentsJson, StringComparison.Ordinal));
+                    string.Equals(item.Request.ArgumentsJson, request.ArgumentsJson, StringComparison.Ordinal) &&
+                    CanReuseStoredDecision(item, request));
             }
 
-            if (stored?.Decision is { Status: not ToolApprovalStatus.Pending })
+            if (stored is not null)
             {
                 await RecordAuditAsync(auditSink, request, stored.Decision, stopwatch.Elapsed, "ToolApprovalStore", cancellationToken).ConfigureAwait(false);
                 return stored.Decision;
@@ -130,8 +149,9 @@ public static class ToolApprovalEvaluator
             await sessionMemory.RecordDecisionAsync(request, decision, cancellationToken).ConfigureAwait(false);
         }
 
-        // 6. Update Persistent Store
-        if (approvalStore is not null)
+        // 6. Update Persistent Store. A caller-supplied colliding approval ID must not overwrite
+        // a record for another invocation. The configured policy/gate still decides this request.
+        if (approvalStore is not null && !occupiedByDifferentRequest)
         {
             await approvalStore.SaveAsync(new PendingToolApproval(request.ApprovalId, request, decision), cancellationToken).ConfigureAwait(false);
         }
@@ -140,6 +160,48 @@ public static class ToolApprovalEvaluator
         await RecordAuditAsync(auditSink, request, decision, stopwatch.Elapsed, gateTypeName ?? policy?.GetType().Name, cancellationToken).ConfigureAwait(false);
 
         return decision;
+    }
+
+    private static bool IsExactRequest(ToolApprovalRequest stored, ToolApprovalRequest current)
+    {
+        var sameInvocation = string.IsNullOrWhiteSpace(current.CallId)
+            ? string.IsNullOrWhiteSpace(stored.CallId) && string.Equals(stored.ApprovalId, current.ApprovalId, StringComparison.Ordinal)
+            : string.Equals(stored.CallId, current.CallId, StringComparison.Ordinal);
+
+        return sameInvocation &&
+            string.Equals(stored.SessionId, current.SessionId, StringComparison.Ordinal) &&
+            string.Equals(stored.ToolName, current.ToolName, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(stored.ArgumentsJson, current.ArgumentsJson, StringComparison.Ordinal) &&
+            string.Equals(stored.WorkflowId, current.WorkflowId, StringComparison.Ordinal) &&
+            string.Equals(stored.AgentName, current.AgentName, StringComparison.Ordinal);
+    }
+
+    private static bool CanReuseStoredDecision(PendingToolApproval stored, ToolApprovalRequest current)
+    {
+        if (!string.Equals(stored.ApprovalId, stored.Request.ApprovalId, StringComparison.Ordinal))
+            return false;
+
+        if (stored.Decision.Status == ToolApprovalStatus.Rejected)
+            return IsExactRequest(stored.Request, current);
+
+        if (stored.Decision.Status != ToolApprovalStatus.Approved ||
+            !string.Equals(stored.Request.SessionId, current.SessionId, StringComparison.Ordinal))
+            return false;
+
+        var sameTool = string.Equals(stored.Request.ToolName, current.ToolName, StringComparison.OrdinalIgnoreCase);
+        var sameArguments = string.Equals(stored.Request.ArgumentsJson, current.ArgumentsJson, StringComparison.Ordinal);
+        // Edited arguments were approved for the original tool and payload; never substitute them into an unrelated request.
+        if (stored.Decision.ModifiedArgumentsJson is not null && (!sameTool || !sameArguments))
+            return false;
+
+        return stored.Decision.Scope switch
+        {
+            ApprovalScope.Once => IsExactRequest(stored.Request, current),
+            ApprovalScope.SessionCall => sameTool && sameArguments,
+            ApprovalScope.SessionTool => sameTool,
+            ApprovalScope.SessionAlways => true,
+            _ => false,
+        };
     }
 
     private static async ValueTask RecordAuditAsync(
