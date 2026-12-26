@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.4.1**.
+Targets **2.4.2**.
+
+## [2.4.1] - 2026-12-26
 
 ### Fixed
 - **Stored tool approval decisions now respect request identity and scope (#207).** Generated approval IDs are scoped to the originating request; cached decisions are validated against their declared scope. Existing matching legacy decisions can be recovered. Treat approval IDs as opaque and use the ID returned by the approval workflow. **Upgrade note:** for tool calls with a call ID, `ApprovalId` is no longer equal to `CallId`. Look up and resolve approvals with the returned `ApprovalId`. If you use a persistent approval store, approvals still pending during the upgrade may need to be approved again under their new ID.
