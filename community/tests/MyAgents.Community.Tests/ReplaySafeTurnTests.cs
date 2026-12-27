@@ -402,6 +402,14 @@ public sealed class ReplaySafeTurnTests
                     new AgentTurnJournalEntry("call-1", "clock", "{}", " ", AgentTurnJournalState.Started),
                 ],
             },
+            new(
+                Version: 2,
+                CompletedRounds: 0,
+                Transcript: [new AgentTurnCheckpointMessage("user", "hi")],
+                PendingApproval: new PendingToolApproval(
+                    " ",
+                    new ToolApprovalRequest("approval-1", "session-1", "clock", "{}", DateTimeOffset.UnixEpoch),
+                    ToolApprovalDecision.Pending())),
         };
 
         foreach (var malformed in malformedCheckpoints)
@@ -455,13 +463,200 @@ public sealed class ReplaySafeTurnTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Runtime_generated_operation_id_with_an_unusual_session_id_survives_resume(bool streaming)
+    {
+        const string sessionId = "tenant\nwest";
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("clock");
+        var sink = new DyingCheckpointSink(dieAfterSaves: 1);
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RunTurnAsync(client, [clock], sink, resume: null, streaming, sessionId: sessionId));
+
+        var interrupted = sink.Latest!;
+        Assert.That(interrupted.Journal!.Single().OperationId, Is.EqualTo($"{sessionId}:call-1"));
+        var resumedSink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [clock], resumedSink, new TurnResumeState(interrupted), streaming, sessionId: sessionId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(2), "the interrupted call was retried");
+            Assert.That(clock.LastOperationId, Is.EqualTo($"{sessionId}:call-1"));
+            Assert.That(resumedSink.Latest!.Journal!.Single().State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Unused_checkpoint_metadata_is_tolerated_during_resume(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var approvalRequest = new ToolApprovalRequest(
+            "approval-1",
+            "session-1",
+            "clock",
+            "{}",
+            DateTimeOffset.UnixEpoch,
+            CallId: "call-1");
+        var pending = new PendingToolApproval("approval-1", approvalRequest, null!);
+        var checkpoint = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("call-1", "clock", "{}")]),
+            ],
+            PendingApproval: pending,
+            PendingToolCallId: "call-1")
+        {
+            ReducedToolCallIds = ["", " "],
+        };
+        var sink = new RecordingCheckpointSink();
+        var decision = ToolApprovalDecision.Approve("reviewer");
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            sink,
+            new TurnResumeState(checkpoint, decision),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1), "the approved call executes once");
+            Assert.That(output, Does.Contain("accepted"));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Journal_arguments_are_not_required_to_be_valid_json_for_completed_result_replay(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var checkpoint = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("legacy-call", "clock", "{}")]),
+            ])
+        {
+            Journal =
+            [
+                new AgentTurnJournalEntry(
+                    "legacy-call",
+                    "clock",
+                    "{not-json",
+                    "legacy-operation",
+                    AgentTurnJournalState.Completed,
+                    ResultText: "12:00"),
+            ],
+        };
+        var sink = new RecordingCheckpointSink();
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            sink,
+            new TurnResumeState(checkpoint),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.Zero, "the completed result is replayed from the journal");
+            Assert.That(output, Does.Contain("accepted"));
+            Assert.That(client.ToolResultsSeen, Does.Contain("12:00"));
+        });
+    }
+
+    [TestCase(1, false)]
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    [TestCase(2, true)]
+    [TestCase(3, false)]
+    [TestCase(3, true)]
+    public async Task Released_checkpoint_payload_shapes_still_resume(int version, bool streaming)
+    {
+        var payload = version switch
+        {
+            1 => LegacyV200Payload,
+            2 => LegacyV210Payload,
+            3 => LegacyV240Payload,
+            _ => throw new ArgumentOutOfRangeException(nameof(version)),
+        };
+        var checkpoint = JsonSerializer.Deserialize<AgentTurnCheckpoint>(
+            payload,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var client = new ScriptedChatClient();
+
+        await RunTurnAsync(client, [], new RecordingCheckpointSink(), new TurnResumeState(checkpoint!), streaming);
+
+        Assert.That(client.Requests, Is.EqualTo(1), "the released payload shape reaches the model");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Released_v21_journal_payload_replays_completed_tool_without_reinvoking_it(bool streaming)
+    {
+        var checkpoint = JsonSerializer.Deserialize<AgentTurnCheckpoint>(
+            LegacyV210CompletedJournalPayload,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            new RecordingCheckpointSink(),
+            new TurnResumeState(checkpoint!),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.Zero);
+            Assert.That(output, Does.Contain("accepted"));
+            Assert.That(client.ToolResultsSeen, Does.Contain("12:00"));
+        });
+    }
+
+    // Shapes reconstructed from the released checkpoint contracts: v2.0.0 (payload 1), v2.1.0 (payload 2),
+    // and v2.4.0/v2.4.1 (payload 3). They intentionally use the serialized names and field sets of those releases.
+    private const string LegacyV200Payload = """
+        {"version":1,"completedRounds":0,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":null,"completionTokens":null,"toolCallCount":0}
+        """;
+
+    private const string LegacyV210Payload = """
+        {"version":2,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":12,"completionTokens":3,"toolCallCount":1,"journal":[]}
+        """;
+
+    private const string LegacyV240Payload = """
+        {"version":3,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":12,"completionTokens":3,"toolCallCount":1,"journal":[],"reducedToolCallIds":[],"boundary":0,"environmentCheckpointId":null}
+        """;
+
+    private const string LegacyV210CompletedJournalPayload = """
+        {"version":2,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"},{"role":"assistant","text":null,"toolCalls":[{"callId":"legacy-call","name":"clock","argumentsJson":"{}"}],"toolResults":null}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":5,"completionTokens":2,"toolCallCount":0,"journal":[{"callId":"legacy-call","name":"clock","argumentsJson":"{}","operationId":"session-1:legacy-call","state":1,"resultText":"12:00","contentParts":null}]}
+        """;
+
     private static async Task<string> RunTurnAsync(
         IChatClient client,
         ITool[] tools,
         ITurnCheckpointSink sink,
         TurnResumeState? resume,
         bool streaming = false,
-        IToolApprovalPolicy? approvalPolicy = null)
+        IToolApprovalPolicy? approvalPolicy = null,
+        string sessionId = "session-1")
     {
         var services = new ServiceCollection();
         if (approvalPolicy is not null)
@@ -471,7 +666,7 @@ public sealed class ReplaySafeTurnTests
         var features = new IAgentFeature[] { new ToolsFeature(tools) };
         var definition = new AgentDefinition("replay-agent", features);
 
-        var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync("session-1", definition);
+        var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync(sessionId, definition);
         AgentMessage[] input = [AgentMessage.FromText("user", "what time is it?")];
         void Configure(AgentTurnContext context)
         {

@@ -177,6 +177,42 @@ public sealed class RuntimeBudgetHardeningTests
 
     [TestCase(false)]
     [TestCase(true)]
+    public async Task Negative_unused_usage_metadata_does_not_fail_accounting(bool streaming)
+    {
+        var client = new QueueChatClient(_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "done"))
+        {
+            Usage = new UsageDetails
+            {
+                InputTokenCount = 60,
+                OutputTokenCount = 40,
+                TotalTokenCount = -1,
+                CachedInputTokenCount = -2,
+                ReasoningTokenCount = -3,
+                AdditionalCounts = new AdditionalPropertiesDictionary<long>
+                {
+                    ["provider_custom"] = -9,
+                },
+            },
+        });
+
+        var result = await InvokeAsync(
+            client,
+            new ExecutionBudget(MaxTotalTokens: 100),
+            [],
+            resume: null,
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Output.Last().Content, Does.Contain("done"));
+            Assert.That(result.Telemetry.PromptTokens, Is.EqualTo(60));
+            Assert.That(result.Telemetry.CompletionTokens, Is.EqualTo(40));
+            Assert.That(result.Telemetry.TotalTokens, Is.EqualTo(100));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task Invalid_later_usage_does_not_reduce_already_recorded_valid_usage(bool streaming)
     {
         var tool = new CountingTool("work");
@@ -195,6 +231,28 @@ public sealed class RuntimeBudgetHardeningTests
             await InvokeAsync(client, new ExecutionBudget(MaxTotalTokens: 100), [tool], resume: null, streaming));
 
         Assert.That(exception!.Message, Does.Contain("invalid usage metadata"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Negative_input_and_output_usage_each_fail_before_aggregation(bool streaming)
+    {
+        foreach (var usage in new[]
+        {
+            new UsageDetails { InputTokenCount = -1, OutputTokenCount = 5 },
+            new UsageDetails { InputTokenCount = 5, OutputTokenCount = -1 },
+        })
+        {
+            var client = new QueueChatClient(_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "done"))
+            {
+                Usage = usage,
+            });
+
+            var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await InvokeAsync(client, new ExecutionBudget(MaxTotalTokens: 100), [], resume: null, streaming));
+
+            Assert.That(exception!.Message, Does.Contain("invalid usage metadata"));
+        }
     }
 
     private static async Task<AgentTurnResult> InvokeAsync(

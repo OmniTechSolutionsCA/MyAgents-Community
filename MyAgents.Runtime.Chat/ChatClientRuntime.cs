@@ -1780,17 +1780,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
             if (usage is null)
                 return;
 
+            // Only input/output counts feed turn accounting and budgets. Other usage members are provider-specific
+            // metadata that may use sentinel values for "unknown"; they must not fail a turn the runtime can account for.
             ValidateTokenCount(nameof(usage.InputTokenCount), usage.InputTokenCount);
             ValidateTokenCount(nameof(usage.OutputTokenCount), usage.OutputTokenCount);
-            ValidateTokenCount(nameof(usage.TotalTokenCount), usage.TotalTokenCount);
-            ValidateTokenCount(nameof(usage.CachedInputTokenCount), usage.CachedInputTokenCount);
-            ValidateTokenCount(nameof(usage.ReasoningTokenCount), usage.ReasoningTokenCount);
-
-            if (usage.AdditionalCounts is { } additionalCounts)
-            {
-                foreach (var pair in additionalCounts)
-                    ValidateTokenCount(pair.Key, pair.Value);
-            }
         }
 
         private static void ValidateTokenCount(string name, long? value)

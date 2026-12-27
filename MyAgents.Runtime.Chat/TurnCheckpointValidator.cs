@@ -60,33 +60,20 @@ internal static class TurnCheckpointValidator
 
         if (checkpoint.PendingApproval is { } pending)
         {
-            if (string.IsNullOrWhiteSpace(pending.ApprovalId))
-                throw Invalid("the pending approval is missing its approval id");
             if (pending.Request is null)
                 throw Invalid("the pending approval is missing its request");
-            if (pending.Decision is null)
-                throw Invalid("the pending approval is missing its decision marker");
             if (string.IsNullOrWhiteSpace(pending.Request.ToolName))
                 throw Invalid("the pending approval request is missing its tool name");
             ValidateArgumentsJson(pending.Request.ArgumentsJson, "the pending approval request");
-            if (pending.Request.CallId is { Length: > 0 } requestCallId &&
-                checkpoint.PendingToolCallId is { Length: > 0 } pendingCallId &&
-                !string.Equals(requestCallId, pendingCallId, StringComparison.Ordinal))
-            {
-                throw Invalid(
-                    $"the pending approval call id '{pendingCallId}' does not match the request call id '{requestCallId}'");
-            }
-        }
 
-        if (checkpoint.PendingToolCallId is not null && string.IsNullOrWhiteSpace(checkpoint.PendingToolCallId))
-            throw Invalid("PendingToolCallId must not be whitespace when present");
-
-        if (checkpoint.ReducedToolCallIds is { } reducedCallIds)
-        {
-            foreach (var callId in reducedCallIds)
+            // The resume path uses PendingToolCallId, then the request call id, then the approval id. Validate only
+            // that this resolution produces an identity; the persisted decision marker and other unrelated fields
+            // are not consulted when a TurnResumeState supplies the actual decision.
+            if (checkpoint.PendingToolCallId is null &&
+                pending.Request.CallId is null &&
+                string.IsNullOrWhiteSpace(pending.ApprovalId))
             {
-                if (string.IsNullOrWhiteSpace(callId))
-                    throw Invalid("ReducedToolCallIds contains an empty call id");
+                throw Invalid("the pending approval has no tool call identity");
             }
         }
 
@@ -101,9 +88,6 @@ internal static class TurnCheckpointValidator
                     throw Invalid("a tool journal entry has an empty call id");
                 if (!seenCallIds.Add(entry.CallId))
                     throw Invalid($"the tool journal contains duplicate call id '{entry.CallId}'");
-                if (string.IsNullOrWhiteSpace(entry.Name))
-                    throw Invalid($"tool journal entry '{entry.CallId}' has an empty tool name");
-                ValidateArgumentsJson(entry.ArgumentsJson, $"tool journal entry '{entry.CallId}'");
                 if (!IsValidOperationId(entry.OperationId))
                     throw Invalid($"tool journal entry '{entry.CallId}' has an invalid operation id");
                 if (entry.State is not (AgentTurnJournalState.Started or AgentTurnJournalState.Completed))
@@ -115,12 +99,16 @@ internal static class TurnCheckpointValidator
     }
 
     internal static bool IsValidOperationId(string? value)
-        => !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
+        // Operation ids are opaque idempotency keys. Runtime-generated ids may contain characters from the session
+        // id, so only whitespace-only/empty values are rejected.
+        => !string.IsNullOrWhiteSpace(value);
 
     private static void ValidateArgumentsJson(string? argumentsJson, string subject)
     {
-        if (argumentsJson is null)
-            throw Invalid($"{subject} is missing arguments JSON");
+        // The runtime treats missing/blank arguments as an empty argument object.
+        if (string.IsNullOrWhiteSpace(argumentsJson))
+            return;
+
         try
         {
             using var _ = JsonDocument.Parse(argumentsJson);
