@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Targets **2.4.2**.
 
+### Fixed
+- **`AgentToolGenerator` generated uncompilable code for a parameter named with a C# keyword (#175).** Parameter locals and call arguments now escape reserved and contextual keywords while the JSON schema continues to use the plain parameter name.
+- **`AgentToolGenerator` emitted an untyped numeric literal for enum parameter defaults (#176).** Enum defaults now emit a cast to the fully qualified enum type, preserving nullable enum defaults as well.
+- **`AgentToolGenerator` generated duplicate classes and extension methods for overloaded `[AgentTool]` methods (#178).** Overloads now derive unique generated type and extension-method names from their tool names, while non-overloaded methods keep the existing names.
+- **`AgentToolGenerator` advertised nullable value parameters such as `int?` as `"type":"object"` and reported MYAG002 (#180).** Nullable value types now unwrap before schema classification and primitive binding, accept JSON `null`, and remain optional in the generated schema.
+
 ## [2.4.1] - 2026-12-26
 
 ### Fixed
