@@ -374,6 +374,87 @@ public sealed class ReplaySafeTurnTests
         Assert.That(client.Requests, Is.EqualTo(1), "the resumed turn reaches the model");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void A_semantically_invalid_checkpoint_is_refused_before_the_model_or_a_tool_runs(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var malformedCheckpoints = new AgentTurnCheckpoint[]
+        {
+            new(Version: 2, CompletedRounds: -1, Transcript: [new AgentTurnCheckpointMessage("user", "hi")]),
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                PromptTokens = -5,
+            },
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                Journal =
+                [
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", "op-1", AgentTurnJournalState.Started),
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", "op-2", AgentTurnJournalState.Started),
+                ],
+            },
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                Journal =
+                [
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", " ", AgentTurnJournalState.Started),
+                ],
+            },
+        };
+
+        foreach (var malformed in malformedCheckpoints)
+        {
+            var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await RunTurnAsync(client, [clock], new RecordingCheckpointSink(), new TurnResumeState(malformed), streaming));
+            Assert.That(exception!.Message, Does.Contain("checkpoint is invalid"), malformed.ToString());
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(client.Requests, Is.Zero, "the model is never asked for a malformed checkpoint");
+            Assert.That(clock.Invocations, Is.Zero, "no tool runs for a malformed checkpoint");
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Imported_checkpoint_operation_identity_is_carried_into_the_resumed_tool_invocation(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var imported = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("imported-call", "clock", "{}")]),
+            ])
+        {
+            Journal =
+            [
+                new AgentTurnJournalEntry(
+                    "imported-call", "clock", "{}", "imported-operation-42", AgentTurnJournalState.Started),
+            ],
+        };
+        var sink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [clock], sink, new TurnResumeState(imported), streaming);
+
+        var completed = sink.Latest!.Journal!.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1));
+            Assert.That(clock.LastOperationId, Is.EqualTo("imported-operation-42"));
+            Assert.That(completed.OperationId, Is.EqualTo("imported-operation-42"));
+            Assert.That(completed.State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
     private static async Task<string> RunTurnAsync(
         IChatClient client,
         ITool[] tools,

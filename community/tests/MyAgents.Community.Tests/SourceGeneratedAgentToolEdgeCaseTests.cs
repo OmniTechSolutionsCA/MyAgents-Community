@@ -18,6 +18,15 @@ public static class EdgeCaseTools
     [AgentTool]
     public static int Optional(int? count) => count ?? -1;
 
+    [AgentTool]
+    public static string QuoteChar(char mark = '\'') => mark.ToString();
+
+    [AgentTool]
+    public static string BackslashChar(char mark = '\\') => mark.ToString();
+
+    [AgentTool]
+    public static string NewlineChar(char mark = '\n') => mark.ToString();
+
 #pragma warning disable MYAG002
     [AgentTool]
     public static string Paint(SampleShade shade = SampleShade.Dark) => shade.ToString();
@@ -93,6 +102,20 @@ public sealed class SourceGeneratedAgentToolEdgeCaseTests
             .AsAddDoublesTool()
             .InvokeAsync("""{"a":1.5,"b":2}""");
         Assert.That(doubleResult, Is.EqualTo("3.5"));
+    }
+
+    [Test]
+    public async Task Char_default_values_are_emitted_as_valid_escaped_literals()
+    {
+        Assert.That(
+            await EdgeCaseToolsAgentToolsExtensions.AsQuoteCharTool().InvokeAsync("{}"),
+            Is.EqualTo("'"));
+        Assert.That(
+            await EdgeCaseToolsAgentToolsExtensions.AsBackslashCharTool().InvokeAsync("{}"),
+            Is.EqualTo("\\"));
+        Assert.That(
+            await EdgeCaseToolsAgentToolsExtensions.AsNewlineCharTool().InvokeAsync("{}"),
+            Is.EqualTo("\n"));
     }
 
     [Test]

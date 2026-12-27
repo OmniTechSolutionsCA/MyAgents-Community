@@ -43,6 +43,14 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor NonPublicAgentTool = new(
+        id: "MYAG003",
+        title: "AgentTool method must be public or internal",
+        messageFormat: "Method '{0}' is marked with [AgentTool] but is not public or internal. [AgentTool] methods must be public or internal so the generated wrapper can call them.",
+        category: "MyAgents.Generators",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var methodDeclarations = context.SyntaxProvider
@@ -70,6 +78,9 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                 {
                     spc.ReportDiagnostic(diagnostic);
                 }
+
+                if (method.Diagnostics.Any(static diagnostic => diagnostic.Id == NonPublicAgentTool.Id))
+                    continue;
 
                 if (!groupedByType.TryGetValue(method.ContainingType, out var list))
                 {
@@ -120,6 +131,14 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
 
         var diagnostics = new List<Diagnostic>();
         var location = methodSymbol.Locations.FirstOrDefault();
+
+        if (methodSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+        {
+            diagnostics.Add(Diagnostic.Create(
+                NonPublicAgentTool,
+                location,
+                methodSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        }
 
         string? customName = null;
         if (toolAttr.ConstructorArguments.Length > 0 &&
@@ -288,6 +307,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
     private static bool IsPrimitiveSerializable(SpecialType specialType)
     {
         return specialType is SpecialType.System_String
+            or SpecialType.System_Char
             or SpecialType.System_Boolean
             or SpecialType.System_Int32
             or SpecialType.System_Int64
@@ -318,7 +338,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         if (val is null) return "null";
         if (val is bool b) return b ? "true" : "false";
         if (val is string s) return $"\"{EscapeString(s)}\"";
-        if (val is char c) return $"'{c}'";
+        if (val is char c) return Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(c, quote: true);
         if (val is double d) return $"{d.ToString(System.Globalization.CultureInfo.InvariantCulture)}d";
         if (val is float f) return $"{f.ToString(System.Globalization.CultureInfo.InvariantCulture)}f";
         if (val is decimal m) return $"{m.ToString(System.Globalization.CultureInfo.InvariantCulture)}m";
@@ -881,6 +901,10 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                     sb.AppendLine($"{bindingIndent}    else if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Null) {identifier} = null!;");
                     sb.AppendLine($"{bindingIndent}    else {invalid};");
                     break;
+                case SpecialType.System_Char:
+                    sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.String && {propName}.GetString() is {{ Length: 1 }} __{p.Name}Text) {identifier} = __{p.Name}Text[0];");
+                    sb.AppendLine($"{bindingIndent}    else {invalid};");
+                    break;
                 case SpecialType.System_Boolean:
                     sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind is global::System.Text.Json.JsonValueKind.True or global::System.Text.Json.JsonValueKind.False) {identifier} = {propName}.GetBoolean();");
                     sb.AppendLine($"{bindingIndent}    else {invalid};");
@@ -961,6 +985,8 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         {
             case SpecialType.System_String:
                 return $"{value} ?? \"null\"";
+            case SpecialType.System_Char:
+                return $"{value}.ToString()";
             case SpecialType.System_Boolean:
                 return $"{value} ? \"true\" : \"false\"";
             case SpecialType.System_Int32:

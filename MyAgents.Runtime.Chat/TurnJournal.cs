@@ -52,14 +52,24 @@ internal sealed class TurnJournal
     /// call that has never run. Reusing the recorded value is what lets an external system deduplicate a retry.
     /// </summary>
     public string OperationIdFor(string callId, string proposed)
-        => _indexByCallId.TryGetValue(callId, out var index) ? _entries[index].OperationId : proposed;
+        => _indexByCallId.TryGetValue(callId, out var index) &&
+           TurnCheckpointValidator.IsValidOperationId(_entries[index].OperationId)
+            ? _entries[index].OperationId
+            : proposed;
 
     public void Start(string callId, string name, string argumentsJson, string operationId)
     {
         if (_indexByCallId.TryGetValue(callId, out var index))
         {
-            // A replayed call keeps its original operation ID and its unknown result until it completes again.
-            _entries[index] = _entries[index] with { State = AgentTurnJournalState.Started };
+            // A replayed call keeps its original valid operation ID and its unknown result until it completes again.
+            var authoritativeOperationId = TurnCheckpointValidator.IsValidOperationId(_entries[index].OperationId)
+                ? _entries[index].OperationId
+                : operationId;
+            _entries[index] = _entries[index] with
+            {
+                State = AgentTurnJournalState.Started,
+                OperationId = authoritativeOperationId,
+            };
             HasUncheckpointedChanges = true;
             return;
         }

@@ -46,7 +46,7 @@ The durable worker contract is **at-least-once**. For external writes, pass the 
 
 ## Upgrades and Mixed Versions
 
-A checkpoint records its payload version. A node refuses to resume a checkpoint whose payload version is newer than it can read, instead of resuming it with unknown state dropped. The attempt fails before the model or any tool is called, and a durable run is retried under its retry policy, so a node running the newer packages can pick it up. Upgrade every worker before newer nodes start writing checkpoints that older ones might claim.
+A checkpoint records its payload version. A node refuses to resume a checkpoint whose payload version is newer than it can read, instead of resuming it with unknown state dropped. Before resuming, the runtime also validates checkpoint state semantically (transcript structure, counters, pending approval consistency, journal entries, arguments JSON, and recorded operation ids) and rejects malformed snapshots before the model or any tool is called. Valid recorded operation ids in imported checkpoints are authoritative and carried into the resumed tool invocation. A durable run is retried under its retry policy, so a node running the newer packages can pick it up. Upgrade every worker before newer nodes start writing checkpoints that older ones might claim.
 
 ## Related Reading
 

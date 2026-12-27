@@ -65,11 +65,11 @@ public sealed record ToolRetryPolicy
             throw new ArgumentOutOfRangeException(nameof(Timeout), timeout, "The timeout must be positive.");
         if (InitialDelay < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(InitialDelay), InitialDelay, "The initial delay must not be negative.");
-        if (BackoffMultiplier < 1.0)
-            throw new ArgumentOutOfRangeException(nameof(BackoffMultiplier), BackoffMultiplier, "The backoff multiplier must be at least 1.0.");
+        if (!double.IsFinite(BackoffMultiplier) || BackoffMultiplier < 1.0)
+            throw new ArgumentOutOfRangeException(nameof(BackoffMultiplier), BackoffMultiplier, "The backoff multiplier must be finite and at least 1.0.");
         if (MaxDelay < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(MaxDelay), MaxDelay, "The maximum delay must not be negative.");
-        if (JitterFactor is < 0.0 or > 1.0)
-            throw new ArgumentOutOfRangeException(nameof(JitterFactor), JitterFactor, "The jitter factor must be between 0.0 and 1.0.");
+        if (!double.IsFinite(JitterFactor) || JitterFactor is < 0.0 or > 1.0)
+            throw new ArgumentOutOfRangeException(nameof(JitterFactor), JitterFactor, "The jitter factor must be finite and between 0.0 and 1.0.");
     }
 }

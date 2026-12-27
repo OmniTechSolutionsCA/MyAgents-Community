@@ -97,7 +97,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
             if (resumeState is not null)
+            {
                 TurnCheckpointPayloadVersion.EnsureReadable(resumeState.Checkpoint);
+                TurnCheckpointValidator.Validate(resumeState.Checkpoint);
+            }
             // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
             var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
             var budget = await ResolveExecutionBudgetAsync(context, cancellationToken).ConfigureAwait(false);
@@ -190,6 +193,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         }
 
                         context.Capabilities.Set(ExtractProviderSignal(response));
+                        ValidateProviderUsage(response.Usage);
                         promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
                         completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
                         CheckTokenBudget(budget, promptTokens, completionTokens);
@@ -305,7 +309,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
             if (resumeState is not null)
+            {
                 TurnCheckpointPayloadVersion.EnsureReadable(resumeState.Checkpoint);
+                TurnCheckpointValidator.Validate(resumeState.Checkpoint);
+            }
             // RFC 0013: the journal of tool calls that started or completed before this turn resumed.
             var journal = checkpointSink is null ? null : new TurnJournal(resumeState?.Checkpoint.Journal);
 
@@ -375,6 +382,21 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 {
                     var updates = new List<ChatResponseUpdate>();
                     var currentRole = ChatRole.Assistant;
+                    string? pendingText = null;
+                    string? pendingRole = null;
+
+                    AgentTurnResult CreateTextChunk(string role, string text)
+                        => new(
+                            [AgentMessage.FromText(role, text)],
+                            new AgentTurnTelemetry(
+                                Stopwatch.GetElapsedTime(started),
+                                toolCallCount,
+                                ToTelemetryTokenCount(promptTokens),
+                                ToTelemetryTokenCount(completionTokens),
+                                modelId)
+                            {
+                                ToolOutputCharsElided = toolOutput.ElidedCharacters,
+                            });
 
                     var stream = GuardStreamingResponseAsync(
                         chatClient.GetStreamingResponseAsync(history, requestOptions, effectiveCt),
@@ -392,26 +414,27 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
                         if (!string.IsNullOrEmpty(update.Text))
                         {
-                            var chunkMessage = AgentMessage.FromText(MapRoleToString(currentRole), update.Text);
-                            yield return new AgentTurnResult(
-                                [chunkMessage],
-                                new AgentTurnTelemetry(
-                                    Stopwatch.GetElapsedTime(started),
-                                    toolCallCount,
-                                    ToTelemetryTokenCount(promptTokens),
-                                    ToTelemetryTokenCount(completionTokens),
-                                    modelId)
-                                {
-                                    ToolOutputCharsElided = toolOutput.ElidedCharacters,
-                                });
+                            if (pendingText is not null)
+                                yield return CreateTextChunk(pendingRole!, pendingText);
+                            pendingText = update.Text;
+                            pendingRole = MapRoleToString(currentRole);
                         }
                     }
 
                     var response = updates.ToChatResponse();
                     context.Capabilities.Set(ExtractProviderSignal(response));
+                    ValidateProviderUsage(response.Usage);
                     promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
                     completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
                     CheckTokenBudget(budget, promptTokens, completionTokens);
+
+                    if (pendingText is not null)
+                    {
+                        // Hold the final text chunk until this round's usage is known so the last emitted chunk
+                        // carries the cumulative token totals (fold semantics use the final chunk's telemetry).
+                        yield return CreateTextChunk(pendingRole!, pendingText);
+                        pendingText = null;
+                    }
 
                     var message = response.Messages.LastOrDefault();
                     if (message is not null)
@@ -1255,7 +1278,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             var remainingCalls = ExtractUnansweredFunctionCalls(history);
             if (remainingCalls.Length > 0)
             {
-                CheckToolCallBudget(budget, toolCallCount + executedCount, remainingCalls.Length);
+                CheckToolCallBudget(budget, (long)toolCallCount + executedCount, remainingCalls.Length);
                 try
                 {
                     executedCount += await ExecuteToolCallsAsync(
@@ -1707,7 +1730,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
         {
             if (budget?.MaxTotalTokens is { } maxTokens)
             {
-                var total = (promptTokens ?? 0) + (completionTokens ?? 0);
+                var total = SaturatingAdd(promptTokens ?? 0, completionTokens ?? 0);
                 if (total > maxTokens)
                 {
                     ThrowBudgetExceeded(ExecutionBudgetKind.Tokens, maxTokens, total);
@@ -1715,11 +1738,15 @@ public sealed class ChatClientRuntime : IAgentRuntime
             }
         }
 
-        private static void CheckToolCallBudget(ExecutionBudget? budget, int currentToolCalls, int upcomingCalls)
+        private static void CheckToolCallBudget(ExecutionBudget? budget, long currentToolCalls, long upcomingCalls)
         {
-            if (budget?.MaxToolCalls is { } maxCalls && currentToolCalls + upcomingCalls > maxCalls)
+            if (budget?.MaxToolCalls is { } maxCalls)
             {
-                ThrowBudgetExceeded(ExecutionBudgetKind.ToolCalls, maxCalls, currentToolCalls + upcomingCalls);
+                var observed = currentToolCalls + upcomingCalls;
+                if (observed > maxCalls)
+                {
+                    ThrowBudgetExceeded(ExecutionBudgetKind.ToolCalls, maxCalls, observed);
+                }
             }
         }
 
@@ -1748,8 +1775,44 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 MyAgentsTelemetry.TurnCompletionTokens.Add(completionTokens.Value, tag);
         }
 
+        private static void ValidateProviderUsage(UsageDetails? usage)
+        {
+            if (usage is null)
+                return;
+
+            ValidateTokenCount(nameof(usage.InputTokenCount), usage.InputTokenCount);
+            ValidateTokenCount(nameof(usage.OutputTokenCount), usage.OutputTokenCount);
+            ValidateTokenCount(nameof(usage.TotalTokenCount), usage.TotalTokenCount);
+            ValidateTokenCount(nameof(usage.CachedInputTokenCount), usage.CachedInputTokenCount);
+            ValidateTokenCount(nameof(usage.ReasoningTokenCount), usage.ReasoningTokenCount);
+
+            if (usage.AdditionalCounts is { } additionalCounts)
+            {
+                foreach (var pair in additionalCounts)
+                    ValidateTokenCount(pair.Key, pair.Value);
+            }
+        }
+
+        private static void ValidateTokenCount(string name, long? value)
+        {
+            if (value is < 0)
+            {
+                throw new InvalidOperationException(
+                    $"The provider returned invalid usage metadata: {name} ({value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}) must be non-negative.");
+            }
+        }
+
         private static long? AddTokenCounts(long? current, long? next)
-            => current is null && next is null ? null : (current ?? 0) + (next ?? 0);
+            => current is null && next is null ? null : SaturatingAdd(current ?? 0, next ?? 0);
+
+        private static long SaturatingAdd(long left, long right)
+        {
+            if (right > 0 && left > long.MaxValue - right)
+                return long.MaxValue;
+            if (right < 0 && left < long.MinValue - right)
+                return long.MinValue;
+            return left + right;
+        }
 
         private static int? ToTelemetryTokenCount(long? value)
             => value is null ? null : (int)Math.Clamp(value.Value, 0, int.MaxValue);
