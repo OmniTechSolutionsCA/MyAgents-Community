@@ -189,6 +189,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             throw;
                         }
 
+                        context.Capabilities.Set(ExtractProviderSignal(response));
                         promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
                         completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
                         CheckTokenBudget(budget, promptTokens, completionTokens);
@@ -407,6 +408,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     }
 
                     var response = updates.ToChatResponse();
+                    context.Capabilities.Set(ExtractProviderSignal(response));
                     promptTokens = AddTokenCounts(promptTokens, response.Usage?.InputTokenCount);
                     completionTokens = AddTokenCounts(completionTokens, response.Usage?.OutputTokenCount);
                     CheckTokenBudget(budget, promptTokens, completionTokens);
@@ -1569,6 +1571,88 @@ public sealed class ChatClientRuntime : IAgentRuntime
             => AgentMessage.FromText(
                 MapRoleToString(message.Role),
                 string.Join("\n", message.Contents.OfType<TextContent>().Select(static content => content.Text)));
+
+        private static StructuredOutputProviderSignal ExtractProviderSignal(ChatResponse response)
+        {
+            var finishReason = response.FinishReason?.Value
+                ?? FindAdditionalProperty(response.AdditionalProperties, "finish_reason", "finishReason")
+                ?? FindRawProperty(response.RawRepresentation, "finish_reason", "finishReason");
+            var stopReason = FindAdditionalProperty(response.AdditionalProperties, "stop_reason", "stopReason")
+                ?? FindRawProperty(response.RawRepresentation, "stop_reason", "stopReason");
+            var errorCode = FindAdditionalProperty(response.AdditionalProperties, "error_code", "errorCode", "error_type", "errorType")
+                ?? FindRawProperty(response.RawRepresentation, "error_code", "errorCode", "error_type", "errorType");
+            var errorMessage = FindAdditionalProperty(response.AdditionalProperties, "error", "error_message", "errorMessage");
+
+            foreach (var message in response.Messages)
+            {
+                finishReason ??= FindAdditionalProperty(message.AdditionalProperties, "finish_reason", "finishReason");
+                stopReason ??= FindAdditionalProperty(message.AdditionalProperties, "stop_reason", "stopReason");
+                errorCode ??= FindAdditionalProperty(message.AdditionalProperties, "error_code", "errorCode", "error_type", "errorType");
+                errorMessage ??= FindAdditionalProperty(message.AdditionalProperties, "error", "error_message", "errorMessage");
+            }
+
+            return new StructuredOutputProviderSignal(finishReason, stopReason, errorCode, errorMessage);
+        }
+
+        private static string? FindRawProperty(object? rawRepresentation, params string[] names)
+        {
+            if (rawRepresentation is JsonElement element && element.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in element.EnumerateObject())
+                {
+                    foreach (var name in names)
+                    {
+                        if (!string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        return property.Value.ValueKind == JsonValueKind.String
+                            ? property.Value.GetString()
+                            : property.Value.ToString();
+                    }
+                }
+            }
+
+            if (rawRepresentation is IReadOnlyDictionary<string, object?> dictionary)
+            {
+                foreach (var pair in dictionary)
+                {
+                    foreach (var name in names)
+                    {
+                        if (!string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        return pair.Value?.ToString();
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static string? FindAdditionalProperty(AdditionalPropertiesDictionary? properties, params string[] names)
+        {
+            if (properties is null)
+                return null;
+
+            foreach (var pair in properties)
+            {
+                foreach (var name in names)
+                {
+                    if (!string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    return pair.Value switch
+                    {
+                        null => null,
+                        JsonElement element when element.ValueKind == JsonValueKind.String => element.GetString(),
+                        JsonElement element => element.ToString(),
+                        _ => pair.Value.ToString(),
+                    };
+                }
+            }
+
+            return null;
+        }
 
         private static ChatRole MapRole(string role) => role.ToLowerInvariant() switch
         {
