@@ -14,6 +14,10 @@ Targets **2.4.2**.
 - **`AgentToolGenerator` emitted an untyped numeric literal for enum parameter defaults (#176).** Enum defaults now emit a cast to the fully qualified enum type, preserving nullable enum defaults as well.
 - **`AgentToolGenerator` generated duplicate classes and extension methods for overloaded `[AgentTool]` methods (#178).** Overloads now derive unique generated type and extension-method names from their tool names, while non-overloaded methods keep the existing names.
 - **`AgentToolGenerator` advertised nullable value parameters such as `int?` as `"type":"object"` and reported MYAG002 (#180).** Nullable value types now unwrap before schema classification and primitive binding, accept JSON `null`, and remain optional in the generated schema.
+- **`CachingEmbeddingGenerator` reused embeddings across different `EmbeddingGenerationOptions` (#119).** The cache key now includes `ModelId`, `Dimensions`, and sorted `AdditionalProperties`; options with `RawRepresentationFactory` bypass the cache.
+- **`MemoryRetentionService` deleted every entry for a negative `MaxEntries` policy (#121).** Policies with negative `MaxEntries` or non-positive `SummarySourceCount` are rejected with `ArgumentOutOfRangeException` before any deletion.
+- **`AgentGraph.RunAsync` and `RunStreamingAsync` ignored `initialMessages` (#143).** Initial messages are now prepended to each node session's first invocation only, for direct, fan-out, and Send branches.
+- **`AgentGraph` fan-out and Send branches could exceed `maxIterations` (#144).** Branch execution is capped by the remaining iteration budget, and runs stop with `MaxIterationsReached` when branches are deferred; streaming terminal max-iteration events now report `__END__`.
 
 ## [2.4.1] - 2026-12-26
 

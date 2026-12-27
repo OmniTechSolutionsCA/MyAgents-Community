@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 
 namespace MyAgents.Memory;
@@ -63,6 +65,13 @@ public sealed class CachingEmbeddingGenerator : IEmbeddingGenerator<string, Embe
             return new GeneratedEmbeddings<Embedding<float>>();
         }
 
+        if (options?.RawRepresentationFactory is not null)
+        {
+            Interlocked.Add(ref _cacheMisses, items.Count);
+            return await _inner.GenerateAsync(items, options, cancellationToken).ConfigureAwait(false);
+        }
+
+        var optionsKey = ComputeOptionsKey(options);
         var resolved = new Embedding<float>?[items.Count];
         var hashes = new string[items.Count];
         List<string>? missingTexts = null;
@@ -72,7 +81,7 @@ public sealed class CachingEmbeddingGenerator : IEmbeddingGenerator<string, Embe
         for (var i = 0; i < items.Count; i++)
         {
             var text = items[i] ?? string.Empty;
-            var hash = ComputeContentHash(text);
+            var hash = ComputeContentHash(text, optionsKey);
             hashes[i] = hash;
 
             if (_cache.TryGetValue(hash, out var cached))
@@ -178,7 +187,64 @@ public sealed class CachingEmbeddingGenerator : IEmbeddingGenerator<string, Embe
         }
     }
 
-    private static string ComputeContentHash(string text)
+    private static string ComputeOptionsKey(EmbeddingGenerationOptions? options)
+    {
+        if (options is null)
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder();
+        if (options.ModelId is not null)
+        {
+            builder.Append("model:")
+                .Append(options.ModelId.Length.ToString(CultureInfo.InvariantCulture))
+                .Append(':')
+                .Append(options.ModelId)
+                .Append(';');
+        }
+
+        if (options.Dimensions is int dimensions)
+        {
+            builder.Append("dims:")
+                .Append(dimensions.ToString(CultureInfo.InvariantCulture))
+                .Append(';');
+        }
+
+        if (options.AdditionalProperties is { Count: > 0 } additional)
+        {
+            foreach (var pair in additional.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
+            {
+                string value;
+                try
+                {
+                    value = pair.Value is null
+                        ? "null"
+                        : JsonSerializer.Serialize(pair.Value, pair.Value.GetType());
+                }
+                catch (Exception exception) when (exception is NotSupportedException or JsonException)
+                {
+                    value = pair.Value is null
+                        ? "null"
+                        : $"{pair.Value.GetType().FullName}:{pair.Value}";
+                }
+
+                builder.Append("prop:")
+                    .Append(pair.Key.Length.ToString(CultureInfo.InvariantCulture))
+                    .Append(':')
+                    .Append(pair.Key)
+                    .Append('=')
+                    .Append(value.Length.ToString(CultureInfo.InvariantCulture))
+                    .Append(':')
+                    .Append(value)
+                    .Append(';');
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static string ComputeContentHash(string text, string optionsKey)
     {
         var byteCount = Encoding.UTF8.GetByteCount(text);
         byte[]? rented = null;
@@ -189,9 +255,16 @@ public sealed class CachingEmbeddingGenerator : IEmbeddingGenerator<string, Embe
         try
         {
             Encoding.UTF8.GetBytes(text.AsSpan(), utf8Bytes);
-            Span<byte> hashBytes = stackalloc byte[32];
-            SHA256.HashData(utf8Bytes, hashBytes);
-            return Convert.ToHexString(hashBytes);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            if (optionsKey.Length > 0)
+            {
+                hash.AppendData(Encoding.UTF8.GetBytes(optionsKey));
+            }
+
+            Span<byte> separator = stackalloc byte[1];
+            hash.AppendData(separator);
+            hash.AppendData(utf8Bytes);
+            return Convert.ToHexString(hash.GetHashAndReset());
         }
         finally
         {

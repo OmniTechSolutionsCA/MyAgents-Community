@@ -1262,6 +1262,30 @@ public sealed class RagIngestionAndCitationsTests
     }
 
     [Test]
+    public async Task CachingEmbeddingGenerator_includes_model_and_dimensions_in_cache_key()
+    {
+        var inner = new RecordingEmbeddingGenerator();
+        using var caching = new CachingEmbeddingGenerator(inner);
+
+        await caching.GenerateAsync(["otters"], new EmbeddingGenerationOptions { ModelId = "model-a" });
+        await caching.GenerateAsync(["otters"], new EmbeddingGenerationOptions { ModelId = "model-b" });
+        await caching.GenerateAsync(["otters"], new EmbeddingGenerationOptions { ModelId = "model-a", Dimensions = 8 });
+        await caching.GenerateAsync(["otters"], new EmbeddingGenerationOptions { ModelId = "model-a", Dimensions = 16 });
+        await caching.GenerateAsync(["otters"], new EmbeddingGenerationOptions { ModelId = "model-a", Dimensions = 8 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inner.CallCount, Is.EqualTo(4), "only the repeated model/dimensions request should hit the cache");
+            Assert.That(
+                inner.OptionsHistory.Select(static options => options?.ModelId),
+                Is.EqualTo(new[] { "model-a", "model-b", "model-a", "model-a" }));
+            Assert.That(inner.OptionsHistory[2]?.Dimensions, Is.EqualTo(8));
+            Assert.That(inner.OptionsHistory[3]?.Dimensions, Is.EqualTo(16));
+            Assert.That(caching.CacheHits, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task SqliteMemoryStore_persists_entries_and_embeddings_across_reopen_with_hybrid_search_and_pre_filtering()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"myagents-sqlite-mem-{Guid.NewGuid():N}.db");
@@ -1476,6 +1500,7 @@ public sealed class RagIngestionAndCitationsTests
     {
         public int CallCount { get; private set; }
         public List<IReadOnlyList<string>> Batches { get; } = [];
+        public List<EmbeddingGenerationOptions?> OptionsHistory { get; } = [];
         public Exception? FailureToThrow { get; set; }
 
         public EmbeddingGeneratorMetadata Metadata { get; } = new("RecordingEmbedder");
@@ -1488,6 +1513,7 @@ public sealed class RagIngestionAndCitationsTests
             CallCount++;
             var batch = values.ToArray();
             Batches.Add(batch);
+            OptionsHistory.Add(options);
 
             if (FailureToThrow is not null)
             {

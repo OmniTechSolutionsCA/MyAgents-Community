@@ -29,6 +29,8 @@ public sealed class MemoryRetentionService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ns);
         ArgumentNullException.ThrowIfNull(policy);
+        ArgumentOutOfRangeException.ThrowIfNegative(policy.MaxEntries, nameof(policy.MaxEntries));
+        ArgumentOutOfRangeException.ThrowIfLessThan(policy.SummarySourceCount, 1, nameof(policy.SummarySourceCount));
 
         var allEntries = (await _store.SearchAsync(ns, maxResults: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false))
             .OrderByDescending(static entry => entry.CreatedAt)

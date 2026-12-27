@@ -25,6 +25,18 @@ public sealed class AgentGraphTests
         return (factory, def1, def2, def3);
     }
 
+    private sealed class RecordingSessionFactory : IAgentSessionFactory
+    {
+        public List<FakeAgentSession> Sessions { get; } = [];
+
+        public IAgentSession CreateSession(string sessionId, AgentDefinition definition)
+        {
+            var session = FakeAgentSession.Create(sessionId).WithFallbackResponse("ok");
+            Sessions.Add(session);
+            return session;
+        }
+    }
+
     [Test]
     public async Task RunAsync_executes_sequential_nodes_and_reaches_End()
     {
@@ -264,6 +276,213 @@ public sealed class AgentGraphTests
             Assert.That(events[2].NodeName, Is.EqualTo(AgentGraph<TestGraphState>.End));
             Assert.That(events[2].IsFinal, Is.True);
             Assert.That(events[2].Reason, Is.EqualTo(GraphRunReason.Completed));
+        });
+    }
+
+    [Test]
+    public async Task RunAsync_prepends_initialMessages_to_each_nodes_first_invocation_only()
+    {
+        var factory = new RecordingSessionFactory();
+        var def1 = new AgentDefinition("Node1", []);
+        var def2 = new AgentDefinition("Node2", []);
+        var graph = new AgentGraph<TestGraphState>(
+            factory,
+            [def1, def2],
+            merge: (_, next) => next);
+
+        graph.AddNode("Node1", async (state, session, ct) =>
+        {
+            await session.InvokeAsync([AgentMessage.FromText("user", "node1-step")], ct);
+            await session.InvokeAsync([AgentMessage.FromText("user", "node1-second-step")], ct);
+            return state with { Counter = 1 };
+        });
+        graph.AddNode("Node2", async (state, session, ct) =>
+        {
+            await session.InvokeAsync([AgentMessage.FromText("user", "node2-step")], ct);
+            return state with { Counter = 2 };
+        });
+        graph.AddEdge("Node1", "Node2");
+        graph.AddEdge("Node2", AgentGraph<TestGraphState>.End);
+
+        await graph.RunAsync(
+            "Node1",
+            new TestGraphState(),
+            [AgentMessage.FromText("user", "INITIAL-REQUEST")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(factory.Sessions, Has.Count.EqualTo(2));
+            Assert.That(
+                factory.Sessions[0].ReceivedMessages[0].Select(static m => m.Content),
+                Is.EqualTo(new[] { "INITIAL-REQUEST", "node1-step" }));
+            Assert.That(
+                factory.Sessions[0].ReceivedMessages[1].Select(static m => m.Content),
+                Is.EqualTo(new[] { "node1-second-step" }),
+                "initial messages must only be prepended to the first invocation");
+            Assert.That(
+                factory.Sessions[1].ReceivedMessages[0].Select(static m => m.Content),
+                Is.EqualTo(new[] { "INITIAL-REQUEST", "node2-step" }));
+        });
+    }
+
+    [Test]
+    public async Task RunStreamingAsync_prepends_initialMessages_to_first_streaming_invocation()
+    {
+        var factory = new RecordingSessionFactory();
+        var def1 = new AgentDefinition("Node1", []);
+        var graph = new AgentGraph<TestGraphState>(factory, [def1], merge: (_, next) => next);
+        graph.AddNode("Node1", async (state, session, ct) =>
+        {
+            await foreach (var _ in session.InvokeStreamingAsync([AgentMessage.FromText("user", "stream-step")], ct))
+            {
+            }
+
+            return state with { Counter = 1 };
+        });
+        graph.AddEdge("Node1", AgentGraph<TestGraphState>.End);
+
+        await foreach (var _ in graph.RunStreamingAsync(
+            "Node1",
+            new TestGraphState(),
+            [AgentMessage.FromText("user", "INITIAL-STREAM-REQUEST")]))
+        {
+        }
+
+        Assert.That(
+            factory.Sessions[0].ReceivedMessages[0].Select(static m => m.Content),
+            Is.EqualTo(new[] { "INITIAL-STREAM-REQUEST", "stream-step" }));
+    }
+
+    [Test]
+    public async Task RunAsync_fan_out_never_exceeds_maxIterations()
+    {
+        var (factory, def1, def2, def3) = CreateTestFixtures();
+        var def4 = new AgentDefinition("Node4", []);
+        var graph = new AgentGraph<TestGraphState>(
+            factory,
+            [def1, def2, def3, def4],
+            merge: (_, next) => next,
+            maxIterations: 2);
+        var executed = new List<string>();
+
+        graph.AddNode("Node1", (state, _, _) =>
+        {
+            executed.Add("Node1");
+            return ValueTask.FromResult(state with { Counter = 1 });
+        });
+        graph.AddNode("Node2", (state, _, _) =>
+        {
+            executed.Add("Node2");
+            return ValueTask.FromResult(state with { Counter = 10 });
+        });
+        graph.AddNode("Node3", (state, _, _) =>
+        {
+            executed.Add("Node3");
+            return ValueTask.FromResult(state with { Counter = 100 });
+        });
+        graph.AddNode("Node4", (state, _, _) =>
+        {
+            executed.Add("Node4");
+            return ValueTask.FromResult(state with { Counter = 1000 });
+        });
+        graph.AddFanOutEdge("Node1", "Node2", "Node3", "Node4");
+        graph.AddEdge("Node1", AgentGraph<TestGraphState>.End);
+
+        var result = await graph.RunAsync("Node1", new TestGraphState(), []);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Reason, Is.EqualTo(GraphRunReason.MaxIterationsReached));
+            Assert.That(result.IterationsExecuted, Is.EqualTo(2));
+            Assert.That(executed, Is.EqualTo(new[] { "Node1", "Node2" }));
+        });
+    }
+
+    [Test]
+    public async Task RunAsync_send_branches_never_exceed_maxIterations()
+    {
+        var (factory, def1, def2, def3) = CreateTestFixtures();
+        var graph = new AgentGraph<TestGraphState>(
+            factory,
+            [def1, def2, def3],
+            merge: (_, next) => next,
+            maxIterations: 2);
+        var executed = new List<string>();
+
+        graph.AddNode("Node1", (state, _, _) =>
+        {
+            executed.Add("Node1");
+            return ValueTask.FromResult(state with { Counter = 1 });
+        });
+        graph.AddNode("Node2", (state, _, _) =>
+        {
+            executed.Add("Node2");
+            return ValueTask.FromResult(state with { Counter = 10 });
+        });
+        graph.AddNode("Node3", (state, _, _) =>
+        {
+            executed.Add("Node3");
+            return ValueTask.FromResult(state with { Counter = 100 });
+        });
+        graph.AddSendEdge("Node1", state =>
+        [
+            new SendPacket<TestGraphState>("Node2", state),
+            new SendPacket<TestGraphState>("Node3", state),
+        ]);
+        graph.AddEdge("Node1", AgentGraph<TestGraphState>.End);
+
+        var result = await graph.RunAsync("Node1", new TestGraphState(), []);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Reason, Is.EqualTo(GraphRunReason.MaxIterationsReached));
+            Assert.That(result.IterationsExecuted, Is.EqualTo(2));
+            Assert.That(executed, Is.EqualTo(new[] { "Node1", "Node2" }));
+        });
+    }
+
+    [Test]
+    public async Task RunStreamingAsync_fan_out_never_exceeds_maxIterations()
+    {
+        var (factory, def1, def2, def3) = CreateTestFixtures();
+        var graph = new AgentGraph<TestGraphState>(
+            factory,
+            [def1, def2, def3],
+            merge: (_, next) => next,
+            maxIterations: 2);
+        var executed = new List<string>();
+
+        graph.AddNode("Node1", (state, _, _) =>
+        {
+            executed.Add("Node1");
+            return ValueTask.FromResult(state with { Counter = 1 });
+        });
+        graph.AddNode("Node2", (state, _, _) =>
+        {
+            executed.Add("Node2");
+            return ValueTask.FromResult(state with { Counter = 10 });
+        });
+        graph.AddNode("Node3", (state, _, _) =>
+        {
+            executed.Add("Node3");
+            return ValueTask.FromResult(state with { Counter = 100 });
+        });
+        graph.AddFanOutEdge("Node1", "Node2", "Node3");
+        graph.AddEdge("Node1", AgentGraph<TestGraphState>.End);
+
+        var events = new List<GraphStreamEvent<TestGraphState>>();
+        await foreach (var evt in graph.RunStreamingAsync("Node1", new TestGraphState(), []))
+        {
+            events.Add(evt);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(executed, Is.EqualTo(new[] { "Node1", "Node2" }));
+            Assert.That(events, Has.Count.EqualTo(3));
+            Assert.That(events[^1].NodeName, Is.EqualTo(AgentGraph<TestGraphState>.End));
+            Assert.That(events[^1].IsFinal, Is.True);
+            Assert.That(events[^1].Reason, Is.EqualTo(GraphRunReason.MaxIterationsReached));
         });
     }
 
