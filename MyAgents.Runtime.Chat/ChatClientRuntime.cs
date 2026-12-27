@@ -74,12 +74,16 @@ public sealed class ChatClientRuntime : IAgentRuntime
         ChatClientRuntimeOptions options,
         AgentToolChoice? defaultToolChoice) : IAgent
     {
+        private readonly ITool[] _staticTools = tools.ToArray();
+
         private readonly AITool[] _modelTools = tools
             .Select(static tool => (AITool)new ToolDeclaration(tool))
             .ToArray();
 
         private readonly FrozenDictionary<string, ITool> _toolsByName = tools
             .ToFrozenDictionary(static t => t.Name, StringComparer.OrdinalIgnoreCase);
+
+        private sealed record ResolvedTools(AITool[] ModelTools, IReadOnlyDictionary<string, ITool> ToolsByName);
 
         private static readonly ToolRetryPolicy NoRetryPolicy = new();
 
@@ -88,6 +92,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(context);
+            var resolvedTools = ResolveTools(context);
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
@@ -114,7 +119,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 ? BuildMessages(context.Messages)
                 : BuildHistoryFromCheckpoint(resumeState.Checkpoint);
             var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
-            var requestOptions = BuildChatOptions(context);
+            var requestOptions = BuildChatOptions(context, resolvedTools.ModelTools);
             var started = Stopwatch.GetTimestamp();
 
             // W2: a resumed turn continues from the budget it had already spent.
@@ -140,6 +145,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         resumeState,
                         history,
                         failureCounts,
+                        resolvedTools.ToolsByName,
                         checkpointSink,
                         budget,
                         toolCallCount,
@@ -226,6 +232,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                                 functionCalls,
                                 history,
                                 failureCounts,
+                                resolvedTools.ToolsByName,
                                 effectiveCt,
                                 journal,
                                 journal is null || checkpointSink is null
@@ -290,6 +297,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(context);
+            var resolvedTools = ResolveTools(context);
 
             var checkpointSink = context.Capabilities.TryGet<ITurnCheckpointSink>(out var sink) ? sink : null;
             var resumeState = context.Capabilities.TryGet<TurnResumeState>(out var resume) ? resume : null;
@@ -313,7 +321,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 ? BuildMessages(context.Messages)
                 : BuildHistoryFromCheckpoint(resumeState.Checkpoint);
             var startRound = resumeState?.Checkpoint.CompletedRounds ?? 0;
-            var requestOptions = BuildChatOptions(context);
+            var requestOptions = BuildChatOptions(context, resolvedTools.ModelTools);
             var started = Stopwatch.GetTimestamp();
 
             // W2: a resumed turn continues from the budget it had already spent.
@@ -334,6 +342,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     resumeState,
                     history,
                     failureCounts,
+                    resolvedTools.ToolsByName,
                     checkpointSink,
                     budget,
                     toolCallCount,
@@ -430,6 +439,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             functionCalls,
                             history,
                             failureCounts,
+                            resolvedTools.ToolsByName,
                             effectiveCt,
                             journal,
                             journal is null || checkpointSink is null
@@ -629,7 +639,40 @@ public sealed class ChatClientRuntime : IAgentRuntime
             return history;
         }
 
-        private ChatOptions BuildChatOptions(AgentTurnContext context)
+        private ResolvedTools ResolveTools(AgentTurnContext context)
+        {
+            var dynamicSource = context.Services.GetService<IDynamicToolSource>();
+            if (dynamicSource is null)
+                return new ResolvedTools(_modelTools, _toolsByName);
+
+            var dynamicTools = dynamicSource.Tools;
+            if (dynamicTools.Count == 0)
+                return new ResolvedTools(_modelTools, _toolsByName);
+
+            var combined = new List<ITool>(_staticTools.Length + dynamicTools.Count);
+            var map = new Dictionary<string, ITool>(StringComparer.OrdinalIgnoreCase);
+            foreach (var tool in _staticTools)
+            {
+                combined.Add(tool);
+                map[tool.Name] = tool;
+            }
+
+            foreach (var tool in dynamicTools)
+            {
+                if (tool is null || map.ContainsKey(tool.Name))
+                    continue;
+
+                map[tool.Name] = tool;
+                combined.Add(tool);
+            }
+
+            var modelTools = combined
+                .Select(static tool => (AITool)new ToolDeclaration(tool))
+                .ToArray();
+            return new ResolvedTools(modelTools, map);
+        }
+
+        private ChatOptions BuildChatOptions(AgentTurnContext context, AITool[] modelTools)
         {
             ChatResponseFormat? responseFormat = null;
             if (context.Capabilities.TryGet<AgentResponseFormat>(out var agentFormat))
@@ -652,15 +695,15 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 ModelId = modelId,
                 Temperature = options.Temperature,
                 MaxOutputTokens = options.MaxOutputTokens,
-                Tools = _modelTools.Length == 0 ? null : _modelTools,
-                ToolMode = ResolveToolMode(context),
+                Tools = modelTools.Length == 0 ? null : modelTools,
+                ToolMode = ResolveToolMode(context, modelTools.Length),
                 ResponseFormat = responseFormat,
             };
         }
 
-        private ChatToolMode? ResolveToolMode(AgentTurnContext context)
+        private ChatToolMode? ResolveToolMode(AgentTurnContext context, int toolCount)
         {
-            if (_modelTools.Length == 0)
+            if (toolCount == 0)
                 return null;
 
             var choice = context.Capabilities.TryGet<AgentToolChoice>(out var perTurn)
@@ -690,6 +733,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             FunctionCallContent[] functionCalls,
             List<ChatMessage> history,
             ConcurrentDictionary<string, int> failureCounts,
+            IReadOnlyDictionary<string, ITool> toolsByName,
             CancellationToken cancellationToken,
             TurnJournal? journal = null,
             Func<CancellationToken, ValueTask>? flushJournal = null)
@@ -710,12 +754,12 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 if (string.IsNullOrWhiteSpace(call.CallId))
                     throw new InvalidOperationException($"The model returned tool '{call.Name}' without a call ID.");
 
-                if (!_toolsByName.TryGetValue(call.Name, out var tool))
+                if (!toolsByName.TryGetValue(call.Name, out var tool))
                 {
                     if (options.TerminateOnUnknownTool)
                         throw new InvalidOperationException($"The model requested unknown tool '{call.Name}'.");
 
-                    results[i] = (call.CallId, ToolErrorPayload.CreateNotFound(call.Name, _toolsByName.Keys));
+                    results[i] = (call.CallId, ToolErrorPayload.CreateNotFound(call.Name, toolsByName.Keys));
                     evaluatedCount++;
                     continue;
                 }
@@ -1088,6 +1132,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             TurnResumeState resumeState,
             List<ChatMessage> history,
             ConcurrentDictionary<string, int> failureCounts,
+            IReadOnlyDictionary<string, ITool> toolsByName,
             ITurnCheckpointSink? checkpointSink,
             ExecutionBudget? budget,
             int toolCallCount,
@@ -1108,7 +1153,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             if (decision.Status == ToolApprovalStatus.Approved)
             {
-                if (!_toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
+                if (!toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
                     throw new InvalidOperationException($"Approved tool '{pending.Request.ToolName}' is no longer registered.");
 
                 // W2: the approved call is a tool call and must pass the same budget check as any other.
@@ -1148,6 +1193,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         remainingCalls,
                         history,
                         failureCounts,
+                        toolsByName,
                         cancellationToken).ConfigureAwait(false);
                 }
                 catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)

@@ -81,28 +81,24 @@ internal sealed class McpSessionContext : IMcpSessionContext
         var prompts = new List<McpPromptDescriptor>();
         foreach (var server in _servers)
         {
-            var result = await McpReflection.InvokeAsync(
-                server.Client,
-                "ListPromptsAsync",
-                cancellationToken).ConfigureAwait(false);
-            if (result is null)
-                continue;
+            var listedPrompts = await server.Client
+                .ListPromptsAsync(cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
 
-            foreach (var item in McpReflection.GetSequence(result, "Prompts"))
+            foreach (var item in listedPrompts)
             {
-                var name = McpReflection.GetString(item, "Name");
+                var name = item.Name;
                 if (string.IsNullOrWhiteSpace(name))
                     continue;
 
-                var arguments = McpReflection.GetSequence(item, "Arguments")
-                    .Select(argument => McpReflection.GetString(argument, "Name"))
+                var arguments = (item.ProtocolPrompt.Arguments ?? [])
+                    .Select(static argument => argument.Name)
                     .Where(static argumentName => !string.IsNullOrWhiteSpace(argumentName))
-                    .Cast<string>()
                     .ToArray();
 
                 prompts.Add(new McpPromptDescriptor(
                     McpReflection.ApplyPrefix(server.Prefix, name),
-                    McpReflection.GetString(item, "Description"),
+                    item.Description,
                     arguments));
             }
         }
@@ -121,18 +117,12 @@ internal sealed class McpSessionContext : IMcpSessionContext
         if (server is null)
             return null;
 
-        var result = await McpReflection.InvokeAsync(
-            server.Client,
-            "GetPromptAsync",
-            cancellationToken,
-            new Dictionary<string, object?>
-            {
-                ["name"] = unprefixedName,
-                ["arguments"] = arguments?.ToDictionary(static pair => pair.Key, static pair => (object?)pair.Value),
-            }).ConfigureAwait(false);
-
-        if (result is null)
-            return null;
+        var promptArguments = arguments?.ToDictionary(
+            static pair => pair.Key,
+            static pair => (object?)pair.Value);
+        var result = await server.Client
+            .GetPromptAsync(unprefixedName, promptArguments, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
         return new McpPromptResolution(name, McpReflection.FlattenPrompt(result));
     }
@@ -142,25 +132,22 @@ internal sealed class McpSessionContext : IMcpSessionContext
         var resources = new List<McpResourceDescriptor>();
         foreach (var server in _servers)
         {
-            var result = await McpReflection.InvokeAsync(
-                server.Client,
-                "ListResourcesAsync",
-                cancellationToken).ConfigureAwait(false);
-            if (result is null)
-                continue;
+            var listedResources = await server.Client
+                .ListResourcesAsync(cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
 
-            foreach (var item in McpReflection.GetSequence(result, "Resources"))
+            foreach (var item in listedResources)
             {
-                var uri = McpReflection.GetString(item, "Uri");
+                var uri = item.Uri;
                 if (string.IsNullOrWhiteSpace(uri))
                     continue;
 
                 resources.Add(new McpResourceDescriptor(
                     Reference: McpReflection.BuildReference(server.Prefix, uri),
                     Uri: uri,
-                    Name: McpReflection.GetString(item, "Name"),
-                    Description: McpReflection.GetString(item, "Description"),
-                    MimeType: McpReflection.GetString(item, "MimeType")));
+                    Name: item.Name,
+                    Description: item.Description,
+                    MimeType: item.MimeType));
             }
         }
 
@@ -175,17 +162,9 @@ internal sealed class McpSessionContext : IMcpSessionContext
         if (server is null)
             throw new InvalidOperationException($"MCP resource '{reference}' was not found.");
 
-        var result = await McpReflection.InvokeAsync(
-            server.Client,
-            "ReadResourceAsync",
-            cancellationToken,
-            new Dictionary<string, object?>
-            {
-                ["uri"] = uri,
-            }).ConfigureAwait(false);
-
-        if (result is null)
-            throw new InvalidOperationException($"MCP resource '{reference}' could not be read.");
+        var result = await server.Client
+            .ReadResourceAsync(uri, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
         return McpReflection.FlattenResource(result);
     }
@@ -306,26 +285,6 @@ internal sealed class McpReadResourceTool : ITool
 
 internal static class McpReflection
 {
-    public static async ValueTask<object?> InvokeAsync(
-        object target,
-        string methodName,
-        CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, object?>? namedArguments = null)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        ArgumentException.ThrowIfNullOrWhiteSpace(methodName);
-
-        var method = target.GetType()
-            .GetMethods(BindingFlags.Instance | BindingFlags.Public)
-            .FirstOrDefault(method => string.Equals(method.Name, methodName, StringComparison.Ordinal));
-        if (method is null)
-            return null;
-
-        var invocationArguments = BuildInvocationArguments(method, namedArguments, cancellationToken);
-        var invocationResult = method.Invoke(target, invocationArguments);
-        return await AwaitAsync(invocationResult).ConfigureAwait(false);
-    }
-
     public static IEnumerable<object> GetSequence(object source, string propertyName)
     {
         var property = source.GetType().GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
@@ -412,103 +371,4 @@ internal static class McpReflection
         return false;
     }
 
-    private static object?[] BuildInvocationArguments(
-        MethodInfo method,
-        IReadOnlyDictionary<string, object?>? namedArguments,
-        CancellationToken cancellationToken)
-    {
-        var arguments = new object?[method.GetParameters().Length];
-        for (var index = 0; index < arguments.Length; index++)
-        {
-            var parameter = method.GetParameters()[index];
-            if (parameter.ParameterType == typeof(CancellationToken))
-            {
-                arguments[index] = cancellationToken;
-                continue;
-            }
-
-            if (namedArguments is not null)
-            {
-                if (namedArguments.TryGetValue(parameter.Name ?? string.Empty, out var directValue))
-                {
-                    arguments[index] = directValue;
-                    continue;
-                }
-
-                if (TryCreateComplexArgument(parameter.ParameterType, namedArguments, out var complexValue))
-                {
-                    arguments[index] = complexValue;
-                    continue;
-                }
-            }
-
-            arguments[index] = parameter.HasDefaultValue
-                ? parameter.DefaultValue
-                : parameter.ParameterType.IsValueType
-                    ? Activator.CreateInstance(parameter.ParameterType)
-                    : null;
-        }
-
-        return arguments;
-    }
-
-    private static bool TryCreateComplexArgument(
-        Type parameterType,
-        IReadOnlyDictionary<string, object?> namedArguments,
-        out object? value)
-    {
-        value = null;
-        if (parameterType == typeof(string) ||
-            typeof(IEnumerable).IsAssignableFrom(parameterType) ||
-            parameterType.IsPrimitive)
-        {
-            return false;
-        }
-
-        var instance = Activator.CreateInstance(parameterType);
-        if (instance is null)
-            return false;
-
-        var assigned = false;
-        foreach (var pair in namedArguments)
-        {
-            var property = parameterType.GetProperty(pair.Key, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
-            if (property is null || !property.CanWrite)
-                continue;
-
-            property.SetValue(instance, pair.Value);
-            assigned = true;
-        }
-
-        value = assigned ? instance : null;
-        return assigned;
-    }
-
-    private static async ValueTask<object?> AwaitAsync(object? invocationResult)
-    {
-        if (invocationResult is null)
-            return null;
-
-        switch (invocationResult)
-        {
-            case Task task:
-                await task.ConfigureAwait(false);
-                return task.GetType().GetProperty("Result")?.GetValue(task);
-            default:
-                var resultType = invocationResult.GetType();
-                if (resultType == typeof(ValueTask))
-                {
-                    await (ValueTask)invocationResult;
-                    return null;
-                }
-
-                if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(ValueTask<>))
-                    return await AwaitDynamicAsync((dynamic)invocationResult).ConfigureAwait(false);
-
-                return invocationResult;
-        }
-    }
-
-    private static async Task<object?> AwaitDynamicAsync(dynamic value)
-        => await value;
 }

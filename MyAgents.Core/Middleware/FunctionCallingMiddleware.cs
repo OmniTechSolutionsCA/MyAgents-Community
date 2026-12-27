@@ -71,6 +71,7 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
         if (toolCatalog is null)
             return await next(context, cancellationToken).ConfigureAwait(false);
 
+        var dynamicToolSource = context.Services.GetService<IDynamicToolSource>();
         var observers = context.Services.GetService<IReadOnlyList<IToolCallObserver>>()
             ?? Array.Empty<IToolCallObserver>();
         var approvalPolicy = context.Services.GetService<IToolApprovalPolicy>();
@@ -141,26 +142,32 @@ public sealed class FunctionCallingMiddleware : IAgentMiddleware
 
             if (!toolCatalog.TryGet(functionCall.Name, out var tool))
             {
-                if (_terminateOnUnknownTool)
+                tool = dynamicToolSource?.Tools.FirstOrDefault(t =>
+                    string.Equals(t.Name, functionCall.Name, StringComparison.OrdinalIgnoreCase))!;
+                if (tool is null)
                 {
-                    throw new InvalidOperationException(
-                        $"The agent requested tool '{functionCall.Name}', but no matching tool was registered.");
-                }
+                    if (_terminateOnUnknownTool)
+                    {
+                        throw new InvalidOperationException(
+                            $"The agent requested tool '{functionCall.Name}', but no matching tool was registered.");
+                    }
 
-                accumulatedToolCalls++;
-                currentContext = currentContext with
-                {
-                    Messages = currentContext.Messages
-                        .Concat(result.Output)
-                        .Append(new AgentMessage(
-                            "tool",
-                            ToolErrorPayload.CreateNotFound(
-                                functionCall.Name,
-                                toolCatalog.Tools.Select(static t => t.Name)),
-                            SenderId: functionCall.Name))
-                        .ToArray(),
-                };
-                continue;
+                    accumulatedToolCalls++;
+                    var availableToolNames = toolCatalog.Tools
+                        .Select(static t => t.Name)
+                        .Concat(dynamicToolSource?.Tools.Select(static t => t.Name) ?? []);
+                    currentContext = currentContext with
+                    {
+                        Messages = currentContext.Messages
+                            .Concat(result.Output)
+                            .Append(new AgentMessage(
+                                "tool",
+                                ToolErrorPayload.CreateNotFound(functionCall.Name, availableToolNames),
+                                SenderId: functionCall.Name))
+                            .ToArray(),
+                    };
+                    continue;
+                }
             }
 
             var approvalId = ToolApprovalEvaluator.CreateApprovalId(

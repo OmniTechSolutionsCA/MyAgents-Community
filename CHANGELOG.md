@@ -18,6 +18,9 @@ Targets **2.4.2**.
 - **`MemoryRetentionService` deleted every entry for a negative `MaxEntries` policy (#121).** Policies with negative `MaxEntries` or non-positive `SummarySourceCount` are rejected with `ArgumentOutOfRangeException` before any deletion.
 - **`AgentGraph.RunAsync` and `RunStreamingAsync` ignored `initialMessages` (#143).** Initial messages are now prepended to each node session's first invocation only, for direct, fan-out, and Send branches.
 - **`AgentGraph` fan-out and Send branches could exceed `maxIterations` (#144).** Branch execution is capped by the remaining iteration budget, and runs stop with `MaxIterationsReached` when branches are deferred; streaming terminal max-iteration events now report `__END__`.
+- **Forked subagent tasks stayed `Running` forever when validation threw before execution (#147).** `HierarchicalSubagentDispatcher.ForkAsync` records unknown-target and depth-limit failures as terminal `Failed` results and synchronizes result/state reads so polls never observe a terminal status without its result.
+- **MCP prompt and resource APIs called the wrong `McpClient` overloads through reflection (#115).** `McpSessionContext` now calls the typed `ListPromptsAsync`, `GetPromptAsync`, `ListResourcesAsync`, and `ReadResourceAsync` APIs, so prompt import, `mcp_list_resources`, and `mcp_read_resource` work.
+- **MCP hot-reload catalog tools were never offered to the model (#116).** Added `IDynamicToolSource` in `MyAgents.Core.Tools`; `DynamicToolCatalog` implements it, `McpHotReloadFeature` registers it as a session service, and the chat runtime plus function-calling middleware refresh dynamic tools on every turn.
 
 ## [2.4.1] - 2026-12-26
 

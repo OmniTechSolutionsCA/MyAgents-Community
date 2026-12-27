@@ -6,7 +6,7 @@ namespace MyAgents.Mcp;
 /// Thread-safe, hot-reloading tool catalog that unifies base static tools with
 /// dynamically attached MCP server and skill tools.
 /// </summary>
-public sealed class DynamicToolCatalog
+public sealed class DynamicToolCatalog : IDynamicToolSource
 {
     private readonly Lock _sync = new();
     private readonly Dictionary<string, ITool> _staticTools = new(StringComparer.OrdinalIgnoreCase);

@@ -118,6 +118,11 @@ public sealed class McpTests
         private readonly Task _running;
 
         public InProcessMcpServer(params string[] toolNames)
+            : this(toolNames, includePromptAndResource: false)
+        {
+        }
+
+        public InProcessMcpServer(string[] toolNames, bool includePromptAndResource)
         {
             var tools = new McpServerPrimitiveCollection<McpServerTool>();
             foreach (var name in toolNames)
@@ -127,10 +132,34 @@ public sealed class McpTests
                     new McpServerToolCreateOptions { Name = name }));
             }
 
+            var prompts = new McpServerPrimitiveCollection<McpServerPrompt>();
+            var resources = new McpServerResourceCollection();
+            if (includePromptAndResource)
+            {
+                prompts.Add(McpServerPrompt.Create(
+                    () => "Prompt from in-process server",
+                    new McpServerPromptCreateOptions
+                    {
+                        Name = "greeting",
+                        Description = "Test prompt",
+                    }));
+                resources.Add(McpServerResource.Create(
+                    () => "Resource text from in-process server",
+                    new McpServerResourceCreateOptions
+                    {
+                        UriTemplate = "test://resource",
+                        Name = "test-resource",
+                        Description = "Test resource",
+                        MimeType = "text/plain",
+                    }));
+            }
+
             var options = new McpServerOptions
             {
                 ServerInfo = new Implementation { Name = "in-process-test-server", Version = "1.0.0" },
                 ToolCollection = tools,
+                PromptCollection = prompts,
+                ResourceCollection = resources,
             };
 
             _running = RunAsync(options);
@@ -191,6 +220,38 @@ public sealed class McpTests
         Assert.That(
             assembly.Tools.Build().Select(t => t.Name).ToArray(),
             Is.EquivalentTo(new[] { "echo", "secret-tool" }));
+    }
+
+    [Test]
+    public async Task McpFeature_imports_prompts_and_resources_using_typed_client_calls()
+    {
+        await using var server = new InProcessMcpServer(["echo"], includePromptAndResource: true);
+        var feature = new McpFeature(
+            server.ClientTransport,
+            new McpFeatureOptions(ImportPrompts: true, ExposeResourceTools: true));
+        var assembly = new AgentAssembly();
+
+        await feature.ContributeAsync(assembly);
+
+        var context = (IMcpSessionContext)assembly.SessionServices[typeof(IMcpSessionContext)];
+        var prompts = await context.ListPromptsAsync();
+        var resources = await context.ListResourcesAsync();
+        var resolvedPrompt = await context.ResolvePromptAsync("greeting");
+        var resourceContent = await context.ReadResourceAsync(resources[0].Reference);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(prompts, Has.Count.EqualTo(1));
+            Assert.That(prompts[0].Name, Is.EqualTo("greeting"));
+            Assert.That(prompts[0].Description, Is.EqualTo("Test prompt"));
+            Assert.That(resources, Has.Count.EqualTo(1));
+            Assert.That(resources[0].Uri, Is.EqualTo("test://resource"));
+            Assert.That(resources[0].Name, Is.EqualTo("test-resource"));
+            Assert.That(resolvedPrompt, Is.Not.Null);
+            Assert.That(resolvedPrompt!.Content, Does.Contain("Prompt from in-process server"));
+            Assert.That(resourceContent, Does.Contain("Resource text from in-process server"));
+            Assert.That(assembly.PromptRegistry, Is.Not.Null);
+        });
     }
 
     [Test]

@@ -164,11 +164,6 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        if (task.CurrentDepth > _options.MaxDelegationDepth)
-        {
-            throw new MaxDelegationDepthExceededException(task.CurrentDepth, _options.MaxDelegationDepth);
-        }
-
         var taskId = string.IsNullOrWhiteSpace(task.TaskId) ? Guid.NewGuid().ToString("N") : task.TaskId;
         var normalizedTask = task with { TaskId = taskId };
 
@@ -176,14 +171,44 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
         var entry = new BackgroundTaskEntry(normalizedTask, cts);
         _backgroundTasks[taskId] = entry;
 
-        // Start background execution
+        // Start background execution. Validation failures (unknown target, depth limit) happen
+        // before DelegateAsync enters its own try/catch, so terminal state must be recorded here.
         entry.ExecutionTask = Task.Run(async () =>
         {
-            entry.State = SubagentExecutionState.Running;
-            var result = await DelegateAsync(normalizedTask, cts.Token).ConfigureAwait(false);
-            entry.Result = result;
-            entry.State = result.Status;
-            return result;
+            lock (entry)
+            {
+                entry.State = SubagentExecutionState.Running;
+            }
+
+            try
+            {
+                var result = await DelegateAsync(normalizedTask, cts.Token).ConfigureAwait(false);
+                lock (entry)
+                {
+                    entry.Result = result;
+                    entry.State = result.Status;
+                }
+
+                return result;
+            }
+            catch (Exception exception)
+            {
+                var failed = new SubagentResult(
+                    TaskId: normalizedTask.TaskId,
+                    TargetAgentName: normalizedTask.TargetAgentName,
+                    Status: SubagentExecutionState.Failed,
+                    FinalOutput: null,
+                    OutputMessages: [],
+                    Duration: TimeSpan.Zero,
+                    ErrorMessage: exception.Message);
+                lock (entry)
+                {
+                    entry.Result = failed;
+                    entry.State = SubagentExecutionState.Failed;
+                }
+
+                return failed;
+            }
         });
 
         var handle = new SubagentTaskHandle(taskId, normalizedTask.TargetAgentName, SubagentExecutionState.Running, DateTimeOffset.UtcNow);
@@ -200,21 +225,24 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
             return ValueTask.FromResult<SubagentResult?>(null);
         }
 
-        if (entry.Result is not null)
+        lock (entry)
         {
-            return ValueTask.FromResult<SubagentResult?>(entry.Result);
+            if (entry.Result is not null)
+            {
+                return ValueTask.FromResult<SubagentResult?>(entry.Result);
+            }
+
+            // Return snapshot while in flight
+            var pending = new SubagentResult(
+                TaskId: taskId,
+                TargetAgentName: entry.Task.TargetAgentName,
+                Status: entry.State,
+                FinalOutput: null,
+                OutputMessages: [],
+                Duration: TimeSpan.Zero);
+
+            return ValueTask.FromResult<SubagentResult?>(pending);
         }
-
-        // Return snapshot while in flight
-        var pending = new SubagentResult(
-            TaskId: taskId,
-            TargetAgentName: entry.Task.TargetAgentName,
-            Status: entry.State,
-            FinalOutput: null,
-            OutputMessages: [],
-            Duration: TimeSpan.Zero);
-
-        return ValueTask.FromResult<SubagentResult?>(pending);
     }
 
     /// <inheritdoc />
@@ -225,7 +253,11 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
         if (_backgroundTasks.TryGetValue(taskId, out var entry))
         {
             entry.Cts.Cancel();
-            entry.State = SubagentExecutionState.Canceled;
+            lock (entry)
+            {
+                entry.State = SubagentExecutionState.Canceled;
+            }
+
             return ValueTask.FromResult(true);
         }
 

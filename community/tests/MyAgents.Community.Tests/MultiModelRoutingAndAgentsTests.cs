@@ -179,6 +179,58 @@ public sealed class MultiModelRoutingAndAgentsTests
         Assert.That(forkResult.FinalOutput, Is.EqualTo("forked background findings"));
     }
 
+    [Test]
+    public async Task HierarchicalSubagentDispatcher_fork_to_unknown_target_becomes_failed()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        using var dispatcher = new HierarchicalSubagentDispatcher(
+            factory,
+            [new AgentDefinition("sub-analyst", [])],
+            new SubagentOrchestratorOptions { MaxDelegationDepth = 2 });
+
+        var handle = await dispatcher.ForkAsync(new SubagentTask(
+            TaskId: "fork-unknown-target",
+            TargetAgentName: "nobody",
+            Instructions: "go",
+            CurrentDepth: 1));
+
+        var result = await WaitForTerminalResultAsync(dispatcher, handle.TaskId, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(SubagentExecutionState.Failed));
+            Assert.That(result.ErrorMessage, Does.Contain("nobody"));
+        });
+    }
+
+    [Test]
+    public async Task HierarchicalSubagentDispatcher_fork_exceeding_depth_becomes_failed()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        using var dispatcher = new HierarchicalSubagentDispatcher(
+            factory,
+            [new AgentDefinition("sub-analyst", [])],
+            new SubagentOrchestratorOptions { MaxDelegationDepth = 2 });
+
+        var handle = await dispatcher.ForkAsync(new SubagentTask(
+            TaskId: "fork-too-deep",
+            TargetAgentName: "sub-analyst",
+            Instructions: "go",
+            CurrentDepth: 3));
+
+        var result = await WaitForTerminalResultAsync(dispatcher, handle.TaskId, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(SubagentExecutionState.Failed));
+            Assert.That(result.ErrorMessage, Does.Contain("depth limit"));
+        });
+    }
+
     /// <summary>
     /// Decorates a real session factory so every child invocation is held for a fixed delay,
     /// simulating a slow subagent without depending on the runtime's own timing.
