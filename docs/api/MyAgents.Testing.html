@@ -127,9 +127,43 @@ and produces an <a class="xref" href="MyAgents.Testing.AgentEvalScorecard.html">
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.EnvironmentConformanceResult.html">EnvironmentConformanceResult</a></dt>
+      <dd><p>Outcome of one framework-neutral environment conformance scenario.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.EnvironmentOperationsConformance.html">EnvironmentOperationsConformance</a></dt>
+      <dd><p>Framework-neutral RFC 0020 conformance scenarios that any execution environment provider can run under its test
+framework of choice.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Testing.FakeAgentSession.html">FakeAgentSession</a></dt>
       <dd><p>A test-friendly <a class="xref" href="MyAgents.Core.IAgentSession.html">IAgentSession</a> that wraps an <a class="xref" href="MyAgents.Testing.InMemoryAgent.html">InMemoryAgent</a>
 and exposes all invocation records for assertion.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.FakeCommandInvocation.html">FakeCommandInvocation</a></dt>
+      <dd><p>One command invocation recorded by <a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html">FakeExecutionEnvironment</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.FakeEnvironmentCall.html">FakeEnvironmentCall</a></dt>
+      <dd><p>One call recorded by <a class="xref" href="MyAgents.Testing.FakeExecutionEnvironmentProvider.html">FakeExecutionEnvironmentProvider</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html">FakeExecutionEnvironment</a></dt>
+      <dd><p>Scripted in-memory execution environment for tool, job, and RFC 0020 tests (RFC 0020 §5.9). Implements the file
+system and command runner features in memory, records every command, and can leave jobs pending so tests can
+exercise reattachment and restore paths without processes.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Testing.FakeExecutionEnvironmentProvider.html">FakeExecutionEnvironmentProvider</a></dt>
+      <dd><p>Deterministic in-memory execution environment provider for tests (RFC 0019 §5.3). Models capability combinations,
+provider-side state and checkpoints, and injects failures per operation so tests can crash between any two steps.</p>
 </dd>
     </dl>
     <dl class="jumplist">

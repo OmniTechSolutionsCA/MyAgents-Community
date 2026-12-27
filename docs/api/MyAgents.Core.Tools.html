@@ -153,6 +153,12 @@ with automatic JSON schema generation, compiled invocation, and zero-reflection 
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Tools.EnvironmentProcessRunner.html">EnvironmentProcessRunner</a></dt>
+      <dd><p><a class="xref" href="MyAgents.Core.Tools.IProcessRunner.html">IProcessRunner</a> adapter that routes commands into the ambient execution environment (RFC 0020 §5.8).
+Without an ambient environment it fails closed unless host fallback was explicitly configured.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Tools.HandoffTool.html">HandoffTool</a></dt>
       <dd><p>A tool that allows an agent to explicitly hand off the conversation to another agent.
 The orchestrator (e.g., <a class="xref" href="MyAgents.Core.Workflows.WorkflowSteps.html#MyAgents_Core_Workflows_WorkflowSteps_RunHandoffAsync__1_MyAgents_Core_Workflows_IWorkflowSession___0__System_String_System_Collections_Generic_IReadOnlyList_MyAgents_Core_AgentMessage__System_Func_MyAgents_Core_AgentTurnResult_System_Int32_System_String__MyAgents_Core_ITerminationCondition_System_Int32_System_Threading_CancellationToken_">RunHandoffAsync&lt;TState&gt;(IWorkflowSession&lt;TState&gt;, string, IReadOnlyList&lt;AgentMessage&gt;, Func&lt;AgentTurnResult, int, string?&gt;, ITerminationCondition?, int, CancellationToken)</a>)

@@ -308,17 +308,17 @@ await session.InvokeAsync(
 <tr>
 <td><code>BackoffMultiplier</code></td>
 <td><code>1.0</code></td>
-<td>Exponential growth applied to <code>InitialDelay</code> after each failure.</td>
+<td>Exponential growth applied to <code>InitialDelay</code> after each failure. Must be finite and at least <code>1.0</code>.</td>
 </tr>
 <tr>
 <td><code>MaxDelay</code></td>
 <td><code>30s</code></td>
-<td>Upper bound on any computed delay.</td>
+<td>Upper bound on any computed delay, applied after jitter as well.</td>
 </tr>
 <tr>
 <td><code>JitterFactor</code></td>
 <td><code>0</code></td>
-<td>Randomizes each delay by ±factor.</td>
+<td>Randomizes each delay by ±factor. Must be finite and in <code>[0, 1]</code>.</td>
 </tr>
 <tr>
 <td><code>ShouldRetry</code></td>
@@ -327,7 +327,7 @@ await session.InvokeAsync(
 </tr>
 </tbody>
 </table>
-<p><code>ToolRetryExecutor.DefaultShouldRetry</code> never retries caller cancellation, retries a <code>ToolFailureException</code> only when it is marked retryable, and treats any other exception as transient. Precedence is per-tool <code>ToolPolicyRegistry</code> entry, then <code>ChatClientRuntimeOptions.DefaultToolRetryPolicy</code>, then a single attempt.</p>
+<p><code>ToolRetryExecutor.DefaultShouldRetry</code> never retries caller cancellation, retries a <code>ToolFailureException</code> only when it is marked retryable, and treats any other exception as transient. Only an expired per-attempt deadline becomes <code>TimeoutException</code>; cancellation from the caller or thrown by the tool itself is preserved as <code>OperationCanceledException</code>, with caller cancellation taking precedence. Precedence is per-tool <code>ToolPolicyRegistry</code> entry, then <code>ChatClientRuntimeOptions.DefaultToolRetryPolicy</code>, then a single attempt.</p>
 <p><code>FunctionCallingFeature</code> accepts the same policy for the text-envelope path:</p>
 <pre><code class="lang-csharp">new FunctionCallingFeature(defaultToolRetryPolicy: new ToolRetryPolicy { MaxAttempts = 2 })
 </code></pre>

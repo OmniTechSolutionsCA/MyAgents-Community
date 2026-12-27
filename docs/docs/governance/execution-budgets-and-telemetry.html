@@ -109,7 +109,7 @@ var result = await session.InvokeAsync(
     messages,
     ctx =&gt; ctx.Capabilities.Set(new ExecutionBudget(MaxTotalTokens: 4_000)));
 </code></pre>
-<p>When a ceiling is exceeded, <code>ChatClientRuntime</code> throws a terminal (non-retryable) <code>ExecutionBudgetExceededException</code> carrying <code>Kind</code> (<code>Tokens</code>, <code>ToolCalls</code>, or <code>Duration</code>), <code>Limit</code>, and <code>Observed</code>, and increments <code>agent.turn.budget_exceeded</code>.</p>
+<p>When a ceiling is exceeded, <code>ChatClientRuntime</code> throws a terminal (non-retryable) <code>ExecutionBudgetExceededException</code> carrying <code>Kind</code> (<code>Tokens</code>, <code>ToolCalls</code>, or <code>Duration</code>), <code>Limit</code>, and <code>Observed</code>, and increments <code>agent.turn.budget_exceeded</code>. Cumulative token and tool-call comparisons use overflow-safe arithmetic. Negative <code>InputTokenCount</code> / <code>OutputTokenCount</code> values are rejected explicitly before aggregation instead of reducing already recorded totals; these are the usage fields that feed accounting. Optional fields such as total, cached, reasoning, and <code>AdditionalCounts</code> metadata are provider-specific and do not fail a turn when the runtime does not consume them. Missing usage remains unknown and is not fabricated. Streaming turns hold the final text chunk until the round's usage is known so folded telemetry carries the cumulative totals.</p>
 <h2 id="control-plane-opentelemetry-metrics">Control-Plane OpenTelemetry Metrics</h2>
 <p>All instruments are registered on <code>MyAgentsTelemetry.Meter</code> (<code>&quot;MyAgents&quot;</code>) with low-cardinality tags:</p>
 <table>

@@ -122,7 +122,7 @@ replace with a vector-store or Redis-backed implementation behind the same inter
     <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.Memory.TenantScopedMemoryStore.html">TenantScopedMemoryStore</a></dt>
       <dd><p>Decorator over <a class="xref" href="MyAgents.Core.Memory.IMemoryStore.html">IMemoryStore</a> that transparently partitions every namespace
-under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory access.</p>
+under a case-folding-safe <code>tenant:{hexTenantId}:{namespace}</code> prefix to prevent cross-tenant memory access.</p>
 </dd>
     </dl>
     <h3 id="interfaces">

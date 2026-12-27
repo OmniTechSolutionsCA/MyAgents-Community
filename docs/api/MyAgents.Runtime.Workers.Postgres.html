@@ -113,6 +113,12 @@ scaling with atomic compare-and-swap watermark advancement.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.Postgres.PostgresExecutionEnvironmentStore.html">PostgresExecutionEnvironmentStore</a></dt>
+      <dd><p>PostgreSQL-backed durable execution environment binding store (RFC 0019 §5.3). Owns its table
+<code>agent_run_environments</code> and its own <code>environments</code> schema version row.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Runtime.Workers.Postgres.PostgresModelRateLimiter.html">PostgresModelRateLimiter</a></dt>
       <dd><p>PostgreSQL-backed distributed <a class="xref" href="MyAgents.Core.Execution.IModelRateLimiter.html">IModelRateLimiter</a> that enforces a shared
 requests-per-minute (RPM) cap across horizontally scaled worker nodes.</p>

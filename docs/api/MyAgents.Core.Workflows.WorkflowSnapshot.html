@@ -96,7 +96,7 @@
 
   <h1 id="MyAgents_Core_Workflows_WorkflowSnapshot" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot" class="text-break">
     <span dir="auto">Class WorkflowSnapshot</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,7 +167,7 @@
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot__ctor_System_String_System_Int32_System_String_System_String_MyAgents_Core_Workflows_HumanInputRequest_" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.#ctor(System.String,System.Int32,System.String,System.String,MyAgents.Core.Workflows.HumanInputRequest)">
     <span dir="auto">WorkflowSnapshot(string, int, string, string, HumanInputRequest?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A versioned, serializable snapshot of workflow state for checkpoint/resume.</p>
@@ -213,11 +213,43 @@ Null for normal (non-HITL) snapshots.</p>
 </h2>
 
 
+  <a id="MyAgents_Core_Workflows_WorkflowSnapshot_EnvironmentCheckpointId_" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.EnvironmentCheckpointId*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_EnvironmentCheckpointId" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.EnvironmentCheckpointId">
+    <span dir="auto">EnvironmentCheckpointId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The environment checkpoint this snapshot pairs with when a workflow pauses (RFC 0019 §5.2), or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? EnvironmentCheckpointId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="MyAgents_Core_Workflows_WorkflowSnapshot_PendingHumanInput_" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.PendingHumanInput*" data-overload></a>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_PendingHumanInput" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.PendingHumanInput">
     <span dir="auto">PendingHumanInput</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When non-null the workflow is paused and waiting for a human reply.
@@ -250,7 +282,7 @@ Null for normal (non-HITL) snapshots.</p>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_PendingToolApproval" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.PendingToolApproval">
     <span dir="auto">PendingToolApproval</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When non-null the workflow is paused and waiting for a tool approval decision.</p>
@@ -282,7 +314,7 @@ Null for normal (non-HITL) snapshots.</p>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_SessionId" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.SessionId">
     <span dir="auto">SessionId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L28"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unique session identifier.</p>
@@ -314,7 +346,7 @@ Null for normal (non-HITL) snapshots.</p>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_StateJson" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.StateJson">
     <span dir="auto">StateJson</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Serialized state as JSON.</p>
@@ -346,7 +378,7 @@ Null for normal (non-HITL) snapshots.</p>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_StateVersion" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.StateVersion">
     <span dir="auto">StateVersion</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Version of the state schema.</p>
@@ -378,7 +410,7 @@ Null for normal (non-HITL) snapshots.</p>
 
   <h3 id="MyAgents_Core_Workflows_WorkflowSnapshot_WorkflowId" data-uid="MyAgents.Core.Workflows.WorkflowSnapshot.WorkflowId">
     <span dir="auto">WorkflowId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Identifier of the workflow type.</p>
@@ -410,7 +442,7 @@ Null for normal (non-HITL) snapshots.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25" class="edit-link">Edit this page</a>
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Workflows/WorkflowSnapshot.cs/#L25" class="edit-link">Edit this page</a>
         </div>
 
 

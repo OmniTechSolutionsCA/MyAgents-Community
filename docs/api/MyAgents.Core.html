@@ -312,6 +312,11 @@ ensuring system prompt and tools flow correctly without duplicate assembly.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.EnvironmentCoreServiceExtensions.html">EnvironmentCoreServiceExtensions</a></dt>
+      <dd><p>Service registration helpers for execution environment operations.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Core.FallbackMiddleware.html">FallbackMiddleware</a></dt>
       <dd><p>Middleware that catches exceptions escaping the inner pipeline and delegates
 recovery to an <a class="xref" href="MyAgents.Core.IFallbackPolicy.html">IFallbackPolicy</a>.
@@ -456,7 +461,8 @@ System messages (role == &quot;system&quot;) are always retained at their origin
       <dd><p>Trimmer that ensures the total token count for a conversation stays within
 a specified budget. System messages are never removed and always count
 toward the budget; non‑system messages are dropped oldest‑first until the
-remaining history fits.</p>
+remaining history fits. Remaining messages keep their original relative
+order, so system messages stay at their original position.</p>
 </dd>
     </dl>
     <dl class="jumplist">

@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class FakeExecutionEnvironment | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class FakeExecutionEnvironment | MyAgents Community Documentation ">
+      
+      <meta name="description" content="Scripted in-memory execution environment for tool, job, and RFC 0020 tests (RFC 0020 &#167;5.9). Implements the file system and command runner features in memory, records every command, and can leave jobs pending so tests can exercise reattachment and restore paths without processes.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/new/main/apiSpec/new?filename=MyAgents_Testing_FakeExecutionEnvironment.md&amp;value=---%0Auid%3A%20MyAgents.Testing.FakeExecutionEnvironment%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Testing.FakeExecutionEnvironment">
+
+
+
+  <h1 id="MyAgents_Testing_FakeExecutionEnvironment" data-uid="MyAgents.Testing.FakeExecutionEnvironment" class="text-break">
+    <span dir="auto">Class FakeExecutionEnvironment</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">MyAgents</span>.<a class="xref" href="MyAgents.Testing.html">Testing</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>MyAgents.Testing.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Scripted in-memory execution environment for tool, job, and RFC 0020 tests (RFC 0020 §5.9). Implements the file
+system and command runner features in memory, records every command, and can leave jobs pending so tests can
+exercise reattachment and restore paths without processes.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class FakeExecutionEnvironment : IExecutionEnvironment, ICommandRunner, IEnvironmentFileSystem</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">FakeExecutionEnvironment</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironment.html">IExecutionEnvironment</a></div>
+      <div><a class="xref" href="MyAgents.Core.Environments.ICommandRunner.html">ICommandRunner</a></div>
+      <div><a class="xref" href="MyAgents.Core.Environments.IEnvironmentFileSystem.html">IEnvironmentFileSystem</a></div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+  <dl class="typelist extensionMethods">
+    <dt>Extension Methods</dt>
+    <dd>
+  <div>
+      <a class="xref" href="MyAgents.Core.Environments.ExecutionEnvironmentExtensions.html#MyAgents_Core_Environments_ExecutionEnvironmentExtensions_GetRequiredService__1_MyAgents_Core_Environments_IExecutionEnvironment_System_Object_">ExecutionEnvironmentExtensions.GetRequiredService&lt;T&gt;(IExecutionEnvironment, object?)</a>
+  </div>
+  <div>
+      <a class="xref" href="MyAgents.Core.Environments.ExecutionEnvironmentExtensions.html#MyAgents_Core_Environments_ExecutionEnvironmentExtensions_GetService__1_MyAgents_Core_Environments_IExecutionEnvironment_System_Object_">ExecutionEnvironmentExtensions.GetService&lt;T&gt;(IExecutionEnvironment, object?)</a>
+  </div>
+  </dd></dl>
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment__ctor_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.#ctor*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment__ctor_System_String_MyAgents_Core_Environments_EnvironmentIsolation_MyAgents_Core_Environments_CommandCapabilities_System_String_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.#ctor(System.String,MyAgents.Core.Environments.EnvironmentIsolation,MyAgents.Core.Environments.CommandCapabilities,System.String)">
+    <span dir="auto">FakeExecutionEnvironment(string, EnvironmentIsolation, CommandCapabilities, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a fake environment with configurable isolation and command capabilities.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FakeExecutionEnvironment(string providerId = &quot;fake&quot;, EnvironmentIsolation isolation = EnvironmentIsolation.Container, CommandCapabilities capabilities = CommandCapabilities.StandardInput | CommandCapabilities.StreamingOutput | CommandCapabilities.Jobs | CommandCapabilities.ReattachJobs, string handle = &quot;fake-env&quot;)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>providerId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>isolation</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html">EnvironmentIsolation</a></dt>
+    <dd></dd>
+    <dt><code>capabilities</code> <a class="xref" href="MyAgents.Core.Environments.CommandCapabilities.html">CommandCapabilities</a></dt>
+    <dd></dd>
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_Capabilities_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Capabilities*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_Capabilities" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Capabilities">
+    <span dir="auto">Capabilities</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional operations this runner supports.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public CommandCapabilities Capabilities { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.CommandCapabilities.html">CommandCapabilities</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_DefaultCommandResult_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.DefaultCommandResult*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_DefaultCommandResult" data-uid="MyAgents.Testing.FakeExecutionEnvironment.DefaultCommandResult">
+    <span dir="auto">DefaultCommandResult</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Result returned for commands with no matching script. Defaults to exit code 127.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public CommandResult DefaultCommandResult { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_Handle_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Handle*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_Handle" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Handle">
+    <span dir="auto">Handle</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The environment handle returned by <a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html#MyAgents_Testing_FakeExecutionEnvironment_GetHandleAsync_System_Threading_CancellationToken_">GetHandleAsync(CancellationToken)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Handle { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_Invocations_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Invocations*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_Invocations" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Invocations">
+    <span dir="auto">Invocations</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>All command invocations in order; starting an existing job key does not record a second invocation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;FakeCommandInvocation&gt; Invocations { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="MyAgents.Testing.FakeCommandInvocation.html">FakeCommandInvocation</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_Isolation_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Isolation*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_Isolation" data-uid="MyAgents.Testing.FakeExecutionEnvironment.Isolation">
+    <span dir="auto">Isolation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Isolation level of the environment.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentIsolation Isolation { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html">EnvironmentIsolation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ProviderId_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ProviderId*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ProviderId" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ProviderId">
+    <span dir="auto">ProviderId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stable provider identifier.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string ProviderId { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ClearJobs_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ClearJobs*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ClearJobs" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ClearJobs">
+    <span dir="auto">ClearJobs()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L121"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Drops all retained jobs, simulating a host restart or restore from an earlier capture.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void ClearJobs()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_CompleteJob_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.CompleteJob*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_CompleteJob_System_String_MyAgents_Core_Environments_CommandResult_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.CompleteJob(System.String,MyAgents.Core.Environments.CommandResult)">
+    <span dir="auto">CompleteJob(string, CommandResult)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L107"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Completes a pending job created by <a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html#MyAgents_Testing_FakeExecutionEnvironment_StartAsync_MyAgents_Core_Environments_CommandSpec_System_Threading_CancellationToken_">StartAsync(CommandSpec, CancellationToken)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool CompleteJob(string jobKey, CommandResult result)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>jobKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>result</code> <a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_DeleteAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.DeleteAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_DeleteAsync_System_String_System_Boolean_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.DeleteAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteAsync(string, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L290"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes a file or directory; returns false when the path does not exist.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; DeleteAsync(string path, bool recursive = false, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>recursive</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_FindJobAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.FindJobAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_FindJobAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.FindJobAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">FindJobAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L166"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Finds a retained job by key. Requires <a class="xref" href="MyAgents.Core.Environments.CommandCapabilities.html#MyAgents_Core_Environments_CommandCapabilities_ReattachJobs">ReattachJobs</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;ICommandJob?&gt; FindJobAsync(string jobKey, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>jobKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.ICommandJob.html">ICommandJob</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_GetHandleAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.GetHandleAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_GetHandleAsync_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.GetHandleAsync(System.Threading.CancellationToken)">
+    <span dir="auto">GetHandleAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L69"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns the provider handle, acquiring the environment lazily on first use.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;string&gt; GetHandleAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_GetService_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.GetService*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_GetService_System_Type_System_Object_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.GetService(System.Type,System.Object)">
+    <span dir="auto">GetService(Type, object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns provider-native services, if any.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetService(Type serviceType, object? serviceKey = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>serviceType</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd></dd>
+    <dt><code>serviceKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ListAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ListAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ListAsync_System_String_System_Boolean_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ListAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+    <span dir="auto">ListAsync(string, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L252"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the entries under <code class="paramref">path</code>, optionally recursively.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IAsyncEnumerable&lt;EnvironmentFileInfo&gt; ListAsync(string path, bool recursive = false, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>recursive</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.iasyncenumerable-1">IAsyncEnumerable</a>&lt;<a class="xref" href="MyAgents.Core.Environments.EnvironmentFileInfo.html">EnvironmentFileInfo</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_OpenReadAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.OpenReadAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_OpenReadAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.OpenReadAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">OpenReadAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L215"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Opens a file for streaming reads.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;Stream&gt; OpenReadAsync(string path, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.stream">Stream</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ReadAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ReadAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ReadAsync_System_String_System_Int64_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ReadAsync(System.String,System.Int64,System.Threading.CancellationToken)">
+    <span dir="auto">ReadAsync(string, long, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L199"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads a whole file, throwing <a class="xref" href="MyAgents.Core.Environments.EnvironmentFileTooLargeException.html">EnvironmentFileTooLargeException</a> past <code class="paramref">maxBytes</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;ReadOnlyMemory&lt;byte&gt;&gt; ReadAsync(string path, long maxBytes, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>maxBytes</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlymemory-1">ReadOnlyMemory</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_RunAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.RunAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_RunAsync_MyAgents_Core_Environments_CommandSpec_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.RunAsync(MyAgents.Core.Environments.CommandSpec,System.Threading.CancellationToken)">
+    <span dir="auto">RunAsync(CommandSpec, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L128"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Runs a command to completion and returns its bounded result.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;CommandResult&gt; RunAsync(CommandSpec spec, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>spec</code> <a class="xref" href="MyAgents.Core.Environments.CommandSpec.html">CommandSpec</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ScriptCommand_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ScriptCommand*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ScriptCommand_System_Func_MyAgents_Core_Environments_CommandSpec_System_Boolean__MyAgents_Core_Environments_CommandResult_System_Boolean_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ScriptCommand(System.Func{MyAgents.Core.Environments.CommandSpec,System.Boolean},MyAgents.Core.Environments.CommandResult,System.Boolean)">
+    <span dir="auto">ScriptCommand(Func&lt;CommandSpec, bool&gt;, CommandResult, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Scripts a result for commands matching <code class="paramref">match</code>, optionally leaving the job pending.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FakeExecutionEnvironment ScriptCommand(Func&lt;CommandSpec, bool&gt; match, CommandResult result, bool keepRunning = false)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>match</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="MyAgents.Core.Environments.CommandSpec.html">CommandSpec</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>result</code> <a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a></dt>
+    <dd></dd>
+    <dt><code>keepRunning</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html">FakeExecutionEnvironment</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_ScriptCommand_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ScriptCommand*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_ScriptCommand_System_String_MyAgents_Core_Environments_CommandResult_System_Boolean_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.ScriptCommand(System.String,MyAgents.Core.Environments.CommandResult,System.Boolean)">
+    <span dir="auto">ScriptCommand(string, CommandResult, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Scripts a result for a command whose executable matches <code class="paramref">executable</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FakeExecutionEnvironment ScriptCommand(string executable, CommandResult result, bool keepRunning = false)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>executable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>result</code> <a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a></dt>
+    <dd></dd>
+    <dt><code>keepRunning</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Testing.FakeExecutionEnvironment.html">FakeExecutionEnvironment</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_StartAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.StartAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_StartAsync_MyAgents_Core_Environments_CommandSpec_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.StartAsync(MyAgents.Core.Environments.CommandSpec,System.Threading.CancellationToken)">
+    <span dir="auto">StartAsync(CommandSpec, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L141"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Starts a command as a durable-keyed job. Requires <a class="xref" href="MyAgents.Core.Environments.CommandCapabilities.html#MyAgents_Core_Environments_CommandCapabilities_Jobs">Jobs</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;ICommandJob&gt; StartAsync(CommandSpec spec, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>spec</code> <a class="xref" href="MyAgents.Core.Environments.CommandSpec.html">CommandSpec</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.ICommandJob.html">ICommandJob</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_StatAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.StatAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_StatAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.StatAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">StatAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L182"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns metadata for <code class="paramref">path</code>, or null when it does not exist.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;EnvironmentFileInfo?&gt; StatAsync(string path, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.EnvironmentFileInfo.html">EnvironmentFileInfo</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_WriteAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.WriteAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_WriteAsync_System_String_System_IO_Stream_System_Boolean_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.WriteAsync(System.String,System.IO.Stream,System.Boolean,System.Threading.CancellationToken)">
+    <span dir="auto">WriteAsync(string, Stream, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L243"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Atomically replaces a file with the supplied stream's contents.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask WriteAsync(string path, Stream content, bool createDirectories = true, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>content</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.stream">Stream</a></dt>
+    <dd></dd>
+    <dt><code>createDirectories</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Testing_FakeExecutionEnvironment_WriteAsync_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.WriteAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Testing_FakeExecutionEnvironment_WriteAsync_System_String_System_ReadOnlyMemory_System_Byte__System_Boolean_System_Threading_CancellationToken_" data-uid="MyAgents.Testing.FakeExecutionEnvironment.WriteAsync(System.String,System.ReadOnlyMemory{System.Byte},System.Boolean,System.Threading.CancellationToken)">
+    <span dir="auto">WriteAsync(string, ReadOnlyMemory&lt;byte&gt;, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L228"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Atomically replaces a file with the supplied bytes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask WriteAsync(string path, ReadOnlyMemory&lt;byte&gt; content, bool createDirectories = true, CancellationToken ct = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>path</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>content</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlymemory-1">ReadOnlyMemory</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>createDirectories</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>ct</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Testing/FakeExecutionEnvironment.cs/#L15" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <a class="omni-credit" href="https://omnitechnologysolutions.tech/">Maintained by Omni Technology Solutions</a> <span>Made with <a href="https://dotnet.github.io/docfx">DocFX</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace MyAgents.Core.Environments | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace MyAgents.Core.Environments | MyAgents Community Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Core.Environments">
+
+  <h1 id="MyAgents_Core_Environments" data-uid="MyAgents.Core.Environments" class="text-break">Namespace MyAgents.Core.Environments</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandOutputChunk.html">CommandOutputChunk</a></dt>
+      <dd><p>One streamed output chunk from an <a class="xref" href="MyAgents.Core.Environments.ICommandJob.html">ICommandJob</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandResult.html">CommandResult</a></dt>
+      <dd><p>Result of a command started with an <a class="xref" href="MyAgents.Core.Environments.ICommandRunner.html">ICommandRunner</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandSpec.html">CommandSpec</a></dt>
+      <dd><p>Describes one command to run inside an execution environment.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointRef.html">EnvironmentCheckpointRef</a></dt>
+      <dd><p>A provider-made, restorable capture of an environment.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException.html">EnvironmentCheckpointUnavailableException</a></dt>
+      <dd><p>Thrown by a provider when a referenced environment checkpoint no longer exists. Permanent, non-retryable.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentFailureCodes.html">EnvironmentFailureCodes</a></dt>
+      <dd><p>Stable failure codes recorded when an execution environment operation fails a run.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentFileInfo.html">EnvironmentFileInfo</a></dt>
+      <dd><p>Metadata for an environment file or directory.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentFileTooLargeException.html">EnvironmentFileTooLargeException</a></dt>
+      <dd><p>Thrown when <a class="xref" href="MyAgents.Core.Environments.IEnvironmentFileSystem.html#MyAgents_Core_Environments_IEnvironmentFileSystem_ReadAsync_System_String_System_Int64_System_Threading_CancellationToken_">ReadAsync(string, long, CancellationToken)</a> would read past the caller's byte cap.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolationException.html">EnvironmentIsolationException</a></dt>
+      <dd><p>Thrown when command execution is refused because the environment's isolation is below the configured minimum.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentPathException.html">EnvironmentPathException</a></dt>
+      <dd><p>Thrown when an environment path would leave the workspace or is not a valid environment path.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentSpec.html">EnvironmentSpec</a></dt>
+      <dd><p>Describes the environment a run asks its provider to acquire.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.ExecutionEnvironmentBinding.html">ExecutionEnvironmentBinding</a></dt>
+      <dd><p>Durable record linking a run (or workflow session) to its execution environment: provider handle, checkpoint
+references, status, and the lease fencing token that last wrote it (RFC 0019 §5.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.ExecutionEnvironmentContext.html">ExecutionEnvironmentContext</a></dt>
+      <dd><p>Ambient access to the current run's environment. Set by the worker around handler execution so tool calls in the
+turn can reach their environment without threading it through every tool signature.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.ExecutionEnvironmentExtensions.html">ExecutionEnvironmentExtensions</a></dt>
+      <dd><p>Convenience accessors for <a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironment.html">IExecutionEnvironment</a> features (RFC 0020 §5.1).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore.html">InMemoryExecutionEnvironmentStore</a></dt>
+      <dd><p>In-memory <a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentStore.html">IExecutionEnvironmentStore</a> for development, single-process hosts, and deterministic tests.
+Same precedent as MyAgents.Core.Execution.InMemoryRunTraceSink.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.html">LocalExecutionEnvironmentProvider</a></dt>
+      <dd><p>Local-directory reference execution environment provider (RFC 0019 Q1 / RFC 0020 Q1). Each run gets a workspace
+directory under the configured root; capture copies the workspace to a provider-owned snapshot directory, restore
+replaces the workspace from a snapshot, and suspend pauses it with a marker file. Intended for development and as a
+runnable reference, not for untrusted code: <a class="xref" href="MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.html#MyAgents_Core_Environments_LocalExecutionEnvironmentProvider_Isolation">Isolation</a> is <a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html#MyAgents_Core_Environments_EnvironmentIsolation_None">None</a>.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.ICommandJob.html">ICommandJob</a></dt>
+      <dd><p>A long-running command keyed by its operation ID.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.ICommandRunner.html">ICommandRunner</a></dt>
+      <dd><p>Runs commands and jobs inside an execution environment.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.IEnvironmentFileSystem.html">IEnvironmentFileSystem</a></dt>
+      <dd><p>Workspace-confined file operations for an execution environment (RFC 0020 §5.3).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironment.html">IExecutionEnvironment</a></dt>
+      <dd><p>What a tool sees while its run executes (RFC 0019 §5.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentProvider.html">IExecutionEnvironmentProvider</a></dt>
+      <dd><p>Adapter over one sandbox/workspace provider. Implementations keep no durable state; the binding does.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider.html">IExecutionEnvironmentServiceProvider</a></dt>
+      <dd><p>Optional seam for providers that expose feature implementations through <a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironment.html#MyAgents_Core_Environments_IExecutionEnvironment_GetService_System_Type_System_Object_">GetService(Type, object?)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentStore.html">IExecutionEnvironmentStore</a></dt>
+      <dd><p>Pluggable persistence boundary for environment bindings.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandCapabilities.html">CommandCapabilities</a></dt>
+      <dd><p>Optional operations an <a class="xref" href="MyAgents.Core.Environments.ICommandRunner.html">ICommandRunner</a> supports (RFC 0020 §5.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandOutputChannel.html">CommandOutputChannel</a></dt>
+      <dd><p>Which output stream a chunk came from.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.CommandTermination.html">CommandTermination</a></dt>
+      <dd><p>How a command ended (RFC 0020 §5.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentBindingStatus.html">EnvironmentBindingStatus</a></dt>
+      <dd><p>Lifecycle state of a durable environment binding.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentCapabilities.html">EnvironmentCapabilities</a></dt>
+      <dd><p>Capabilities a provider declares so the coordinator only uses operations it supports (RFC 0019).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentFileKind.html">EnvironmentFileKind</a></dt>
+      <dd><p>Kind of an entry in the environment workspace.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html">EnvironmentIsolation</a></dt>
+      <dd><p>Isolation level provided by an execution environment (RFC 0020 §5.1).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentProbe.html">EnvironmentProbe</a></dt>
+      <dd><p>Result of probing the provider for a live handle.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <a class="omni-credit" href="https://omnitechnologysolutions.tech/">Maintained by Omni Technology Solutions</a> <span>Made with <a href="https://dotnet.github.io/docfx">DocFX</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
