@@ -68,7 +68,7 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
         try
         {
             await using var session = _sessionFactory.CreateSession(childSessionId, definition);
-            using var _ = SubagentExecutionContext.Push(childSessionId, task.CurrentDepth);
+            using var _ = SubagentExecutionContext.Push(childSessionId, task.CurrentDepth, _options.MaxDelegationDepth);
 
             var messages = PrepareInputMessages(task);
             var turnResult = await session.InvokeAsync(messages, linkedCts.Token).ConfigureAwait(false);
@@ -150,7 +150,7 @@ public sealed class HierarchicalSubagentDispatcher : ISubagentDispatcher, IDispo
 
         var childSessionId = FormatChildSessionId(task);
         await using var session = _sessionFactory.CreateSession(childSessionId, definition);
-        using var _ = SubagentExecutionContext.Push(childSessionId, task.CurrentDepth);
+        using var _ = SubagentExecutionContext.Push(childSessionId, task.CurrentDepth, _options.MaxDelegationDepth);
         var messages = PrepareInputMessages(task);
 
         await foreach (var chunk in session.InvokeStreamingAsync(messages, linkedCts.Token).ConfigureAwait(false))

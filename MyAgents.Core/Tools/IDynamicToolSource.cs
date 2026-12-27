@@ -5,7 +5,7 @@ namespace MyAgents.Core.Tools;
 /// tools discovered by MCP server hot reload. Runtimes resolve this service per turn so
 /// added or removed tools are offered to the model without recreating the session.
 /// </summary>
-public interface IDynamicToolSource
+internal interface IDynamicToolSource
 {
     /// <summary>
     /// Returns an immutable snapshot of the currently available dynamic tools.

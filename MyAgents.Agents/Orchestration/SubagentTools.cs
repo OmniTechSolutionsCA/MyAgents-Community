@@ -132,6 +132,9 @@ public sealed class ForkSubagentTool : ITool
             }
 
             var task = SubagentExecutionContext.CreateChildTask(targetAgent, instructions);
+            SubagentExecutionContext.ValidateDepth(task.CurrentDepth);
+            if (_dispatcher.GetSubagentDefinition(targetAgent) is null)
+                throw new KeyNotFoundException($"Subagent '{targetAgent}' is not registered with the dispatcher.");
 
             var handle = await _dispatcher.ForkAsync(task, cancellationToken).ConfigureAwait(false);
 
