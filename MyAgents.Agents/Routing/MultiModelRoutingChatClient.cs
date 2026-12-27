@@ -8,7 +8,9 @@ namespace MyAgents.Agents;
 /// <summary>
 /// Adaptive multi-model routing and token/cost optimizing chat client.
 /// Routes turns between Economy, Standard, and Advanced models based on prompt complexity,
-/// cascades to fallback models on failure, and tracks tokens and dollar spend against budgets.
+/// cascades to fallback models on failure for non-streaming requests, and tracks tokens and
+/// dollar spend against session and per-turn budgets. Streaming requests enforce the same
+/// session and per-turn quotas but do not perform a fallback cascade.
 /// </summary>
 public sealed class MultiModelRoutingChatClient : IChatClient, IDisposable
 {
@@ -155,6 +157,7 @@ public sealed class MultiModelRoutingChatClient : IChatClient, IDisposable
         var totalTokens = inputTokens + outputTokens;
         var costUsd = candidate.Pricing?.CalculateCost(inputTokens, outputTokens) ?? 0m;
 
+        ValidateTurnQuotas(sessionId, totalTokens, costUsd);
         UpdateSessionSpend(sessionId, totalTokens, costUsd);
 
         if (_telemetrySink is not null)

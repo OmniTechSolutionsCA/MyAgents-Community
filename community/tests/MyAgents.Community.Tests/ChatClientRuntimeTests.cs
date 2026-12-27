@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MyAgents.Core;
 using MyAgents.Core.Tools;
+using MyAgents.Mcp;
 using MyAgents.Runtime.Chat;
 using NUnit.Framework;
 
@@ -73,6 +74,38 @@ public sealed class ChatClientRuntimeTests
             Assert.That(
                 client.Requests[1].Last().Contents.OfType<FunctionResultContent>().Single().Result,
                 Is.EqualTo("tool result"));
+        });
+    }
+
+    [Test]
+    public async Task ChatRuntime_offers_and_executes_dynamic_catalog_tools_after_hot_reload()
+    {
+        var catalog = new DynamicToolCatalog();
+        catalog.SetDynamicTools("srv", [new NamedTool("srv_alpha")]);
+        await using var manager = new McpServerHotReloadManager(catalog);
+        var client = new QueuedChatClient();
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(client, Options.Create(new ChatClientRuntimeOptions()));
+        var definition = new AgentDefinition("agent", [new McpHotReloadFeature(manager, catalog)]);
+        await using var session = await new DefaultAgentSessionFactory(runtime, services)
+            .CreateSessionAsync("dynamic-tools-session", definition);
+
+        client.EnqueueResponse(TextResponse("first turn", 1, 1));
+        await session.InvokeAsync([AgentMessage.FromText("user", "first turn")]);
+
+        catalog.SetDynamicTools("srv", [new NamedTool("srv_alpha"), new NamedTool("srv_beta")]);
+        client.EnqueueResponse(ToolCallResponse("call-dynamic", "srv_beta", new Dictionary<string, object?>()));
+        client.EnqueueResponse(TextResponse("dynamic tool done", 1, 1));
+        var result = await session.InvokeAsync([AgentMessage.FromText("user", "call dynamic tool")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(client.Options[0].Tools!.Select(static t => t.Name), Does.Contain("srv_alpha"));
+            Assert.That(client.Options[1].Tools!.Select(static t => t.Name), Does.Contain("srv_beta"));
+            Assert.That(result.Telemetry.ToolCalls, Is.EqualTo(1));
+            Assert.That(
+                client.Requests[^1].Last().Contents.OfType<FunctionResultContent>().Single().Result,
+                Is.EqualTo("result-from-srv_beta"));
         });
     }
 
@@ -242,6 +275,16 @@ public sealed class ChatClientRuntimeTests
             if (observer is not null)
                 assembly.ToolObservers.Add(observer);
         }
+    }
+
+    private sealed class NamedTool(string name) : ITool
+    {
+        public string Name => name;
+        public string? Description => $"Tool {name}";
+        public string? ParametersSchemaJson => null;
+
+        public ValueTask<string> InvokeAsync(string jsonArguments, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult($"result-from-{name}");
     }
 
     private sealed class EchoTool : ITool

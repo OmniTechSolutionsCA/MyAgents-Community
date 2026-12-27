@@ -165,6 +165,7 @@ public sealed class McpHotReloadFeature : IAgentFeature
 
         assembly.RegisterSessionService<IMcpServerHotReloadManager>(_manager);
         assembly.RegisterSessionService<DynamicToolCatalog>(_catalog);
+        assembly.RegisterSessionService<IDynamicToolSource>(_catalog);
         assembly.RegisterSessionService<ISkillDiscoveryService>(_discoveryService);
 
         assembly.Tools.Add(new ListActiveMcpServersTool(_manager));

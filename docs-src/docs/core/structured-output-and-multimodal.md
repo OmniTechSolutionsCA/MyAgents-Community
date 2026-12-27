@@ -35,9 +35,10 @@ When an agent is dedicated to producing a specific schema—or when working with
 
 `StructuredOutputMiddleware<T>` automatically:
 1. Attaches `AgentResponseFormat.ForType<T>` to every turn's `TurnCapabilities`.
-2. Strips surrounding markdown code fences if present.
-3. Validates that the output deserializes cleanly into `T`.
-4. If deserialization fails, appends a correction prompt containing the `JsonException` details and retries up to `maxValidationRetries` times.
+2. Normalizes provider and local failures into explicit outcomes: `schema_enforcement_failed`, `truncated` (`max_tokens` / `finish_reason: length`), `refusal` (`content_filter`), `provider_rejected` (for example Bedrock HTTP 400), `provider_stream_error`, `empty_output`, and `json_mismatch`.
+3. Strips surrounding markdown code fences if present and validates that the output deserializes cleanly into `T`.
+4. Discards failed provider responses from retry history for provider enforcement failures, truncation, refusals, stream/provider errors, and empty output; local JSON mismatches keep the response and append a correction prompt containing the `JsonException` details. Retries run up to `maxValidationRetries` times, and an exhausted empty or `null`-deserialized response fails explicitly instead of falling through.
+5. Aggregates token usage, duration, tool calls, and elided tool-output characters across every attempt in the returned telemetry (or the final exception's `Data` entries) and records attempt/failure summaries for observability. Streaming turns validate and retry through the same path and yield the validated result once complete.
 
 ```csharp
 using MyAgents.Agents;

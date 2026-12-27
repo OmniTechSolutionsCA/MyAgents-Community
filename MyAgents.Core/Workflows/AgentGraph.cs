@@ -373,7 +373,7 @@ public sealed class AgentGraph<TState>
                 return new GraphRunResult<TState>(state, GraphRunReason.MaxIterationsReached, iterations);
 
             // Execute the primary node and merge its output into accumulated state
-            var nodeOutput = await ExecuteNodeAsync(currentNode, state, cancellationToken).ConfigureAwait(false);
+            var nodeOutput = await ExecuteNodeAsync(currentNode, state, initialMessages, cancellationToken).ConfigureAwait(false);
             state = _merge(state, nodeOutput);
             iterations++;
             stateVersion++;
@@ -382,28 +382,39 @@ public sealed class AgentGraph<TState>
                 branchedFromSessionId, replayedFromSnapshotId, branchLabel, cancellationToken)
                 .ConfigureAwait(false);
 
-            // Fan-out: execute parallel branches concurrently
+            var limitReached = false;
+
+            // Fan-out: execute parallel branches concurrently, never exceeding maxIterations
             if (_fanOutEdges.TryGetValue(currentNode, out var parallelNodes))
             {
-                var fanOutTasks = parallelNodes
-                    .Select(pNode => ExecuteNodeAsync(pNode, state, cancellationToken).AsTask())
-                    .ToArray();
-                var fanOutStates = await Task.WhenAll(fanOutTasks).ConfigureAwait(false);
+                var remaining = _maxIterations - iterations;
+                var branches = remaining < parallelNodes.Length
+                    ? parallelNodes.Take(remaining).ToArray()
+                    : parallelNodes;
+                limitReached = branches.Length < parallelNodes.Length;
 
-                foreach (var (pNode, pState) in parallelNodes.Zip(fanOutStates))
+                if (branches.Length > 0)
                 {
-                    state = _merge(state, pState);
-                    iterations++;
-                    stateVersion++;
-                    lastSnapshotId = await SaveSnapshotAsync(
-                        workflowId, sessionId, pNode, stateVersion, state, lastSnapshotId,
-                        branchedFromSessionId, replayedFromSnapshotId, branchLabel, cancellationToken)
-                        .ConfigureAwait(false);
+                    var fanOutTasks = branches
+                        .Select(pNode => ExecuteNodeAsync(pNode, state, initialMessages, cancellationToken).AsTask())
+                        .ToArray();
+                    var fanOutStates = await Task.WhenAll(fanOutTasks).ConfigureAwait(false);
+
+                    foreach (var (pNode, pState) in branches.Zip(fanOutStates))
+                    {
+                        state = _merge(state, pState);
+                        iterations++;
+                        stateVersion++;
+                        lastSnapshotId = await SaveSnapshotAsync(
+                            workflowId, sessionId, pNode, stateVersion, state, lastSnapshotId,
+                            branchedFromSessionId, replayedFromSnapshotId, branchLabel, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
             // Dynamic Send API: runtime branch packets, each with branch-specific state
-            if (_sendEdges.TryGetValue(currentNode, out var sendRouter))
+            if (!limitReached && _sendEdges.TryGetValue(currentNode, out var sendRouter))
             {
                 var packets = sendRouter(state) ?? Array.Empty<SendPacket<TState>>();
                 foreach (var packet in packets)
@@ -413,20 +424,29 @@ public sealed class AgentGraph<TState>
                             $"Send edge from '{currentNode}' routed to unregistered node '{packet.NodeName}'.");
                 }
 
-                var sendTasks = packets
-                    .Select(packet => ExecuteNodeAsync(packet.NodeName, packet.State, cancellationToken).AsTask())
-                    .ToArray();
+                var remaining = _maxIterations - iterations;
+                var branches = remaining < packets.Count
+                    ? packets.Take(remaining).ToArray()
+                    : packets;
+                limitReached = branches.Count < packets.Count;
 
-                var sendStates = await Task.WhenAll(sendTasks).ConfigureAwait(false);
-                foreach (var (packet, branchState) in packets.Zip(sendStates))
+                if (branches.Count > 0)
                 {
-                    state = _merge(state, branchState);
-                    iterations++;
-                    stateVersion++;
-                    lastSnapshotId = await SaveSnapshotAsync(
-                        workflowId, sessionId, packet.NodeName, stateVersion, state, lastSnapshotId,
-                        branchedFromSessionId, replayedFromSnapshotId, branchLabel, cancellationToken)
-                        .ConfigureAwait(false);
+                    var sendTasks = branches
+                        .Select(packet => ExecuteNodeAsync(packet.NodeName, packet.State, initialMessages, cancellationToken).AsTask())
+                        .ToArray();
+
+                    var sendStates = await Task.WhenAll(sendTasks).ConfigureAwait(false);
+                    foreach (var (packet, branchState) in branches.Zip(sendStates))
+                    {
+                        state = _merge(state, branchState);
+                        iterations++;
+                        stateVersion++;
+                        lastSnapshotId = await SaveSnapshotAsync(
+                            workflowId, sessionId, packet.NodeName, stateVersion, state, lastSnapshotId,
+                            branchedFromSessionId, replayedFromSnapshotId, branchLabel, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -439,6 +459,9 @@ public sealed class AgentGraph<TState>
                     SessionId: sessionId,
                     StateJson: JsonSerializer.Serialize(state)), cancellationToken).ConfigureAwait(false);
             }
+
+            if (limitReached)
+                return new GraphRunResult<TState>(state, GraphRunReason.MaxIterationsReached, iterations);
 
             // Determine the next node
             if (_conditionalEdges.TryGetValue(currentNode, out var router))
@@ -494,13 +517,13 @@ public sealed class AgentGraph<TState>
             if (iterations >= _maxIterations)
             {
                 yield return new GraphStreamEvent<TState>(
-                    currentNode, state, IsFinal: true,
+                    End, state, IsFinal: true,
                     Reason: GraphRunReason.MaxIterationsReached);
                 yield break;
             }
 
             // Execute the primary node and merge its output
-            var streamNodeOutput = await ExecuteNodeAsync(currentNode, state, cancellationToken).ConfigureAwait(false);
+            var streamNodeOutput = await ExecuteNodeAsync(currentNode, state, initialMessages, cancellationToken).ConfigureAwait(false);
             state = _merge(state, streamNodeOutput);
             iterations++;
             stateVersion++;
@@ -512,29 +535,40 @@ public sealed class AgentGraph<TState>
             // Yield intermediate event for the primary node (IsFinal decided after routing)
             yield return new GraphStreamEvent<TState>(currentNode, state, IsFinal: false);
 
+            var limitReached = false;
+
             // Fan-out: execute parallel branches, yield one event per branch
             if (_fanOutEdges.TryGetValue(currentNode, out var parallelNodes))
             {
-                var fanOutTasks = parallelNodes
-                    .Select(pNode => ExecuteNodeAsync(pNode, state, cancellationToken).AsTask())
-                    .ToArray();
-                var fanOutStates = await Task.WhenAll(fanOutTasks).ConfigureAwait(false);
+                var remaining = _maxIterations - iterations;
+                var branches = remaining < parallelNodes.Length
+                    ? parallelNodes.Take(remaining).ToArray()
+                    : parallelNodes;
+                limitReached = branches.Length < parallelNodes.Length;
 
-                foreach (var (pNode, pState) in parallelNodes.Zip(fanOutStates))
+                if (branches.Length > 0)
                 {
-                    state = _merge(state, pState);
-                    iterations++;
-                    stateVersion++;
-                    lastSnapshotId = await SaveSnapshotAsync(
-                        workflowId, sessionId, pNode, stateVersion, state, lastSnapshotId,
-                        branchedFromSessionId: null, replayedFromSnapshotId: null, branchLabel: null, cancellationToken)
-                        .ConfigureAwait(false);
-                    yield return new GraphStreamEvent<TState>(pNode, state, IsFinal: false);
+                    var fanOutTasks = branches
+                        .Select(pNode => ExecuteNodeAsync(pNode, state, initialMessages, cancellationToken).AsTask())
+                        .ToArray();
+                    var fanOutStates = await Task.WhenAll(fanOutTasks).ConfigureAwait(false);
+
+                    foreach (var (pNode, pState) in branches.Zip(fanOutStates))
+                    {
+                        state = _merge(state, pState);
+                        iterations++;
+                        stateVersion++;
+                        lastSnapshotId = await SaveSnapshotAsync(
+                            workflowId, sessionId, pNode, stateVersion, state, lastSnapshotId,
+                            branchedFromSessionId: null, replayedFromSnapshotId: null, branchLabel: null, cancellationToken)
+                            .ConfigureAwait(false);
+                        yield return new GraphStreamEvent<TState>(pNode, state, IsFinal: false);
+                    }
                 }
             }
 
             // Dynamic Send API: branch-specific states
-            if (_sendEdges.TryGetValue(currentNode, out var sendRouter))
+            if (!limitReached && _sendEdges.TryGetValue(currentNode, out var sendRouter))
             {
                 var packets = sendRouter(state) ?? Array.Empty<SendPacket<TState>>();
                 foreach (var packet in packets)
@@ -544,21 +578,30 @@ public sealed class AgentGraph<TState>
                             $"Send edge from '{currentNode}' routed to unregistered node '{packet.NodeName}'.");
                 }
 
-                var sendTasks = packets
-                    .Select(packet => ExecuteNodeAsync(packet.NodeName, packet.State, cancellationToken).AsTask())
-                    .ToArray();
-                var sendStates = await Task.WhenAll(sendTasks).ConfigureAwait(false);
+                var remaining = _maxIterations - iterations;
+                var branches = remaining < packets.Count
+                    ? packets.Take(remaining).ToArray()
+                    : packets;
+                limitReached = branches.Count < packets.Count;
 
-                foreach (var (packet, branchState) in packets.Zip(sendStates))
+                if (branches.Count > 0)
                 {
-                    state = _merge(state, branchState);
-                    iterations++;
-                    stateVersion++;
-                    lastSnapshotId = await SaveSnapshotAsync(
-                        workflowId, sessionId, packet.NodeName, stateVersion, state, lastSnapshotId,
-                        branchedFromSessionId: null, replayedFromSnapshotId: null, branchLabel: null, cancellationToken)
-                        .ConfigureAwait(false);
-                    yield return new GraphStreamEvent<TState>(packet.NodeName, state, IsFinal: false);
+                    var sendTasks = branches
+                        .Select(packet => ExecuteNodeAsync(packet.NodeName, packet.State, initialMessages, cancellationToken).AsTask())
+                        .ToArray();
+                    var sendStates = await Task.WhenAll(sendTasks).ConfigureAwait(false);
+
+                    foreach (var (packet, branchState) in branches.Zip(sendStates))
+                    {
+                        state = _merge(state, branchState);
+                        iterations++;
+                        stateVersion++;
+                        lastSnapshotId = await SaveSnapshotAsync(
+                            workflowId, sessionId, packet.NodeName, stateVersion, state, lastSnapshotId,
+                            branchedFromSessionId: null, replayedFromSnapshotId: null, branchLabel: null, cancellationToken)
+                            .ConfigureAwait(false);
+                        yield return new GraphStreamEvent<TState>(packet.NodeName, state, IsFinal: false);
+                    }
                 }
             }
 
@@ -570,6 +613,14 @@ public sealed class AgentGraph<TState>
                     StateVersion: stateVersion,
                     SessionId: sessionId,
                     StateJson: JsonSerializer.Serialize(state)), cancellationToken).ConfigureAwait(false);
+            }
+
+            if (limitReached)
+            {
+                yield return new GraphStreamEvent<TState>(
+                    End, state, IsFinal: true,
+                    Reason: GraphRunReason.MaxIterationsReached);
+                yield break;
             }
 
             // Route to next node
@@ -744,15 +795,17 @@ public sealed class AgentGraph<TState>
     // ── Helpers ────────────────────────────────────────────────────────────────
 
     private async ValueTask<TState> ExecuteNodeAsync(
-        string nodeName, TState state, CancellationToken ct)
+        string nodeName, TState state, IReadOnlyList<AgentMessage> initialMessages, CancellationToken ct)
     {
         var nodeDelegate = _nodes[nodeName];
-        var session = _subgraphNodes.Contains(nodeName)
-            ? NullAgentSession.Instance
-            : OpenSessionForNode(nodeName);
+        var isSubgraph = _subgraphNodes.Contains(nodeName);
+        var session = isSubgraph ? NullAgentSession.Instance : OpenSessionForNode(nodeName);
+        var invocationSession = !isSubgraph && initialMessages.Count > 0
+            ? new InitialMessageSession(session, initialMessages)
+            : session;
         try
         {
-            return await nodeDelegate(state, session, ct).ConfigureAwait(false);
+            return await nodeDelegate(state, invocationSession, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -831,5 +884,66 @@ public sealed class AgentGraph<TState>
             }
         }
 
+    }
+
+    private sealed class InitialMessageSession : IAgentSession
+    {
+        private readonly IAgentSession _inner;
+        private readonly AgentMessage[] _initialMessages;
+        private int _seeded;
+
+        public InitialMessageSession(IAgentSession inner, IReadOnlyList<AgentMessage> initialMessages)
+        {
+            _inner = inner;
+            _initialMessages = initialMessages.ToArray();
+        }
+
+        public string SessionId => _inner.SessionId;
+
+        public IReadOnlyList<IAgentCapability> Capabilities => _inner.Capabilities;
+
+        public ValueTask<AgentTurnResult> InvokeAsync(
+            IReadOnlyList<AgentMessage> messages,
+            CancellationToken cancellationToken = default)
+            => _inner.InvokeAsync(Prepare(messages), cancellationToken);
+
+        public ValueTask<AgentTurnResult> InvokeAsync(
+            IReadOnlyList<AgentMessage> messages,
+            Action<AgentTurnContext>? configureContext,
+            CancellationToken cancellationToken = default)
+            => _inner.InvokeAsync(Prepare(messages), configureContext, cancellationToken);
+
+        public IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
+            IReadOnlyList<AgentMessage> messages,
+            CancellationToken cancellationToken = default)
+            => _inner.InvokeStreamingAsync(Prepare(messages), cancellationToken);
+
+        public IAsyncEnumerable<AgentTurnResult> InvokeStreamingAsync(
+            IReadOnlyList<AgentMessage> messages,
+            Action<AgentTurnContext>? configureContext,
+            CancellationToken cancellationToken = default)
+            => _inner.InvokeStreamingAsync(Prepare(messages), configureContext, cancellationToken);
+
+        public void Dispose() => _inner.Dispose();
+
+        public ValueTask DisposeAsync() => _inner.DisposeAsync();
+
+        private IReadOnlyList<AgentMessage> Prepare(IReadOnlyList<AgentMessage> messages)
+        {
+            if (Interlocked.Exchange(ref _seeded, 1) != 0)
+            {
+                return messages;
+            }
+
+            if (messages.Count == 0)
+            {
+                return _initialMessages;
+            }
+
+            var combined = new List<AgentMessage>(_initialMessages.Length + messages.Count);
+            combined.AddRange(_initialMessages);
+            combined.AddRange(messages);
+            return combined;
+        }
     }
 }

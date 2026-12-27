@@ -257,12 +257,12 @@ var options = new ChatClientRuntimeOptions
 | `MaxAttempts` | `1` | Total attempts including the first. Retries are opt-in because the framework cannot know whether a tool is idempotent. |
 | `Timeout` | `null` | Per-attempt timeout. Expiry surfaces as `TimeoutException`, which is retryable. |
 | `InitialDelay` | `0` | Delay before the second attempt. |
-| `BackoffMultiplier` | `1.0` | Exponential growth applied to `InitialDelay` after each failure. |
-| `MaxDelay` | `30s` | Upper bound on any computed delay. |
-| `JitterFactor` | `0` | Randomizes each delay by ±factor. |
+| `BackoffMultiplier` | `1.0` | Exponential growth applied to `InitialDelay` after each failure. Must be finite and at least `1.0`. |
+| `MaxDelay` | `30s` | Upper bound on any computed delay, applied after jitter as well. |
+| `JitterFactor` | `0` | Randomizes each delay by ±factor. Must be finite and in `[0, 1]`. |
 | `ShouldRetry` | `null` | Predicate overriding `ToolRetryExecutor.DefaultShouldRetry`. |
 
-`ToolRetryExecutor.DefaultShouldRetry` never retries caller cancellation, retries a `ToolFailureException` only when it is marked retryable, and treats any other exception as transient. Precedence is per-tool `ToolPolicyRegistry` entry, then `ChatClientRuntimeOptions.DefaultToolRetryPolicy`, then a single attempt.
+`ToolRetryExecutor.DefaultShouldRetry` never retries caller cancellation, retries a `ToolFailureException` only when it is marked retryable, and treats any other exception as transient. Only an expired per-attempt deadline becomes `TimeoutException`; cancellation from the caller or thrown by the tool itself is preserved as `OperationCanceledException`, with caller cancellation taking precedence. Precedence is per-tool `ToolPolicyRegistry` entry, then `ChatClientRuntimeOptions.DefaultToolRetryPolicy`, then a single attempt.
 
 `FunctionCallingFeature` accepts the same policy for the text-envelope path:
 

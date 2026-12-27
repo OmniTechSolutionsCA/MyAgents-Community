@@ -2,9 +2,11 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MyAgents.Agents;
 using MyAgents.Core;
 using MyAgents.Core.Workflows;
+using MyAgents.Runtime.Chat;
 using MyAgents.Testing;
 using NUnit.Framework;
 
@@ -16,10 +18,12 @@ public sealed class MultiModelRoutingAndAgentsTests
     private sealed class MockChatClient : IChatClient
     {
         private readonly Func<IEnumerable<ChatMessage>, ChatResponse> _handler;
+        private readonly string _streamingText;
 
-        public MockChatClient(Func<IEnumerable<ChatMessage>, ChatResponse> handler)
+        public MockChatClient(Func<IEnumerable<ChatMessage>, ChatResponse> handler, string streamingText = "mock update")
         {
             _handler = handler;
+            _streamingText = streamingText;
         }
 
         public ChatClientMetadata Metadata => new("MockChatClient");
@@ -34,7 +38,7 @@ public sealed class MultiModelRoutingAndAgentsTests
         public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await Task.CompletedTask;
-            yield return new ChatResponseUpdate { Contents = [new TextContent("mock update")] };
+            yield return new ChatResponseUpdate { Contents = [new TextContent(_streamingText)] };
         }
 
         public void Dispose() { }
@@ -131,6 +135,54 @@ public sealed class MultiModelRoutingAndAgentsTests
     }
 
     [Test]
+    public async Task MultiModelRoutingChatClient_receives_session_id_and_enforces_session_quota_behind_agent_runtime()
+    {
+        var provider = new MockChatClient(_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok"))
+        {
+            Usage = new UsageDetails { InputTokenCount = 100, OutputTokenCount = 50 }
+        });
+        var sink = new RecordingTelemetrySink();
+        var router = new MultiModelRoutingChatClient(
+            [new ModelCandidate("standard", provider, ModelTier.Standard)],
+            new MultiModelRoutingOptions { MaxTokensPerSession = 100 },
+            sink);
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var runtime = new ChatClientRuntime(router, Options.Create(new ChatClientRuntimeOptions()));
+        await using var session = await new DefaultAgentSessionFactory(runtime, services)
+            .CreateSessionAsync("budgeted", new AgentDefinition("agent", []));
+
+        await session.InvokeAsync([AgentMessage.FromText("user", "first")]);
+
+        Assert.ThrowsAsync<TokenBudgetQuotaException>(async () =>
+            await session.InvokeAsync([AgentMessage.FromText("user", "second")]));
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Recorded, Has.Count.EqualTo(1));
+            Assert.That(sink.Recorded[0].SessionId, Is.EqualTo("budgeted"));
+        });
+    }
+
+    [Test]
+    public async Task MultiModelRoutingChatClient_streaming_enforces_turn_quota()
+    {
+        var provider = new MockChatClient(
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "unused")),
+            streamingText: new string('x', 400));
+        var router = new MultiModelRoutingChatClient(
+            [new ModelCandidate("standard", provider, ModelTier.Standard)],
+            new MultiModelRoutingOptions { MaxTokensPerTurn = 10 });
+
+        var exception = Assert.ThrowsAsync<TokenBudgetQuotaException>(async () =>
+        {
+            await foreach (var _ in router.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hello")]))
+            {
+            }
+        });
+
+        Assert.That(exception!.QuotaLimit, Is.EqualTo(10));
+    }
+
+    [Test]
     public async Task HierarchicalSubagentDispatcher_dispatches_forks_and_guards_depth()
     {
         var runtime = new InMemoryAgentRuntime()
@@ -177,6 +229,58 @@ public sealed class MultiModelRoutingAndAgentsTests
 
         Assert.That(forkResult.Status, Is.EqualTo(SubagentExecutionState.Completed));
         Assert.That(forkResult.FinalOutput, Is.EqualTo("forked background findings"));
+    }
+
+    [Test]
+    public async Task HierarchicalSubagentDispatcher_fork_to_unknown_target_becomes_failed()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        using var dispatcher = new HierarchicalSubagentDispatcher(
+            factory,
+            [new AgentDefinition("sub-analyst", [])],
+            new SubagentOrchestratorOptions { MaxDelegationDepth = 2 });
+
+        var handle = await dispatcher.ForkAsync(new SubagentTask(
+            TaskId: "fork-unknown-target",
+            TargetAgentName: "nobody",
+            Instructions: "go",
+            CurrentDepth: 1));
+
+        var result = await WaitForTerminalResultAsync(dispatcher, handle.TaskId, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(SubagentExecutionState.Failed));
+            Assert.That(result.ErrorMessage, Does.Contain("nobody"));
+        });
+    }
+
+    [Test]
+    public async Task HierarchicalSubagentDispatcher_fork_exceeding_depth_becomes_failed()
+    {
+        var runtime = new InMemoryAgentRuntime();
+        var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new DefaultAgentSessionFactory(runtime, services);
+        using var dispatcher = new HierarchicalSubagentDispatcher(
+            factory,
+            [new AgentDefinition("sub-analyst", [])],
+            new SubagentOrchestratorOptions { MaxDelegationDepth = 2 });
+
+        var handle = await dispatcher.ForkAsync(new SubagentTask(
+            TaskId: "fork-too-deep",
+            TargetAgentName: "sub-analyst",
+            Instructions: "go",
+            CurrentDepth: 3));
+
+        var result = await WaitForTerminalResultAsync(dispatcher, handle.TaskId, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo(SubagentExecutionState.Failed));
+            Assert.That(result.ErrorMessage, Does.Contain("depth limit"));
+        });
     }
 
     /// <summary>

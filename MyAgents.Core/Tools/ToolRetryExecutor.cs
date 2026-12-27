@@ -65,21 +65,41 @@ public static class ToolRetryExecutor
         }
     }
 
-    private static TimeSpan ComputeDelay(ToolRetryPolicy policy, int attempt)
+    internal static TimeSpan ComputeDelay(ToolRetryPolicy policy, int attempt)
+        => ComputeDelay(policy, attempt, static () => Random.Shared.NextDouble());
+
+    internal static TimeSpan ComputeDelay(ToolRetryPolicy policy, int attempt, Func<double> nextRandomUnit)
     {
-        if (policy.InitialDelay <= TimeSpan.Zero)
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(nextRandomUnit);
+
+        var maxMilliseconds = policy.MaxDelay.TotalMilliseconds;
+        if (policy.InitialDelay <= TimeSpan.Zero || maxMilliseconds <= 0)
             return TimeSpan.Zero;
 
-        var scaled = policy.InitialDelay.TotalMilliseconds * Math.Pow(policy.BackoffMultiplier, attempt - 1);
-        var capped = Math.Min(scaled, policy.MaxDelay.TotalMilliseconds);
+        var exponent = Math.Max(0, attempt - 1);
+        var delayMilliseconds = policy.InitialDelay.TotalMilliseconds *
+            Math.Pow(policy.BackoffMultiplier, exponent);
+        delayMilliseconds = BoundDelay(delayMilliseconds, maxMilliseconds);
 
         if (policy.JitterFactor > 0)
         {
-            var offset = (Random.Shared.NextDouble() * 2 - 1) * policy.JitterFactor;
-            capped *= 1 + offset;
+            var unit = Math.Clamp(nextRandomUnit(), 0.0, 1.0);
+            var offset = (unit * 2 - 1) * policy.JitterFactor;
+            delayMilliseconds *= 1 + offset;
         }
 
-        return TimeSpan.FromMilliseconds(Math.Max(0, capped));
+        delayMilliseconds = BoundDelay(delayMilliseconds, maxMilliseconds);
+        return TimeSpan.FromMilliseconds(Math.Min(delayMilliseconds, TimeSpan.MaxValue.TotalMilliseconds));
+    }
+
+    private static double BoundDelay(double milliseconds, double maxMilliseconds)
+    {
+        if (double.IsNaN(milliseconds) || milliseconds < 0)
+            return 0;
+        if (!double.IsFinite(milliseconds) || milliseconds > maxMilliseconds)
+            return maxMilliseconds;
+        return milliseconds;
     }
 
     private static async ValueTask<T> InvokeOnceAsync<T>(
@@ -97,7 +117,7 @@ public static class ToolRetryExecutor
         {
             return await action(timeoutSource.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested && timeoutSource.IsCancellationRequested)
         {
             throw new TimeoutException($"Tool '{toolName}' did not complete within {timeoutValue}.", exception);
         }

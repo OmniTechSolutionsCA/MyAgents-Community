@@ -115,6 +115,183 @@ public sealed class ReplaySafeTurnTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Journal_survives_approval_suspension_and_approved_execution_records_intent_and_completion(bool streaming)
+    {
+        var safe = new CountingTool("safe_step", "safe");
+        var gated = new CountingTool("gated_step", "gated");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("safe_step", callId: "approve-call-1");
+        client.EnqueueToolCall("gated_step", callId: "approve-call-2");
+        var policy = new GateNamedToolPolicy("gated_step");
+        var sink = new RecordingCheckpointSink();
+
+        Assert.ThrowsAsync<ToolApprovalRequiredException>(async () =>
+            await RunTurnAsync(client, [safe, gated], sink, resume: null, streaming, policy));
+
+        var suspended = sink.Latest!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(suspended.PendingToolCallId, Is.EqualTo("approve-call-2"));
+            Assert.That(suspended.Journal, Is.Not.Null.And.Not.Empty);
+            Assert.That(
+                suspended.Journal!.Any(entry => entry.CallId == "approve-call-1" && entry.State == AgentTurnJournalState.Completed),
+                Is.True,
+                "the journal of completed sibling calls must survive approval suspension: "
+                + string.Join(" | ", (suspended.Journal ?? []).Select(e => $"{e.CallId}/{e.State}/{e.OperationId}")));
+        });
+
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumedSink = new RecordingCheckpointSink();
+        await RunTurnAsync(client, [safe, gated], resumedSink, new TurnResumeState(suspended, decision), streaming, policy);
+
+        var finalCheckpoint = resumedSink.Latest!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(safe.Invocations, Is.EqualTo(1), "the completed sibling must not re-execute on approval resume");
+            Assert.That(gated.Invocations, Is.EqualTo(1), "the approved call executes exactly once");
+            Assert.That(gated.LastOperationId, Is.EqualTo("session-1:approve-call-2"));
+            Assert.That(
+                finalCheckpoint.Journal!.Any(entry => entry.CallId == "approve-call-1" && entry.State == AgentTurnJournalState.Completed),
+                Is.True,
+                "the completed sibling's journal entry must remain after resume");
+            Assert.That(
+                finalCheckpoint.Journal!.Any(entry => entry.CallId == "approve-call-2" && entry.State == AgentTurnJournalState.Completed),
+                Is.True,
+                "approved tool execution must record a completed journal entry");
+            Assert.That(client.MalformedRequests, Is.Zero);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Approved_call_reuses_recorded_operation_id_from_a_started_journal_entry(bool streaming)
+    {
+        var safe = new CountingTool("safe_step", "safe");
+        var gated = new CountingTool("gated_step", "gated");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("safe_step", callId: "approve-seeded-1");
+        client.EnqueueToolCall("gated_step", callId: "approve-seeded-2");
+        var policy = new GateNamedToolPolicy("gated_step");
+        var sink = new RecordingCheckpointSink();
+
+        Assert.ThrowsAsync<ToolApprovalRequiredException>(async () =>
+            await RunTurnAsync(client, [safe, gated], sink, resume: null, streaming, policy));
+
+        var suspended = sink.Latest!;
+        var seededJournal = suspended.Journal!
+            .Where(entry => entry.CallId != "approve-seeded-2")
+            .Append(new AgentTurnJournalEntry(
+                "approve-seeded-2",
+                "gated_step",
+                "{}",
+                "custom-approved-operation-id",
+                AgentTurnJournalState.Started))
+            .ToArray();
+        var seeded = suspended with { Journal = seededJournal };
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumedSink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [safe, gated], resumedSink, new TurnResumeState(seeded, decision), streaming, policy);
+
+        var finalEntry = resumedSink.Latest!.Journal!.Single(entry => entry.CallId == "approve-seeded-2");
+        Assert.Multiple(() =>
+        {
+            Assert.That(gated.Invocations, Is.EqualTo(1));
+            Assert.That(gated.LastOperationId, Is.EqualTo("custom-approved-operation-id"));
+            Assert.That(finalEntry.OperationId, Is.EqualTo("custom-approved-operation-id"));
+            Assert.That(finalEntry.State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Completed_approved_call_replays_from_journal_without_invoking_the_tool_again(bool streaming)
+    {
+        var safe = new CountingTool("safe_step", "safe");
+        var gated = new CountingTool("gated_step", "gated");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("safe_step", callId: "approve-replay-1");
+        client.EnqueueToolCall("gated_step", callId: "approve-replay-2");
+        var policy = new GateNamedToolPolicy("gated_step");
+        var sink = new RecordingCheckpointSink();
+
+        Assert.ThrowsAsync<ToolApprovalRequiredException>(async () =>
+            await RunTurnAsync(client, [safe, gated], sink, resume: null, streaming, policy));
+
+        var suspended = sink.Latest!;
+        var seededJournal = suspended.Journal!
+            .Where(entry => entry.CallId != "approve-replay-2")
+            .Append(new AgentTurnJournalEntry(
+                "approve-replay-2",
+                "gated_step",
+                "{}",
+                "session-1:approve-replay-2",
+                AgentTurnJournalState.Completed,
+                ResultText: "replayed-approved-result"))
+            .ToArray();
+        var seeded = suspended with { Journal = seededJournal };
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumedSink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [safe, gated], resumedSink, new TurnResumeState(seeded, decision), streaming, policy);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gated.Invocations, Is.Zero, "a completed call must be replayed from the journal, not re-invoked");
+            Assert.That(safe.Invocations, Is.EqualTo(1));
+            Assert.That(client.ToolResultsSeen, Does.Contain("replayed-approved-result"));
+            Assert.That(
+                resumedSink.Latest!.Journal!.Single(entry => entry.CallId == "approve-replay-2").State,
+                Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Legacy_pending_approval_checkpoint_without_journal_resumes_and_records_approved_call(bool streaming)
+    {
+        var safe = new CountingTool("safe_step", "safe");
+        var gated = new CountingTool("gated_step", "gated");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("safe_step", callId: "approve-legacy-1");
+        client.EnqueueToolCall("gated_step", callId: "approve-legacy-2");
+        var policy = new GateNamedToolPolicy("gated_step");
+        var sink = new RecordingCheckpointSink();
+
+        Assert.ThrowsAsync<ToolApprovalRequiredException>(async () =>
+            await RunTurnAsync(client, [safe, gated], sink, resume: null, streaming, policy));
+
+        var legacy = sink.Latest! with { Version = 1, Journal = null };
+        var decision = new ToolApprovalDecision(
+            ToolApprovalStatus.Approved,
+            DateTimeOffset.UtcNow,
+            DecidedBy: "reviewer");
+        var resumedSink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [safe, gated], resumedSink, new TurnResumeState(legacy, decision), streaming, policy);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(safe.Invocations, Is.EqualTo(1), "legacy transcript results must prevent sibling re-execution");
+            Assert.That(gated.Invocations, Is.EqualTo(1));
+            Assert.That(
+                resumedSink.Latest!.Journal!.Any(entry => entry.CallId == "approve-legacy-2" && entry.State == AgentTurnJournalState.Completed),
+                Is.True,
+                "resuming a legacy checkpoint still records the approved call in the journal");
+        });
+    }
+
     [Test]
     public void A_checkpoint_written_before_2_1_resumes_with_an_empty_journal()
     {
@@ -197,19 +374,299 @@ public sealed class ReplaySafeTurnTests
         Assert.That(client.Requests, Is.EqualTo(1), "the resumed turn reaches the model");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void A_semantically_invalid_checkpoint_is_refused_before_the_model_or_a_tool_runs(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var malformedCheckpoints = new AgentTurnCheckpoint[]
+        {
+            new(Version: 2, CompletedRounds: -1, Transcript: [new AgentTurnCheckpointMessage("user", "hi")]),
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                PromptTokens = -5,
+            },
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                Journal =
+                [
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", "op-1", AgentTurnJournalState.Started),
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", "op-2", AgentTurnJournalState.Started),
+                ],
+            },
+            new(Version: 2, CompletedRounds: 0, Transcript: [new AgentTurnCheckpointMessage("user", "hi")])
+            {
+                Journal =
+                [
+                    new AgentTurnJournalEntry("call-1", "clock", "{}", " ", AgentTurnJournalState.Started),
+                ],
+            },
+            new(
+                Version: 2,
+                CompletedRounds: 0,
+                Transcript: [new AgentTurnCheckpointMessage("user", "hi")],
+                PendingApproval: new PendingToolApproval(
+                    " ",
+                    new ToolApprovalRequest("approval-1", "session-1", "clock", "{}", DateTimeOffset.UnixEpoch),
+                    ToolApprovalDecision.Pending())),
+        };
+
+        foreach (var malformed in malformedCheckpoints)
+        {
+            var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await RunTurnAsync(client, [clock], new RecordingCheckpointSink(), new TurnResumeState(malformed), streaming));
+            Assert.That(exception!.Message, Does.Contain("checkpoint is invalid"), malformed.ToString());
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(client.Requests, Is.Zero, "the model is never asked for a malformed checkpoint");
+            Assert.That(clock.Invocations, Is.Zero, "no tool runs for a malformed checkpoint");
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Imported_checkpoint_operation_identity_is_carried_into_the_resumed_tool_invocation(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var imported = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("imported-call", "clock", "{}")]),
+            ])
+        {
+            Journal =
+            [
+                new AgentTurnJournalEntry(
+                    "imported-call", "clock", "{}", "imported-operation-42", AgentTurnJournalState.Started),
+            ],
+        };
+        var sink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [clock], sink, new TurnResumeState(imported), streaming);
+
+        var completed = sink.Latest!.Journal!.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1));
+            Assert.That(clock.LastOperationId, Is.EqualTo("imported-operation-42"));
+            Assert.That(completed.OperationId, Is.EqualTo("imported-operation-42"));
+            Assert.That(completed.State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Runtime_generated_operation_id_with_an_unusual_session_id_survives_resume(bool streaming)
+    {
+        const string sessionId = "tenant\nwest";
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        client.EnqueueToolCall("clock");
+        var sink = new DyingCheckpointSink(dieAfterSaves: 1);
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RunTurnAsync(client, [clock], sink, resume: null, streaming, sessionId: sessionId));
+
+        var interrupted = sink.Latest!;
+        Assert.That(interrupted.Journal!.Single().OperationId, Is.EqualTo($"{sessionId}:call-1"));
+        var resumedSink = new RecordingCheckpointSink();
+
+        await RunTurnAsync(client, [clock], resumedSink, new TurnResumeState(interrupted), streaming, sessionId: sessionId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(2), "the interrupted call was retried");
+            Assert.That(clock.LastOperationId, Is.EqualTo($"{sessionId}:call-1"));
+            Assert.That(resumedSink.Latest!.Journal!.Single().State, Is.EqualTo(AgentTurnJournalState.Completed));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Unused_checkpoint_metadata_is_tolerated_during_resume(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var approvalRequest = new ToolApprovalRequest(
+            "approval-1",
+            "session-1",
+            "clock",
+            "{}",
+            DateTimeOffset.UnixEpoch,
+            CallId: "call-1");
+        var pending = new PendingToolApproval("approval-1", approvalRequest, null!);
+        var checkpoint = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("call-1", "clock", "{}")]),
+            ],
+            PendingApproval: pending,
+            PendingToolCallId: "call-1")
+        {
+            ReducedToolCallIds = ["", " "],
+        };
+        var sink = new RecordingCheckpointSink();
+        var decision = ToolApprovalDecision.Approve("reviewer");
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            sink,
+            new TurnResumeState(checkpoint, decision),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.EqualTo(1), "the approved call executes once");
+            Assert.That(output, Does.Contain("accepted"));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Journal_arguments_are_not_required_to_be_valid_json_for_completed_result_replay(bool streaming)
+    {
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+        var checkpoint = new AgentTurnCheckpoint(
+            Version: 2,
+            CompletedRounds: 1,
+            Transcript:
+            [
+                new AgentTurnCheckpointMessage("user", "what time is it?"),
+                new AgentTurnCheckpointMessage(
+                    "assistant",
+                    ToolCalls: [new AgentTurnCheckpointToolCall("legacy-call", "clock", "{}")]),
+            ])
+        {
+            Journal =
+            [
+                new AgentTurnJournalEntry(
+                    "legacy-call",
+                    "clock",
+                    "{not-json",
+                    "legacy-operation",
+                    AgentTurnJournalState.Completed,
+                    ResultText: "12:00"),
+            ],
+        };
+        var sink = new RecordingCheckpointSink();
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            sink,
+            new TurnResumeState(checkpoint),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.Zero, "the completed result is replayed from the journal");
+            Assert.That(output, Does.Contain("accepted"));
+            Assert.That(client.ToolResultsSeen, Does.Contain("12:00"));
+        });
+    }
+
+    [TestCase(1, false)]
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    [TestCase(2, true)]
+    [TestCase(3, false)]
+    [TestCase(3, true)]
+    public async Task Released_checkpoint_payload_shapes_still_resume(int version, bool streaming)
+    {
+        var payload = version switch
+        {
+            1 => LegacyV200Payload,
+            2 => LegacyV210Payload,
+            3 => LegacyV240Payload,
+            _ => throw new ArgumentOutOfRangeException(nameof(version)),
+        };
+        var checkpoint = JsonSerializer.Deserialize<AgentTurnCheckpoint>(
+            payload,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var client = new ScriptedChatClient();
+
+        await RunTurnAsync(client, [], new RecordingCheckpointSink(), new TurnResumeState(checkpoint!), streaming);
+
+        Assert.That(client.Requests, Is.EqualTo(1), "the released payload shape reaches the model");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Released_v21_journal_payload_replays_completed_tool_without_reinvoking_it(bool streaming)
+    {
+        var checkpoint = JsonSerializer.Deserialize<AgentTurnCheckpoint>(
+            LegacyV210CompletedJournalPayload,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var clock = new CountingTool("clock", "12:00");
+        var client = new ScriptedChatClient();
+
+        var output = await RunTurnAsync(
+            client,
+            [clock],
+            new RecordingCheckpointSink(),
+            new TurnResumeState(checkpoint!),
+            streaming);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clock.Invocations, Is.Zero);
+            Assert.That(output, Does.Contain("accepted"));
+            Assert.That(client.ToolResultsSeen, Does.Contain("12:00"));
+        });
+    }
+
+    // Shapes reconstructed from the released checkpoint contracts: v2.0.0 (payload 1), v2.1.0 (payload 2),
+    // and v2.4.0/v2.4.1 (payload 3). They intentionally use the serialized names and field sets of those releases.
+    private const string LegacyV200Payload = """
+        {"version":1,"completedRounds":0,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":null,"completionTokens":null,"toolCallCount":0}
+        """;
+
+    private const string LegacyV210Payload = """
+        {"version":2,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":12,"completionTokens":3,"toolCallCount":1,"journal":[]}
+        """;
+
+    private const string LegacyV240Payload = """
+        {"version":3,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":12,"completionTokens":3,"toolCallCount":1,"journal":[],"reducedToolCallIds":[],"boundary":0,"environmentCheckpointId":null}
+        """;
+
+    private const string LegacyV210CompletedJournalPayload = """
+        {"version":2,"completedRounds":1,"transcript":[{"role":"user","text":"what time is it?"},{"role":"assistant","text":null,"toolCalls":[{"callId":"legacy-call","name":"clock","argumentsJson":"{}"}],"toolResults":null}],"pendingApproval":null,"pendingToolCallId":null,"promptTokens":5,"completionTokens":2,"toolCallCount":0,"journal":[{"callId":"legacy-call","name":"clock","argumentsJson":"{}","operationId":"session-1:legacy-call","state":1,"resultText":"12:00","contentParts":null}]}
+        """;
+
     private static async Task<string> RunTurnAsync(
         IChatClient client,
         ITool[] tools,
         ITurnCheckpointSink sink,
         TurnResumeState? resume,
-        bool streaming = false)
+        bool streaming = false,
+        IToolApprovalPolicy? approvalPolicy = null,
+        string sessionId = "session-1")
     {
-        using var provider = new ServiceCollection().BuildServiceProvider();
+        var services = new ServiceCollection();
+        if (approvalPolicy is not null)
+            services.AddSingleton(approvalPolicy);
+        using var provider = services.BuildServiceProvider();
         var runtime = new ChatClientRuntime(client, Microsoft.Extensions.Options.Options.Create(new ChatClientRuntimeOptions()));
         var features = new IAgentFeature[] { new ToolsFeature(tools) };
         var definition = new AgentDefinition("replay-agent", features);
 
-        var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync("session-1", definition);
+        var session = await new DefaultAgentSessionFactory(runtime, provider).CreateSessionAsync(sessionId, definition);
         AgentMessage[] input = [AgentMessage.FromText("user", "what time is it?")];
         void Configure(AgentTurnContext context)
         {
@@ -250,6 +707,19 @@ public sealed class ReplaySafeTurnTests
         }
     }
 
+    private sealed class GateNamedToolPolicy(string gatedToolName) : IToolApprovalPolicy
+    {
+        public ValueTask<ToolApprovalDecision> DecideAsync(
+            ToolApprovalRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var status = string.Equals(request.ToolName, gatedToolName, StringComparison.OrdinalIgnoreCase)
+                ? ToolApprovalStatus.Pending
+                : ToolApprovalStatus.Approved;
+            return ValueTask.FromResult(new ToolApprovalDecision(status, DateTimeOffset.UtcNow));
+        }
+    }
+
     private sealed class RecordingCheckpointSink : ITurnCheckpointSink
     {
         public AgentTurnCheckpoint? Latest { get; private set; }
@@ -281,8 +751,7 @@ public sealed class ReplaySafeTurnTests
     /// <summary>Replays one tool call, then a final text answer.</summary>
     private sealed class ScriptedChatClient : IChatClient
     {
-        private readonly Queue<string> _toolCalls = new();
-        private string _lastCallId = "call-1";
+        private readonly Queue<(string Name, string CallId)> _toolCalls = new();
 
         /// <summary>Tool results the model was given, so a test can assert the journal result was replayed.</summary>
         public List<string> ToolResultsSeen { get; } = [];
@@ -295,8 +764,7 @@ public sealed class ReplaySafeTurnTests
 
         public void EnqueueToolCall(string toolName, string callId = "call-1")
         {
-            _lastCallId = callId;
-            _toolCalls.Enqueue(toolName);
+            _toolCalls.Enqueue((toolName, callId));
         }
 
         public Task<ChatResponse> GetResponseAsync(
@@ -325,10 +793,10 @@ public sealed class ReplaySafeTurnTests
 
             if (_toolCalls.Count > 0)
             {
-                var name = _toolCalls.Dequeue();
+                var (name, callId) = _toolCalls.Dequeue();
                 return Task.FromResult(new ChatResponse(new ChatMessage(
                     ChatRole.Assistant,
-                    [new FunctionCallContent(_lastCallId, name, new Dictionary<string, object?>())])));
+                    [new FunctionCallContent(callId, name, new Dictionary<string, object?>())])));
             }
 
             return Task.FromResult(new ChatResponse(new ChatMessage(

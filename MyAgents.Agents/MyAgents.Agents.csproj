@@ -16,6 +16,9 @@
     <Nullable>enable</Nullable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MyAgents.Community.Tests" />
+  </ItemGroup>
   <!-- MIT-licensed package (open-core). See LICENSE in this directory. -->
   <PropertyGroup>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>

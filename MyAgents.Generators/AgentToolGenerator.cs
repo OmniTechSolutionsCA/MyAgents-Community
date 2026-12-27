@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -42,6 +43,14 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor NonPublicAgentTool = new(
+        id: "MYAG003",
+        title: "AgentTool method must be public or internal",
+        messageFormat: "Method '{0}' is marked with [AgentTool] but is not public or internal. [AgentTool] methods must be public or internal so the generated wrapper can call them.",
+        category: "MyAgents.Generators",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var methodDeclarations = context.SyntaxProvider
@@ -69,6 +78,9 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                 {
                     spc.ReportDiagnostic(diagnostic);
                 }
+
+                if (method.Diagnostics.Any(static diagnostic => diagnostic.Id == NonPublicAgentTool.Id))
+                    continue;
 
                 if (!groupedByType.TryGetValue(method.ContainingType, out var list))
                 {
@@ -119,6 +131,14 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
 
         var diagnostics = new List<Diagnostic>();
         var location = methodSymbol.Locations.FirstOrDefault();
+
+        if (methodSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+        {
+            diagnostics.Add(Diagnostic.Create(
+                NonPublicAgentTool,
+                location,
+                methodSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        }
 
         string? customName = null;
         if (toolAttr.ConstructorArguments.Length > 0 &&
@@ -183,7 +203,9 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                 }
             }
 
-            var isPrimitive = IsPrimitiveSerializable(p.Type.SpecialType);
+            var isNullableValueType = IsNullableValueType(p.Type, out var underlyingType);
+            var parameterSpecialType = underlyingType.SpecialType;
+            var isPrimitive = IsPrimitiveSerializable(parameterSpecialType);
             var hasTypeInfo = false;
             if (!isCt && !isPrimitive)
             {
@@ -216,11 +238,12 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             parameters.Add(new ToolParameterModel(
                 Name: p.Name,
                 TypeDisplay: p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                TypeSpecial: p.Type.SpecialType,
+                TypeSpecial: parameterSpecialType,
                 IsCancellationToken: isCt,
                 HasDefaultValue: p.HasExplicitDefaultValue,
                 DefaultValueLiteral: GetDefaultValueLiteral(p),
-                IsNullable: p.NullableAnnotation == NullableAnnotation.Annotated,
+                IsNullable: p.NullableAnnotation == NullableAnnotation.Annotated || isNullableValueType,
+                IsNullableValueType: isNullableValueType,
                 Description: paramDesc,
                 HasTypeInfo: hasTypeInfo));
         }
@@ -284,6 +307,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
     private static bool IsPrimitiveSerializable(SpecialType specialType)
     {
         return specialType is SpecialType.System_String
+            or SpecialType.System_Char
             or SpecialType.System_Boolean
             or SpecialType.System_Int32
             or SpecialType.System_Int64
@@ -314,11 +338,70 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         if (val is null) return "null";
         if (val is bool b) return b ? "true" : "false";
         if (val is string s) return $"\"{EscapeString(s)}\"";
-        if (val is char c) return $"'{c}'";
+        if (val is char c) return Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(c, quote: true);
         if (val is double d) return $"{d.ToString(System.Globalization.CultureInfo.InvariantCulture)}d";
         if (val is float f) return $"{f.ToString(System.Globalization.CultureInfo.InvariantCulture)}f";
         if (val is decimal m) return $"{m.ToString(System.Globalization.CultureInfo.InvariantCulture)}m";
+
+        var enumType = GetEnumType(parameter.Type);
+        if (enumType is not null)
+        {
+            var enumDisplay = enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var numeric = FormatIntegralLiteral(val, enumType.EnumUnderlyingType?.SpecialType ?? SpecialType.System_Int32);
+            return $"({enumDisplay}){numeric}";
+        }
+
         return val.ToString();
+    }
+
+    private static INamedTypeSymbol? GetEnumType(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } directEnum)
+        {
+            return directEnum;
+        }
+
+        if (IsNullableValueType(type, out var underlyingType) &&
+            underlyingType is INamedTypeSymbol { TypeKind: TypeKind.Enum } nullableEnum)
+        {
+            return nullableEnum;
+        }
+
+        return null;
+    }
+
+    private static string FormatIntegralLiteral(object value, SpecialType underlyingType)
+    {
+        var text = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "0";
+        return underlyingType switch
+        {
+            SpecialType.System_UInt32 => text + "U",
+            SpecialType.System_Int64 => text + "L",
+            SpecialType.System_UInt64 => text + "UL",
+            _ => text,
+        };
+    }
+
+    private static bool IsNullableValueType(ITypeSymbol type, out ITypeSymbol underlyingType)
+    {
+        if (type is INamedTypeSymbol named &&
+            named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
+            named.TypeArguments.Length == 1)
+        {
+            underlyingType = named.TypeArguments[0];
+            return true;
+        }
+
+        underlyingType = type;
+        return false;
+    }
+
+    private static string EscapeIdentifier(string name)
+    {
+        return SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ||
+               SyntaxFacts.GetContextualKeywordKind(name) != SyntaxKind.None
+            ? "@" + name
+            : name;
     }
 
     private static string EscapeString(string str)
@@ -328,6 +411,82 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             .Replace("\"", "\\\"")
             .Replace("\r", "\\r")
             .Replace("\n", "\\n");
+    }
+
+    private static Dictionary<ToolMethodModel, GeneratedToolNames> ComputeGeneratedNames(
+        INamedTypeSymbol typeSymbol,
+        List<ToolMethodModel> methods)
+    {
+        var overloadCounts = methods
+            .GroupBy(static m => m.MethodName, StringComparer.Ordinal)
+            .ToDictionary(static g => g.Key, static g => g.Count(), StringComparer.Ordinal);
+        var usedClassNames = new HashSet<string>(StringComparer.Ordinal);
+        var usedExtensionNames = new HashSet<string>(StringComparer.Ordinal);
+        var result = new Dictionary<ToolMethodModel, GeneratedToolNames>();
+
+        foreach (var method in methods)
+        {
+            var isOverloaded = overloadCounts[method.MethodName] > 1;
+            var suffix = isOverloaded ? ToPascalIdentifier(method.ToolName) : method.MethodName;
+            var className = isOverloaded
+                ? $"{typeSymbol.Name}_{method.MethodName}_{suffix}_GeneratedTool"
+                : $"{typeSymbol.Name}_{method.MethodName}_GeneratedTool";
+            var extensionName = isOverloaded
+                ? $"As{suffix}Tool"
+                : $"As{method.MethodName}Tool";
+
+            result[method] = new GeneratedToolNames(
+                MakeUnique(className, usedClassNames),
+                MakeUnique(extensionName, usedExtensionNames));
+        }
+
+        return result;
+    }
+
+    private static string MakeUnique(string desired, HashSet<string> used)
+    {
+        if (used.Add(desired))
+        {
+            return desired;
+        }
+
+        var suffix = 2;
+        while (!used.Add($"{desired}_{suffix}"))
+        {
+            suffix++;
+        }
+
+        return $"{desired}_{suffix}";
+    }
+
+    private static string ToPascalIdentifier(string value)
+    {
+        var sb = new StringBuilder(value.Length);
+        var upperNext = true;
+        foreach (var c in value)
+        {
+            if (char.IsLetterOrDigit(c))
+            {
+                sb.Append(upperNext ? char.ToUpperInvariant(c) : c);
+                upperNext = false;
+            }
+            else
+            {
+                upperNext = true;
+            }
+        }
+
+        if (sb.Length == 0)
+        {
+            return "Tool";
+        }
+
+        if (!char.IsLetter(sb[0]))
+        {
+            sb.Insert(0, '_');
+        }
+
+        return sb.ToString();
     }
 
     private static string GenerateToolFile(INamedTypeSymbol typeSymbol, List<ToolMethodModel> methods)
@@ -346,14 +505,15 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         }
 
         var indent = ns is not null ? "    " : "";
+        var generatedNames = ComputeGeneratedNames(typeSymbol, methods);
 
         foreach (var method in methods)
         {
-            GenerateToolClass(sb, indent, typeSymbol, method);
+            GenerateToolClass(sb, indent, typeSymbol, method, generatedNames[method]);
             sb.AppendLine();
         }
 
-        GenerateExtensionClass(sb, indent, typeSymbol, methods);
+        GenerateExtensionClass(sb, indent, typeSymbol, methods, generatedNames);
 
         if (ns is not null)
         {
@@ -363,9 +523,9 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         return sb.ToString();
     }
 
-    private static void GenerateToolClass(StringBuilder sb, string indent, INamedTypeSymbol typeSymbol, ToolMethodModel method)
+    private static void GenerateToolClass(StringBuilder sb, string indent, INamedTypeSymbol typeSymbol, ToolMethodModel method, GeneratedToolNames generatedName)
     {
-        var toolClassName = $"{typeSymbol.Name}_{method.MethodName}_GeneratedTool";
+        var toolClassName = generatedName.ClassName;
         var typeFullName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var hasComplexParams = method.Parameters.Any(p => p.HasTypeInfo);
 
@@ -402,7 +562,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                 parametersSchemaExpression = "__schemaJson";
             }
 
-            GenerateJsonContextMembers(sb, indent + "    ", method, emitSchemaConst: !hasComplexParams);
+            GenerateJsonContextMembers(sb, indent + "    ", method, toolClassName, emitSchemaConst: !hasComplexParams);
             sb.AppendLine();
         }
         else
@@ -427,12 +587,11 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
     /// instances and exporter-generated parameter schemas) plus a static constructor that fails fast at first use
     /// when a type is missing from the context — never falling back to reflection.
     /// </summary>
-    private static void GenerateJsonContextMembers(StringBuilder sb, string indent, ToolMethodModel method, bool emitSchemaConst)
+    private static void GenerateJsonContextMembers(StringBuilder sb, string indent, ToolMethodModel method, string className, bool emitSchemaConst)
     {
         var contextFullName = method.JsonContextType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var hasComplexParams = method.Parameters.Any(p => p.HasTypeInfo);
         var hasComplexReturn = method.ReturnTypeInfoFieldName is not null;
-        var className = $"{method.ContainingType.Name}_{method.MethodName}_GeneratedTool";
 
         foreach (var p in method.Parameters.Where(p => p.HasTypeInfo))
         {
@@ -629,10 +788,10 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         {
             if (p.IsCancellationToken) continue;
             var defaultVal = p.HasDefaultValue && p.DefaultValueLiteral is not null ? p.DefaultValueLiteral : "default!";
-            sb.AppendLine($"{indent}    {p.TypeDisplay} {p.Name} = {defaultVal};");
+            sb.AppendLine($"{indent}    {p.TypeDisplay} {EscapeIdentifier(p.Name)} = {defaultVal};");
         }
 
-        var argList = string.Join(", ", method.Parameters.Select(p => p.IsCancellationToken ? "cancellationToken" : p.Name));
+        var argList = string.Join(", ", method.Parameters.Select(p => p.IsCancellationToken ? "cancellationToken" : EscapeIdentifier(p.Name)));
         var targetPrefix = method.IsStatic
             ? method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
             : "_target";
@@ -701,6 +860,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
     private static void GenerateParameterExtractor(StringBuilder sb, string indent, string toolName, ToolParameterModel p)
     {
         var propName = $"__{p.Name}Prop";
+        var identifier = EscapeIdentifier(p.Name);
         var nameLiteral = $"\"{EscapeString(p.Name)}\"";
         var invalid = $"throw __InvalidArgument({nameLiteral}, \"{EscapeString(p.TypeDisplay)}\")";
 
@@ -713,25 +873,41 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             var typeInfoField = $"__typeInfo_{SanitizeIdentifier(p.Name)}";
             sb.AppendLine($"{indent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Null)");
             sb.AppendLine($"{indent}    {{");
-            sb.AppendLine($"{indent}        {p.Name} = null!;");
+            sb.AppendLine($"{indent}        {identifier} = null!;");
             sb.AppendLine($"{indent}    }}");
             sb.AppendLine($"{indent}    else");
             sb.AppendLine($"{indent}    {{");
-            sb.AppendLine($"{indent}        {p.Name} = ({p.TypeDisplay})global::System.Text.Json.JsonSerializer.Deserialize({propName}, {typeInfoField})!;");
+            sb.AppendLine($"{indent}        {identifier} = ({p.TypeDisplay})global::System.Text.Json.JsonSerializer.Deserialize({propName}, {typeInfoField})!;");
             sb.AppendLine($"{indent}    }}");
         }
         else
         {
+            var bindingIndent = indent;
+            if (p.IsNullableValueType)
+            {
+                sb.AppendLine($"{indent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Null)");
+                sb.AppendLine($"{indent}    {{");
+                sb.AppendLine($"{indent}        {identifier} = null;");
+                sb.AppendLine($"{indent}    }}");
+                sb.AppendLine($"{indent}    else");
+                sb.AppendLine($"{indent}    {{");
+                bindingIndent = indent + "    ";
+            }
+
             switch (p.TypeSpecial)
             {
                 case SpecialType.System_String:
-                    sb.AppendLine($"{indent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.String) {p.Name} = {propName}.GetString()!;");
-                    sb.AppendLine($"{indent}    else if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Null) {p.Name} = null!;");
-                    sb.AppendLine($"{indent}    else {invalid};");
+                    sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.String) {identifier} = {propName}.GetString()!;");
+                    sb.AppendLine($"{bindingIndent}    else if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Null) {identifier} = null!;");
+                    sb.AppendLine($"{bindingIndent}    else {invalid};");
+                    break;
+                case SpecialType.System_Char:
+                    sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.String && {propName}.GetString() is {{ Length: 1 }} __{p.Name}Text) {identifier} = __{p.Name}Text[0];");
+                    sb.AppendLine($"{bindingIndent}    else {invalid};");
                     break;
                 case SpecialType.System_Boolean:
-                    sb.AppendLine($"{indent}    if ({propName}.ValueKind is global::System.Text.Json.JsonValueKind.True or global::System.Text.Json.JsonValueKind.False) {p.Name} = {propName}.GetBoolean();");
-                    sb.AppendLine($"{indent}    else {invalid};");
+                    sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind is global::System.Text.Json.JsonValueKind.True or global::System.Text.Json.JsonValueKind.False) {identifier} = {propName}.GetBoolean();");
+                    sb.AppendLine($"{bindingIndent}    else {invalid};");
                     break;
                 case SpecialType.System_Int32:
                 case SpecialType.System_Int64:
@@ -746,14 +922,19 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
                         SpecialType.System_Single => "TryGetSingle",
                         _ => "TryGetDecimal",
                     };
-                    sb.AppendLine($"{indent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Number && {propName}.{getter}(out var __{p.Name}Val)) {p.Name} = __{p.Name}Val;");
-                    sb.AppendLine($"{indent}    else {invalid};");
+                    sb.AppendLine($"{bindingIndent}    if ({propName}.ValueKind == global::System.Text.Json.JsonValueKind.Number && {propName}.{getter}(out var __{p.Name}Val)) {identifier} = __{p.Name}Val;");
+                    sb.AppendLine($"{bindingIndent}    else {invalid};");
                     break;
                 default:
                     // Non-primitive arguments use reflection-based System.Text.Json deserialization,
                     // which is not NativeAOT/trimming safe. Errors propagate as JsonException.
-                    sb.AppendLine($"{indent}    {p.Name} = global::System.Text.Json.JsonSerializer.Deserialize<{p.TypeDisplay}>({propName})!;");
+                    sb.AppendLine($"{bindingIndent}    {identifier} = global::System.Text.Json.JsonSerializer.Deserialize<{p.TypeDisplay}>({propName})!;");
                     break;
+            }
+
+            if (p.IsNullableValueType)
+            {
+                sb.AppendLine($"{indent}    }}");
             }
         }
 
@@ -804,6 +985,8 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         {
             case SpecialType.System_String:
                 return $"{value} ?? \"null\"";
+            case SpecialType.System_Char:
+                return $"{value}.ToString()";
             case SpecialType.System_Boolean:
                 return $"{value} ? \"true\" : \"false\"";
             case SpecialType.System_Int32:
@@ -823,7 +1006,12 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         }
     }
 
-    private static void GenerateExtensionClass(StringBuilder sb, string indent, INamedTypeSymbol typeSymbol, List<ToolMethodModel> methods)
+    private static void GenerateExtensionClass(
+        StringBuilder sb,
+        string indent,
+        INamedTypeSymbol typeSymbol,
+        List<ToolMethodModel> methods,
+        Dictionary<ToolMethodModel, GeneratedToolNames> generatedNames)
     {
         var extClassName = $"{typeSymbol.Name}AgentToolsExtensions";
         var typeFullName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -841,8 +1029,9 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         {
             foreach (var m in methods)
             {
-                var toolClassName = $"{typeSymbol.Name}_{m.MethodName}_GeneratedTool";
-                sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool As{m.MethodName}Tool()");
+                var generatedName = generatedNames[m];
+                var toolClassName = generatedName.ClassName;
+                sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool {generatedName.ExtensionMethodName}()");
                 sb.AppendLine($"{indent}        => {toolClassName}.Instance;");
                 sb.AppendLine();
             }
@@ -852,7 +1041,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             sb.AppendLine($"{indent}        {{");
             foreach (var m in methods)
             {
-                var toolClassName = $"{typeSymbol.Name}_{m.MethodName}_GeneratedTool";
+                var toolClassName = generatedNames[m].ClassName;
                 sb.AppendLine($"{indent}            {toolClassName}.Instance,");
             }
             sb.AppendLine($"{indent}        }};");
@@ -861,15 +1050,16 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         {
             foreach (var m in methods)
             {
-                var toolClassName = $"{typeSymbol.Name}_{m.MethodName}_GeneratedTool";
+                var generatedName = generatedNames[m];
+                var toolClassName = generatedName.ClassName;
                 if (m.IsStatic)
                 {
-                    sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool As{m.MethodName}Tool()");
+                    sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool {generatedName.ExtensionMethodName}()");
                     sb.AppendLine($"{indent}        => {toolClassName}.Instance;");
                 }
                 else
                 {
-                    sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool As{m.MethodName}Tool(this {typeFullName} instance)");
+                    sb.AppendLine($"{indent}    public static global::MyAgents.Core.Tools.ITool {generatedName.ExtensionMethodName}(this {typeFullName} instance)");
                     sb.AppendLine($"{indent}        => new {toolClassName}(instance);");
                 }
                 sb.AppendLine();
@@ -880,7 +1070,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             sb.AppendLine($"{indent}        {{");
             foreach (var m in methods)
             {
-                var toolClassName = $"{typeSymbol.Name}_{m.MethodName}_GeneratedTool";
+                var toolClassName = generatedNames[m].ClassName;
                 if (m.IsStatic)
                     sb.AppendLine($"{indent}            {toolClassName}.Instance,");
                 else
@@ -890,6 +1080,18 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         }
 
         sb.AppendLine($"{indent}}}");
+    }
+
+    private sealed class GeneratedToolNames
+    {
+        public string ClassName { get; }
+        public string ExtensionMethodName { get; }
+
+        public GeneratedToolNames(string className, string extensionMethodName)
+        {
+            ClassName = className;
+            ExtensionMethodName = extensionMethodName;
+        }
     }
 
     private sealed class ToolMethodModel
@@ -948,6 +1150,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
         public bool HasDefaultValue { get; }
         public string? DefaultValueLiteral { get; }
         public bool IsNullable { get; }
+        public bool IsNullableValueType { get; }
         public string? Description { get; }
         public bool HasTypeInfo { get; }
 
@@ -959,6 +1162,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             bool HasDefaultValue,
             string? DefaultValueLiteral,
             bool IsNullable,
+            bool IsNullableValueType,
             string? Description,
             bool HasTypeInfo)
         {
@@ -969,6 +1173,7 @@ public sealed class AgentToolGenerator : IIncrementalGenerator
             this.HasDefaultValue = HasDefaultValue;
             this.DefaultValueLiteral = DefaultValueLiteral;
             this.IsNullable = IsNullable;
+            this.IsNullableValueType = IsNullableValueType;
             this.Description = Description;
             this.HasTypeInfo = HasTypeInfo;
         }

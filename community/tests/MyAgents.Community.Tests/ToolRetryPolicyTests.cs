@@ -38,8 +38,77 @@ public sealed class ToolRetryPolicyTests
             Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { Timeout = TimeSpan.Zero }.Validate());
             Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { InitialDelay = TimeSpan.FromSeconds(-1) }.Validate());
             Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { BackoffMultiplier = 0.5 }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { BackoffMultiplier = double.NaN }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { BackoffMultiplier = double.PositiveInfinity }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { BackoffMultiplier = double.NegativeInfinity }.Validate());
             Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { MaxDelay = TimeSpan.FromSeconds(-1) }.Validate());
             Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { JitterFactor = 1.5 }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { JitterFactor = double.NaN }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { JitterFactor = double.PositiveInfinity }.Validate());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ToolRetryPolicy { JitterFactor = double.NegativeInfinity }.Validate());
+            Assert.DoesNotThrow(() => new ToolRetryPolicy { BackoffMultiplier = 1.0, JitterFactor = 0.0 }.Validate());
+            Assert.DoesNotThrow(() => new ToolRetryPolicy { BackoffMultiplier = 2.0, JitterFactor = 1.0 }.Validate());
+        });
+    }
+
+    [Test]
+    public void ComputeDelay_stays_within_the_configured_maximum_after_positive_jitter()
+    {
+        var policy = new ToolRetryPolicy
+        {
+            InitialDelay = TimeSpan.FromMilliseconds(20),
+            BackoffMultiplier = 2.0,
+            MaxDelay = TimeSpan.FromMilliseconds(25),
+            JitterFactor = 1.0,
+        };
+
+        var lower = ToolRetryExecutor.ComputeDelay(policy, attempt: 2, () => 0.0);
+        var highest = ToolRetryExecutor.ComputeDelay(policy, attempt: 2, () => 1.0);
+        var representative = ToolRetryExecutor.ComputeDelay(policy, attempt: 2, () => 0.999999);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lower, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(highest, Is.LessThanOrEqualTo(policy.MaxDelay));
+            Assert.That(representative, Is.LessThanOrEqualTo(policy.MaxDelay));
+            Assert.That(representative, Is.EqualTo(TimeSpan.FromMilliseconds(25)));
+        });
+    }
+
+    [Test]
+    public void ComputeDelay_preserves_exponential_backoff_zero_delay_and_no_jitter_behavior()
+    {
+        var exponential = new ToolRetryPolicy
+        {
+            InitialDelay = TimeSpan.FromMilliseconds(10),
+            BackoffMultiplier = 2.0,
+            MaxDelay = TimeSpan.FromSeconds(1),
+        };
+        var zeroDelay = new ToolRetryPolicy
+        {
+            InitialDelay = TimeSpan.Zero,
+            BackoffMultiplier = 2.0,
+            MaxDelay = TimeSpan.FromSeconds(1),
+            JitterFactor = 1.0,
+        };
+        var saturated = new ToolRetryPolicy
+        {
+            InitialDelay = TimeSpan.FromMilliseconds(10),
+            BackoffMultiplier = double.MaxValue,
+            MaxDelay = TimeSpan.FromMilliseconds(50),
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                ToolRetryExecutor.ComputeDelay(exponential, attempt: 3, () => 0.5),
+                Is.EqualTo(TimeSpan.FromMilliseconds(40)));
+            Assert.That(
+                ToolRetryExecutor.ComputeDelay(zeroDelay, attempt: 2, () => 1.0),
+                Is.EqualTo(TimeSpan.Zero));
+            Assert.That(
+                ToolRetryExecutor.ComputeDelay(saturated, attempt: 2, () => 0.5),
+                Is.EqualTo(TimeSpan.FromMilliseconds(50)));
         });
     }
 
@@ -182,6 +251,47 @@ public sealed class ToolRetryPolicyTests
                 {
                     attempts++;
                     throw new OperationCanceledException();
+                },
+                source.Token));
+
+        Assert.That(attempts, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ExecuteAsync_does_not_classify_unrelated_cancellation_as_timeout()
+    {
+        var attempts = 0;
+
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await ToolRetryExecutor.ExecuteAsync<string>(
+                "cancels-itself",
+                new ToolRetryPolicy { MaxAttempts = 3, Timeout = TimeSpan.FromSeconds(30) },
+                _ =>
+                {
+                    attempts++;
+                    throw new OperationCanceledException();
+                },
+                CancellationToken.None));
+
+        Assert.That(attempts, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ExecuteAsync_preserves_caller_cancellation_precedence_over_timeout()
+    {
+        var attempts = 0;
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await ToolRetryExecutor.ExecuteAsync<string>(
+                "caller-cancelled",
+                new ToolRetryPolicy { MaxAttempts = 3, Timeout = TimeSpan.FromSeconds(30) },
+                ct =>
+                {
+                    attempts++;
+                    ct.ThrowIfCancellationRequested();
+                    return ValueTask.FromResult("never");
                 },
                 source.Token));
 

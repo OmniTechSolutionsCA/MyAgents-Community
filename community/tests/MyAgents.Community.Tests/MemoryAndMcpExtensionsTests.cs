@@ -169,6 +169,38 @@ public sealed class MemoryAndMcpExtensionsTests
     }
 
     [Test]
+    public async Task MemoryRetentionService_RejectsNegativeMaxEntriesWithoutDeletingEntries()
+    {
+        var store = new InMemoryMemoryStore();
+        var ns = "tenant-retention-invalid";
+        await store.SetAsync(new MemoryEntry("one", ns, "one"));
+        await store.SetAsync(new MemoryEntry("two", ns, "two"));
+        await store.SetAsync(new MemoryEntry("three", ns, "three"));
+
+        var exception = Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
+            await new MemoryRetentionService(store).ApplyAsync(ns, new MemoryRetentionPolicy(MaxEntries: -1)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.ParamName, Is.EqualTo("MaxEntries"));
+        });
+        Assert.That(await store.SearchAsync(ns, maxResults: 10), Has.Count.EqualTo(3));
+    }
+
+    [Test]
+    public void MemoryRetentionService_RejectsNonPositiveSummarySourceCount()
+    {
+        var store = new InMemoryMemoryStore();
+
+        var exception = Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
+            await new MemoryRetentionService(store).ApplyAsync(
+                "ns",
+                new MemoryRetentionPolicy(SummarySourceCount: 0)));
+
+        Assert.That(exception!.ParamName, Is.EqualTo("SummarySourceCount"));
+    }
+
+    [Test]
     public async Task RetrievalAugmentationFeature_InjectsRetrievedContextIntoMessages()
     {
         var feature = new RetrievalAugmentationFeature(new RetrievalAugmentationOptions("kb-namespace"));

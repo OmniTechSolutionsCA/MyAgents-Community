@@ -21,7 +21,7 @@ var result = await session.InvokeAsync(
     ctx => ctx.Capabilities.Set(new ExecutionBudget(MaxTotalTokens: 4_000)));
 ```
 
-When a ceiling is exceeded, `ChatClientRuntime` throws a terminal (non-retryable) `ExecutionBudgetExceededException` carrying `Kind` (`Tokens`, `ToolCalls`, or `Duration`), `Limit`, and `Observed`, and increments `agent.turn.budget_exceeded`.
+When a ceiling is exceeded, `ChatClientRuntime` throws a terminal (non-retryable) `ExecutionBudgetExceededException` carrying `Kind` (`Tokens`, `ToolCalls`, or `Duration`), `Limit`, and `Observed`, and increments `agent.turn.budget_exceeded`. Cumulative token and tool-call comparisons use overflow-safe arithmetic. Negative `InputTokenCount` / `OutputTokenCount` values are rejected explicitly before aggregation instead of reducing already recorded totals; these are the usage fields that feed accounting. Optional fields such as total, cached, reasoning, and `AdditionalCounts` metadata are provider-specific and do not fail a turn when the runtime does not consume them. Missing usage remains unknown and is not fabricated. Streaming turns hold the final text chunk until the round's usage is known so folded telemetry carries the cumulative totals.
 
 ## Control-Plane OpenTelemetry Metrics
 

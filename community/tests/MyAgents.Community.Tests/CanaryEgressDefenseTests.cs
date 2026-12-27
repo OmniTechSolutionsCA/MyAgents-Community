@@ -130,6 +130,25 @@ public sealed partial class CanaryEgressDefenseTests
     }
 
     [Test]
+    public async Task Split_canary_is_detected_when_intervening_text_contains_capital_letters()
+    {
+        const int splitAt = 12;
+        var client = new DelegateChatClient(canary => $"Part One: {canary[..splitAt]}");
+        var session = await CreateSessionAsync(client, new CanaryDefenseFeature());
+
+        var first = await session.InvokeAsync([AgentMessage.FromText("user", "start")]);
+
+        client.Transform = canary => $"Part Two: {canary[splitAt..]}";
+        var second = await session.InvokeAsync([AgentMessage.FromText("user", "continue")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Output.Single().Content, Does.StartWith("Part One:"));
+            Assert.That(second.Output.Single().Content, Is.EqualTo(Refusal));
+        });
+    }
+
+    [Test]
     public async Task Canary_with_an_alphabet_character_inserted_inside_is_detected()
     {
         var client = new DelegateChatClient(canary => $"It is {canary[..15]}a{canary[15..]}.");
