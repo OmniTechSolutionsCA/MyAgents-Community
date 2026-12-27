@@ -152,6 +152,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         promptTokens,
                         completionTokens,
                         toolOutput,
+                        journal,
                         effectiveCt).ConfigureAwait(false);
                     toolCallCount += resumedCalls;
                     startRound++;
@@ -258,6 +259,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             toolCallCount,
                             exception.Approval,
                             exception.Approval.Request.CallId,
+                            journal: journal,
                             reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
                             boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                         await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
@@ -349,6 +351,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     promptTokens,
                     completionTokens,
                     toolOutput,
+                    journal,
                     effectiveCt).ConfigureAwait(false);
                 toolCallCount += resumedCalls;
                 startRound++;
@@ -465,6 +468,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         toolCallCount,
                         exception.Approval,
                         exception.Approval.Request.CallId,
+                        journal: journal,
                         reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
                         boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                     await checkpointSink.SaveAsync(suspendCheckpoint, cancellationToken).ConfigureAwait(false);
@@ -698,6 +702,10 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 Tools = modelTools.Length == 0 ? null : modelTools,
                 ToolMode = ResolveToolMode(context, modelTools.Length),
                 ResponseFormat = responseFormat,
+                AdditionalProperties = new AdditionalPropertiesDictionary
+                {
+                    ["SessionId"] = context.SessionId,
+                },
             };
         }
 
@@ -870,6 +878,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                             work.RequestedAt,
                             traceSink,
                             failureCounts,
+                            work.OperationId,
                             cancellationToken).ConfigureAwait(false);
                         results[work.SlotIndex] = (work.CallId, payload);
                     }
@@ -941,6 +950,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 work.RequestedAt,
                 traceSink,
                 failureCounts,
+                work.OperationId,
                 cancellationToken).ConfigureAwait(false);
             return (work.SlotIndex, work.CallId, payload);
         }
@@ -983,11 +993,20 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? completionTokens,
             int toolCallCount,
             TurnJournal journal,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            PendingToolApproval? pendingApproval = null,
+            string? pendingToolCallId = null)
         {
             var checkpoint = CreateCheckpoint(
-                history, round, promptTokens, completionTokens, toolCallCount,
-                journal: journal, boundary: AgentTurnCheckpointBoundary.ToolIntent);
+                history,
+                round,
+                promptTokens,
+                completionTokens,
+                toolCallCount,
+                pendingApproval,
+                pendingToolCallId,
+                journal,
+                boundary: AgentTurnCheckpointBoundary.ToolIntent);
             await sink.SaveAsync(checkpoint, cancellationToken).ConfigureAwait(false);
             journal.MarkCheckpointed();
         }
@@ -1019,6 +1038,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             DateTimeOffset requestedAt,
             IRunTraceSink? traceSink,
             ConcurrentDictionary<string, int> failureCounts,
+            string operationId,
             CancellationToken cancellationToken)
         {
             var observation = new ToolCallObservation(tool.Name, effectiveArguments, callId, context.SessionId, requestedAt);
@@ -1039,7 +1059,9 @@ public sealed class ChatClientRuntime : IAgentRuntime
                 RunId = context.SessionId,
                 CallId = callId,
                 ToolName = tool.Name,
-                OperationId = $"{context.SessionId}:{callId}",
+                OperationId = string.IsNullOrWhiteSpace(operationId)
+                    ? CreateToolOperationId(context, callId)
+                    : operationId,
             });
 
             using var activity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.tool");
@@ -1139,6 +1161,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
             long? promptTokens,
             long? completionTokens,
             ToolOutputBudgetApplier toolOutput,
+            TurnJournal? journal,
             CancellationToken cancellationToken)
         {
             var pending = resumeState.Checkpoint.PendingApproval
@@ -1151,6 +1174,24 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
             var executedCount = 0;
 
+            ValueTask FlushResumeJournalAsync(
+                CancellationToken ct,
+                PendingToolApproval? pendingApproval = null,
+                string? pendingCallId = null)
+                => journal is null || checkpointSink is null
+                    ? ValueTask.CompletedTask
+                    : FlushJournalAsync(
+                        checkpointSink,
+                        history,
+                        resumeState.Checkpoint.CompletedRounds,
+                        promptTokens,
+                        completionTokens,
+                        toolCallCount + executedCount,
+                        journal,
+                        ct,
+                        pendingApproval,
+                        pendingCallId);
+
             if (decision.Status == ToolApprovalStatus.Approved)
             {
                 if (!toolsByName.TryGetValue(pending.Request.ToolName, out var tool))
@@ -1161,17 +1202,44 @@ public sealed class ChatClientRuntime : IAgentRuntime
 
                 var effectiveArgs = decision.ModifiedArgumentsJson ?? pending.Request.ArgumentsJson;
                 var traceSink = context.Services.GetService<IRunTraceSink>();
-                var payload = await ExecuteApprovedToolAsync(
-                    context,
-                    tool,
-                    callId,
-                    effectiveArgs,
-                    DateTimeOffset.UtcNow,
-                    traceSink,
-                    failureCounts,
-                    cancellationToken).ConfigureAwait(false);
+                object? payload;
+                if (journal is not null && journal.TryGetCompleted(callId, out var completedEntry))
+                {
+                    // Completed-call replay: reuse the recorded result instead of invoking the tool again.
+                    payload = ToResultPayload(completedEntry.ContentParts, completedEntry.ResultText);
+                }
+                else
+                {
+                    var operationId = journal is null
+                        ? CreateToolOperationId(context, callId)
+                        : journal.OperationIdFor(callId, CreateToolOperationId(context, callId));
+                    if (journal is not null)
+                    {
+                        journal.Start(callId, tool.Name, effectiveArgs, operationId);
+                        await FlushResumeJournalAsync(cancellationToken, pending, callId).ConfigureAwait(false);
+                    }
 
-                history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, payload)]));
+                    payload = await ExecuteApprovedToolAsync(
+                        context,
+                        tool,
+                        callId,
+                        effectiveArgs,
+                        DateTimeOffset.UtcNow,
+                        traceSink,
+                        failureCounts,
+                        operationId,
+                        cancellationToken).ConfigureAwait(false);
+
+                    if (journal is not null)
+                        RecordJournalCompletion(journal, callId, payload);
+                }
+
+                if (!history.Any(m => m.Contents.OfType<FunctionResultContent>()
+                        .Any(result => string.Equals(result.CallId, callId, StringComparison.Ordinal))))
+                {
+                    history.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(callId, payload)]));
+                }
+
                 executedCount = 1;
             }
             else
@@ -1194,7 +1262,11 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         history,
                         failureCounts,
                         toolsByName,
-                        cancellationToken).ConfigureAwait(false);
+                        cancellationToken,
+                        journal,
+                        journal is null || checkpointSink is null
+                            ? null
+                            : ct => FlushResumeJournalAsync(ct)).ConfigureAwait(false);
                 }
                 catch (ToolApprovalRequiredException exception) when (checkpointSink is not null)
                 {
@@ -1208,6 +1280,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                         toolCallCount + executedCount,
                         exception.Approval,
                         exception.Approval.Request.CallId,
+                        journal: journal,
                         reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
                         boundary: AgentTurnCheckpointBoundary.ApprovalSuspended);
                     await checkpointSink.SaveAsync(chainedSuspend, cancellationToken).ConfigureAwait(false);
@@ -1226,6 +1299,7 @@ public sealed class ChatClientRuntime : IAgentRuntime
                     promptTokens,
                     completionTokens,
                     toolCallCount + executedCount,
+                    journal: journal,
                     reducedToolCallIds: toolOutput.ReducedCallIdsSnapshot,
                     boundary: AgentTurnCheckpointBoundary.RoundCompleted);
                 await checkpointSink.SaveAsync(postResumeCheckpoint, cancellationToken).ConfigureAwait(false);
