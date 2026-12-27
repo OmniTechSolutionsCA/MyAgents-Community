@@ -153,6 +153,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.DeleteFileTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.DeleteFileTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.DeleteFileTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.DeleteFileTool.yml\" sourcestartlinenumber=\"1\">Deletes a file or directory inside the ambient execution environment workspace (RFC 0020 §5.7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Agents.EmptyResponseGuardrailPolicy.yml",
       "output": {
         ".html": {
@@ -164,6 +178,48 @@
       "IsMRef": true,
       "Title": "MyAgents.Agents.EmptyResponseGuardrailPolicy",
       "Summary": "<p sourcefile=\"api/MyAgents.Agents.EmptyResponseGuardrailPolicy.yml\" sourcestartlinenumber=\"1\">Flags turns whose combined output is empty or contains nothing but whitespace.\nThis policy is always included in the default <xref href=\"MyAgents.Agents.GuardrailsFeature\" data-throw-if-not-resolved=\"false\"></xref> configuration.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.EnvironmentToolApproval.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.EnvironmentToolApproval.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.EnvironmentToolApproval",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.EnvironmentToolApproval.yml\" sourcestartlinenumber=\"1\">Explicit application posture for the built-in environment tools (RFC 0020 §5.7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.EnvironmentToolsFeature.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.EnvironmentToolsFeature.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.EnvironmentToolsFeature",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.EnvironmentToolsFeature.yml\" sourcestartlinenumber=\"1\">Agent feature that contributes the RFC 0020 built-in environment tools on request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.EnvironmentToolsServiceExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.EnvironmentToolsServiceExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.EnvironmentToolsServiceExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.EnvironmentToolsServiceExtensions.yml\" sourcestartlinenumber=\"1\">Registration helpers for the built-in environment tools and their approval posture.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -349,6 +405,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.ListFilesTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.ListFilesTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.ListFilesTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.ListFilesTool.yml\" sourcestartlinenumber=\"1\">Lists files inside the ambient execution environment workspace (RFC 0020 §5.7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Agents.LoggingFeature.yml",
       "output": {
         ".html": {
@@ -513,7 +583,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Agents.MultiModelRoutingChatClient",
-      "Summary": "<p sourcefile=\"api/MyAgents.Agents.MultiModelRoutingChatClient.yml\" sourcestartlinenumber=\"1\">Adaptive multi-model routing and token/cost optimizing chat client.\nRoutes turns between Economy, Standard, and Advanced models based on prompt complexity,\ncascades to fallback models on failure, and tracks tokens and dollar spend against budgets.</p>\n"
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.MultiModelRoutingChatClient.yml\" sourcestartlinenumber=\"1\">Adaptive multi-model routing and token/cost optimizing chat client.\nRoutes turns between Economy, Standard, and Advanced models based on prompt complexity,\ncascades to fallback models on failure for non-streaming requests, and tracks tokens and\ndollar spend against session and per-turn budgets. Streaming requests enforce the same\nsession and per-turn quotas but do not perform a fallback cascade.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -601,6 +671,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.ReadFileTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.ReadFileTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.ReadFileTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.ReadFileTool.yml\" sourcestartlinenumber=\"1\">Reads a file inside the ambient execution environment workspace (RFC 0020 §5.7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Agents.RoutingException.yml",
       "output": {
         ".html": {
@@ -612,6 +696,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Agents.RoutingException",
       "Summary": "<p sourcefile=\"api/MyAgents.Agents.RoutingException.yml\" sourcestartlinenumber=\"1\">Thrown when <xref href=\"MyAgents.Agents.CapabilityRouter\" data-throw-if-not-resolved=\"false\"></xref> cannot match the LLM response to any\nregistered agent and no fallback policy is configured.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.RunCommandTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.RunCommandTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.RunCommandTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.RunCommandTool.yml\" sourcestartlinenumber=\"1\">Runs a command inside the ambient execution environment (RFC 0020 §5.7).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1032,6 +1130,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Agents.WebSearch",
       "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Agents.WriteFileTool.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Agents.WriteFileTool.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Agents.WriteFileTool",
+      "Summary": "<p sourcefile=\"api/MyAgents.Agents.WriteFileTool.yml\" sourcestartlinenumber=\"1\">Writes a file inside the ambient execution environment workspace (RFC 0020 §5.7).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1721,6 +1833,468 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.EnvironmentCoreServiceExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.EnvironmentCoreServiceExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.EnvironmentCoreServiceExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.EnvironmentCoreServiceExtensions.yml\" sourcestartlinenumber=\"1\">Service registration helpers for execution environment operations.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandCapabilities.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandCapabilities.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandCapabilities",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandCapabilities.yml\" sourcestartlinenumber=\"1\">Optional operations an <xref href=\"MyAgents.Core.Environments.ICommandRunner\" data-throw-if-not-resolved=\"false\"></xref> supports (RFC 0020 §5.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandOutputChannel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandOutputChannel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandOutputChannel",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandOutputChannel.yml\" sourcestartlinenumber=\"1\">Which output stream a chunk came from.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandOutputChunk.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandOutputChunk.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandOutputChunk",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandOutputChunk.yml\" sourcestartlinenumber=\"1\">One streamed output chunk from an <xref href=\"MyAgents.Core.Environments.ICommandJob\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandResult",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandResult.yml\" sourcestartlinenumber=\"1\">Result of a command started with an <xref href=\"MyAgents.Core.Environments.ICommandRunner\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandSpec.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandSpec.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandSpec",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandSpec.yml\" sourcestartlinenumber=\"1\">Describes one command to run inside an execution environment.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.CommandTermination.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.CommandTermination.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.CommandTermination",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.CommandTermination.yml\" sourcestartlinenumber=\"1\">How a command ended (RFC 0020 §5.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentBindingStatus.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentBindingStatus.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentBindingStatus",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentBindingStatus.yml\" sourcestartlinenumber=\"1\">Lifecycle state of a durable environment binding.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentCapabilities.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentCapabilities.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentCapabilities",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentCapabilities.yml\" sourcestartlinenumber=\"1\">Capabilities a provider declares so the coordinator only uses operations it supports (RFC 0019).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentCheckpointRef.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentCheckpointRef.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentCheckpointRef",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentCheckpointRef.yml\" sourcestartlinenumber=\"1\">A provider-made, restorable capture of an environment.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentCheckpointUnavailableException.yml\" sourcestartlinenumber=\"1\">Thrown by a provider when a referenced environment checkpoint no longer exists. Permanent, non-retryable.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentFailureCodes.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentFailureCodes.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentFailureCodes",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentFailureCodes.yml\" sourcestartlinenumber=\"1\">Stable failure codes recorded when an execution environment operation fails a run.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentFileInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentFileInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentFileInfo",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentFileInfo.yml\" sourcestartlinenumber=\"1\">Metadata for an environment file or directory.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentFileKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentFileKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentFileKind",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentFileKind.yml\" sourcestartlinenumber=\"1\">Kind of an entry in the environment workspace.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentFileTooLargeException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentFileTooLargeException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentFileTooLargeException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentFileTooLargeException.yml\" sourcestartlinenumber=\"1\">Thrown when <xref href=\"MyAgents.Core.Environments.IEnvironmentFileSystem.ReadAsync(System.String%2cSystem.Int64%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> would read past the caller's byte cap.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentIsolation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentIsolation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentIsolation",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentIsolation.yml\" sourcestartlinenumber=\"1\">Isolation level provided by an execution environment (RFC 0020 §5.1).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentIsolationException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentIsolationException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentIsolationException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentIsolationException.yml\" sourcestartlinenumber=\"1\">Thrown when command execution is refused because the environment's isolation is below the configured minimum.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentPathException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentPathException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentPathException",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentPathException.yml\" sourcestartlinenumber=\"1\">Thrown when an environment path would leave the workspace or is not a valid environment path.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentProbe.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentProbe.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentProbe",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentProbe.yml\" sourcestartlinenumber=\"1\">Result of probing the provider for a live handle.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.EnvironmentSpec.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.EnvironmentSpec.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.EnvironmentSpec",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.EnvironmentSpec.yml\" sourcestartlinenumber=\"1\">Describes the environment a run asks its provider to acquire.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentBinding.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentBinding.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.ExecutionEnvironmentBinding",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.ExecutionEnvironmentBinding.yml\" sourcestartlinenumber=\"1\">Durable record linking a run (or workflow session) to its execution environment: provider handle, checkpoint\nreferences, status, and the lease fencing token that last wrote it (RFC 0019 §5.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.ExecutionEnvironmentContext",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.ExecutionEnvironmentContext.yml\" sourcestartlinenumber=\"1\">Ambient access to the current run's environment. Set by the worker around handler execution so tool calls in the\nturn can reach their environment without threading it through every tool signature.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.ExecutionEnvironmentExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.ExecutionEnvironmentExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.ExecutionEnvironmentExtensions.yml\" sourcestartlinenumber=\"1\">Convenience accessors for <xref href=\"MyAgents.Core.Environments.IExecutionEnvironment\" data-throw-if-not-resolved=\"false\"></xref> features (RFC 0020 §5.1).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.ICommandJob.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.ICommandJob.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.ICommandJob",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.ICommandJob.yml\" sourcestartlinenumber=\"1\">A long-running command keyed by its operation ID.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.ICommandRunner.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.ICommandRunner.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.ICommandRunner",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.ICommandRunner.yml\" sourcestartlinenumber=\"1\">Runs commands and jobs inside an execution environment.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.IEnvironmentFileSystem.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.IEnvironmentFileSystem.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.IEnvironmentFileSystem",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.IEnvironmentFileSystem.yml\" sourcestartlinenumber=\"1\">Workspace-confined file operations for an execution environment (RFC 0020 §5.3).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironment.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironment.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.IExecutionEnvironment",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.IExecutionEnvironment.yml\" sourcestartlinenumber=\"1\">What a tool sees while its run executes (RFC 0019 §5.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.IExecutionEnvironmentProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.IExecutionEnvironmentProvider.yml\" sourcestartlinenumber=\"1\">Adapter over one sandbox/workspace provider. Implementations keep no durable state; the binding does.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.IExecutionEnvironmentServiceProvider.yml\" sourcestartlinenumber=\"1\">Optional seam for providers that expose feature implementations through <xref href=\"MyAgents.Core.Environments.IExecutionEnvironment.GetService(System.Type%2cSystem.Object)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.IExecutionEnvironmentStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.IExecutionEnvironmentStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.IExecutionEnvironmentStore.yml\" sourcestartlinenumber=\"1\">Pluggable persistence boundary for environment bindings.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.InMemoryExecutionEnvironmentStore.yml\" sourcestartlinenumber=\"1\">In-memory <xref href=\"MyAgents.Core.Environments.IExecutionEnvironmentStore\" data-throw-if-not-resolved=\"false\"></xref> for development, single-process hosts, and deterministic tests.\nSame precedent as MyAgents.Core.Execution.InMemoryRunTraceSink.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments.LocalExecutionEnvironmentProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.yml\" sourcestartlinenumber=\"1\">Local-directory reference execution environment provider (RFC 0019 Q1 / RFC 0020 Q1). Each run gets a workspace\ndirectory under the configured root; capture copies the workspace to a provider-owned snapshot directory, restore\nreplaces the workspace from a snapshot, and suspend pauses it with a marker file. Intended for development and as a\nrunnable reference, not for untrusted code: <xref href=\"MyAgents.Core.Environments.LocalExecutionEnvironmentProvider.Isolation\" data-throw-if-not-resolved=\"false\"></xref> is <xref href=\"MyAgents.Core.Environments.EnvironmentIsolation.None\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Environments.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Environments.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Environments",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Core.Execution.AgentRunAdmissionRejectedException.yml",
       "output": {
         ".html": {
@@ -2068,6 +2642,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Execution.AgentTurnCheckpoint",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpoint.yml\" sourcestartlinenumber=\"1\">Serializable, provider-neutral snapshot of an in-progress conversational turn\ncaptured at a tool-round boundary or when suspended for human-in-the-loop approval.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointBoundary.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Execution.AgentTurnCheckpointBoundary.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Execution.AgentTurnCheckpointBoundary",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Execution.AgentTurnCheckpointBoundary.yml\" sourcestartlinenumber=\"1\">Identifies which kind of boundary produced an <xref href=\"MyAgents.Core.Execution.AgentTurnCheckpoint\" data-throw-if-not-resolved=\"false\"></xref> (RFC 0019 §5.2).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3047,7 +3635,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Core.Memory.TenantScopedMemoryStore",
-      "Summary": "<p sourcefile=\"api/MyAgents.Core.Memory.TenantScopedMemoryStore.yml\" sourcestartlinenumber=\"1\">Decorator over <xref href=\"MyAgents.Core.Memory.IMemoryStore\" data-throw-if-not-resolved=\"false\"></xref> that transparently partitions every namespace\nunder <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory access.</p>\n"
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Memory.TenantScopedMemoryStore.yml\" sourcestartlinenumber=\"1\">Decorator over <xref href=\"MyAgents.Core.Memory.IMemoryStore\" data-throw-if-not-resolved=\"false\"></xref> that transparently partitions every namespace\nunder a case-folding-safe <code>tenant:{hexTenantId}:{namespace}</code> prefix to prevent cross-tenant memory access.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3677,7 +4265,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "MyAgents.Core.TokenBudgetTrimmer",
-      "Summary": "<p sourcefile=\"api/MyAgents.Core.TokenBudgetTrimmer.yml\" sourcestartlinenumber=\"1\">Trimmer that ensures the total token count for a conversation stays within\na specified budget. System messages are never removed and always count\ntoward the budget; non‑system messages are dropped oldest‑first until the\nremaining history fits.</p>\n"
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.TokenBudgetTrimmer.yml\" sourcestartlinenumber=\"1\">Trimmer that ensures the total token count for a conversation stays within\na specified budget. System messages are never removed and always count\ntoward the budget; non‑system messages are dropped oldest‑first until the\nremaining history fits. Remaining messages keep their original relative\norder, so system messages stay at their original position.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3888,6 +4476,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Core.Tools.DelegateTool",
       "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.DelegateTool.yml\" sourcestartlinenumber=\"1\">An <xref href=\"MyAgents.Core.Tools.ITool\" data-throw-if-not-resolved=\"false\"></xref> implementation backed by a C# <xref href=\"System.Delegate\" data-throw-if-not-resolved=\"false\"></xref> (such as a method, lambda, or local function)\nwith automatic JSON schema generation, compiled invocation, and zero-reflection argument deserialization.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Core.Tools.EnvironmentProcessRunner.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Core.Tools.EnvironmentProcessRunner.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Core.Tools.EnvironmentProcessRunner",
+      "Summary": "<p sourcefile=\"api/MyAgents.Core.Tools.EnvironmentProcessRunner.yml\" sourcestartlinenumber=\"1\"><xref href=\"MyAgents.Core.Tools.IProcessRunner\" data-throw-if-not-resolved=\"false\"></xref> adapter that routes commands into the ambient execution environment (RFC 0020 §5.8).\nWithout an ambient environment it fails closed unless host fallback was explicitly configured.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -6873,6 +7475,118 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.EnvironmentCapturePolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.EnvironmentCapturePolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.EnvironmentCapturePolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.EnvironmentCapturePolicy.yml\" sourcestartlinenumber=\"1\">When the coordinator captures an environment checkpoint around a turn checkpoint (RFC 0019 §5.4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.EnvironmentSuspendPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.yml\" sourcestartlinenumber=\"1\">What the worker does with a live environment when a run pauses for input (RFC 0019 §5.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.EnvironmentTerminalPolicy",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.yml\" sourcestartlinenumber=\"1\">What the worker does with a live environment when a run reaches a terminal state (RFC 0019 §5.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.yml\" sourcestartlinenumber=\"1\">Fluent registration for execution environment support on the hosted run worker (RFC 0019 §5.3).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator.yml\" sourcestartlinenumber=\"1\">Coordinates durable execution environment bindings for worker runs (RFC 0019): lazy acquisition, ownership via the\nrun lease's fencing token, checkpoint pairing, and suspend/terminal lifecycle actions.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ExecutionEnvironmentOptions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ExecutionEnvironmentOptions.yml\" sourcestartlinenumber=\"1\">Settings for durable execution environment coordination in the hosted run worker.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentReaper.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentReaper.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ExecutionEnvironmentReaper",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ExecutionEnvironmentReaper.yml\" sourcestartlinenumber=\"1\">Reconciles open execution environment bindings against durable run state (RFC 0019 §5.6): releases environments of\nterminal or unknown runs, finishes interrupted releases, applies the waiting suspend policy when a worker crashed\nbefore doing so, and deletes checkpoints no committed agent checkpoint references.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions.yml\" sourcestartlinenumber=\"1\">Dependency-injection registration for durable execution environments.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresAgentRunBackend.yml",
       "output": {
         ".html": {
@@ -6898,6 +7612,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore",
       "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresAgentScheduleStore.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed durable <xref href=\"MyAgents.Core.Execution.IAgentScheduleStore\" data-throw-if-not-resolved=\"false\"></xref> supporting multi-node horizontal\nscaling with atomic compare-and-swap watermark advancement.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresExecutionEnvironmentStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Postgres.PostgresExecutionEnvironmentStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Postgres.PostgresExecutionEnvironmentStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Postgres.PostgresExecutionEnvironmentStore.yml\" sourcestartlinenumber=\"1\">PostgreSQL-backed durable execution environment binding store (RFC 0019 §5.3). Owns its table\n<code>agent_run_environments</code> and its own <code>environments</code> schema version row.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -6982,6 +7710,20 @@
       "IsMRef": true,
       "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore",
       "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteAgentScheduleStore.yml\" sourcestartlinenumber=\"1\">SQLite-backed durable store for recurring UTC agent run schedules.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteExecutionEnvironmentStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Runtime.Workers.Sqlite.SqliteExecutionEnvironmentStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Runtime.Workers.Sqlite.SqliteExecutionEnvironmentStore",
+      "Summary": "<p sourcefile=\"api/MyAgents.Runtime.Workers.Sqlite.SqliteExecutionEnvironmentStore.yml\" sourcestartlinenumber=\"1\">SQLite-backed durable execution environment binding store (RFC 0019 §5.3). Owns its table\n<code>agent_run_environments</code> and its own <code>environments</code> schema version row.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7111,6 +7853,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.EnvironmentConformanceResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.EnvironmentConformanceResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.EnvironmentConformanceResult",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.EnvironmentConformanceResult.yml\" sourcestartlinenumber=\"1\">Outcome of one framework-neutral environment conformance scenario.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.EnvironmentOperationsConformance.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.EnvironmentOperationsConformance.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.EnvironmentOperationsConformance",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.EnvironmentOperationsConformance.yml\" sourcestartlinenumber=\"1\">Framework-neutral RFC 0020 conformance scenarios that any execution environment provider can run under its test\nframework of choice.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/MyAgents.Testing.FakeAgentSession.yml",
       "output": {
         ".html": {
@@ -7122,6 +7892,62 @@
       "IsMRef": true,
       "Title": "MyAgents.Testing.FakeAgentSession",
       "Summary": "<p sourcefile=\"api/MyAgents.Testing.FakeAgentSession.yml\" sourcestartlinenumber=\"1\">A test-friendly <xref href=\"MyAgents.Core.IAgentSession\" data-throw-if-not-resolved=\"false\"></xref> that wraps an <xref href=\"MyAgents.Testing.InMemoryAgent\" data-throw-if-not-resolved=\"false\"></xref>\nand exposes all invocation records for assertion.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.FakeCommandInvocation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.FakeCommandInvocation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.FakeCommandInvocation",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.FakeCommandInvocation.yml\" sourcestartlinenumber=\"1\">One command invocation recorded by <xref href=\"MyAgents.Testing.FakeExecutionEnvironment\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.FakeEnvironmentCall.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.FakeEnvironmentCall.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.FakeEnvironmentCall",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.FakeEnvironmentCall.yml\" sourcestartlinenumber=\"1\">One call recorded by <xref href=\"MyAgents.Testing.FakeExecutionEnvironmentProvider\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.FakeExecutionEnvironment.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.FakeExecutionEnvironment.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.FakeExecutionEnvironment",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.FakeExecutionEnvironment.yml\" sourcestartlinenumber=\"1\">Scripted in-memory execution environment for tool, job, and RFC 0020 tests (RFC 0020 §5.9). Implements the file\nsystem and command runner features in memory, records every command, and can leave jobs pending so tests can\nexercise reattachment and restore paths without processes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/MyAgents.Testing.FakeExecutionEnvironmentProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/MyAgents.Testing.FakeExecutionEnvironmentProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "MyAgents.Testing.FakeExecutionEnvironmentProvider",
+      "Summary": "<p sourcefile=\"api/MyAgents.Testing.FakeExecutionEnvironmentProvider.yml\" sourcestartlinenumber=\"1\">Deterministic in-memory execution environment provider for tests (RFC 0019 §5.3). Models capability combinations,\nprovider-side state and checkpoints, and injects failures per operation so tests can crash between any two steps.</p>\n"
     },
     {
       "type": "ManagedReference",

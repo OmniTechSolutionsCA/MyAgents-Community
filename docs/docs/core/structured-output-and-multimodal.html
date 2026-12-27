@@ -121,9 +121,10 @@ foreach (var finding in review.Value.Findings)
 <p><code>StructuredOutputMiddleware&lt;T&gt;</code> automatically:</p>
 <ol>
 <li>Attaches <code>AgentResponseFormat.ForType&lt;T&gt;</code> to every turn's <code>TurnCapabilities</code>.</li>
-<li>Strips surrounding markdown code fences if present.</li>
-<li>Validates that the output deserializes cleanly into <code>T</code>.</li>
-<li>If deserialization fails, appends a correction prompt containing the <code>JsonException</code> details and retries up to <code>maxValidationRetries</code> times.</li>
+<li>Normalizes provider and local failures into explicit outcomes: <code>schema_enforcement_failed</code>, <code>truncated</code> (<code>max_tokens</code> / <code>finish_reason: length</code>), <code>refusal</code> (<code>content_filter</code>), <code>provider_rejected</code> (for example Bedrock HTTP 400), <code>provider_stream_error</code>, <code>empty_output</code>, and <code>json_mismatch</code>.</li>
+<li>Strips surrounding markdown code fences if present and validates that the output deserializes cleanly into <code>T</code>.</li>
+<li>Discards failed provider responses from retry history for provider enforcement failures, truncation, refusals, stream/provider errors, and empty output; local JSON mismatches keep the response and append a correction prompt containing the <code>JsonException</code> details. Retries run up to <code>maxValidationRetries</code> times, and an exhausted empty or <code>null</code>-deserialized response fails explicitly instead of falling through.</li>
+<li>Aggregates token usage, duration, tool calls, and elided tool-output characters across every attempt in the returned telemetry (or the final exception's <code>Data</code> entries) and records attempt/failure summaries for observability. Streaming turns validate and retry through the same path and yield the validated result once complete.</li>
 </ol>
 <pre><code class="lang-csharp">using MyAgents.Agents;
 using MyAgents.Core;

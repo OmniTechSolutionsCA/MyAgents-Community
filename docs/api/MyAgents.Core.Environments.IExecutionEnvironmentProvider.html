@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IExecutionEnvironmentProvider | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IExecutionEnvironmentProvider | MyAgents Community Documentation ">
+      
+      <meta name="description" content="Adapter over one sandbox/workspace provider. Implementations keep no durable state; the binding does.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/new/main/apiSpec/new?filename=MyAgents_Core_Environments_IExecutionEnvironmentProvider.md&amp;value=---%0Auid%3A%20MyAgents.Core.Environments.IExecutionEnvironmentProvider%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider">
+
+
+
+  <h1 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider" class="text-break">
+    <span dir="auto">Interface IExecutionEnvironmentProvider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L103"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">MyAgents</span>.<a class="xref" href="MyAgents.Core.html">Core</a>.<a class="xref" href="MyAgents.Core.Environments.html">Environments</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>MyAgents.Core.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Adapter over one sandbox/workspace provider. Implementations keep no durable state; the binding does.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IExecutionEnvironmentProvider</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_Capabilities_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.Capabilities*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_Capabilities" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.Capabilities">
+    <span dir="auto">Capabilities</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L109"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional operations this provider supports.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">EnvironmentCapabilities Capabilities { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentCapabilities.html">EnvironmentCapabilities</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_Isolation_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.Isolation*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_Isolation" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.Isolation">
+    <span dir="auto">Isolation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Isolation level of environments from this provider (RFC 0020 §5.1).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">EnvironmentIsolation Isolation { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html">EnvironmentIsolation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ProviderId_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ProviderId*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ProviderId" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ProviderId">
+    <span dir="auto">ProviderId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stable provider identifier.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">string ProviderId { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_AcquireAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.AcquireAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_AcquireAsync_MyAgents_Core_Environments_EnvironmentSpec_System_String_MyAgents_Core_Environments_EnvironmentCheckpointRef_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.AcquireAsync(MyAgents.Core.Environments.EnvironmentSpec,System.String,MyAgents.Core.Environments.EnvironmentCheckpointRef,System.Threading.CancellationToken)">
+    <span dir="auto">AcquireAsync(EnvironmentSpec, string, EnvironmentCheckpointRef?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L115"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates (or restores from <code class="paramref">from</code>) an environment. Must be idempotent on <code class="paramref">clientKey</code> when <a class="xref" href="MyAgents.Core.Environments.EnvironmentCapabilities.html#MyAgents_Core_Environments_EnvironmentCapabilities_LookupByKey">LookupByKey</a> is declared.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;string&gt; AcquireAsync(EnvironmentSpec spec, string clientKey, EnvironmentCheckpointRef? from, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>spec</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentSpec.html">EnvironmentSpec</a></dt>
+    <dd></dd>
+    <dt><code>clientKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>from</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointRef.html">EnvironmentCheckpointRef</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_CaptureAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.CaptureAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_CaptureAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.CaptureAsync(System.String,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">CaptureAsync(string, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L128"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Captures the current state of <code class="paramref">handle</code> as a restorable checkpoint.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;EnvironmentCheckpointRef&gt; CaptureAsync(string handle, string label, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>label</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointRef.html">EnvironmentCheckpointRef</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_DeleteCheckpointAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.DeleteCheckpointAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_DeleteCheckpointAsync_MyAgents_Core_Environments_EnvironmentCheckpointRef_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.DeleteCheckpointAsync(MyAgents.Core.Environments.EnvironmentCheckpointRef,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteCheckpointAsync(EnvironmentCheckpointRef, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L149"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes a provider checkpoint that no committed agent checkpoint references.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask DeleteCheckpointAsync(EnvironmentCheckpointRef checkpoint, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>checkpoint</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointRef.html">EnvironmentCheckpointRef</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_FindAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.FindAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_FindAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.FindAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">FindAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L122"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Finds the environment previously acquired with <code class="paramref">clientKey</code>, if the provider supports lookup by key.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;string?&gt; FindAsync(string clientKey, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>clientKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ProbeAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ProbeAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ProbeAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ProbeAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ProbeAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L125"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reports whether <code class="paramref">handle</code> is running, suspended, or gone.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;EnvironmentProbe&gt; ProbeAsync(string handle, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="MyAgents.Core.Environments.EnvironmentProbe.html">EnvironmentProbe</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ReleaseAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ReleaseAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ReleaseAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ReleaseAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ReleaseAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L146"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Releases the environment. Must be idempotent when the handle is already gone.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask ReleaseAsync(string handle, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_RestoreAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.RestoreAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_RestoreAsync_System_String_MyAgents_Core_Environments_EnvironmentCheckpointRef_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.RestoreAsync(System.String,MyAgents.Core.Environments.EnvironmentCheckpointRef,System.Threading.CancellationToken)">
+    <span dir="auto">RestoreAsync(string, EnvironmentCheckpointRef, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L134"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Rolls a live environment back to <code class="paramref">checkpoint</code> in place.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask RestoreAsync(string handle, EnvironmentCheckpointRef checkpoint, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>checkpoint</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentCheckpointRef.html">EnvironmentCheckpointRef</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ResumeAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ResumeAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_ResumeAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.ResumeAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ResumeAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L143"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resumes a suspended environment.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask ResumeAsync(string handle, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_SuspendAsync_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.SuspendAsync*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Environments_IExecutionEnvironmentProvider_SuspendAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Environments.IExecutionEnvironmentProvider.SuspendAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">SuspendAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L140"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Pauses a live environment with its memory/state kept.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask SuspendAsync(string handle, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Environments/EnvironmentContracts.cs/#L103" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <a class="omni-credit" href="https://omnitechnologysolutions.tech/">Maintained by Omni Technology Solutions</a> <span>Made with <a href="https://dotnet.github.io/docfx">DocFX</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

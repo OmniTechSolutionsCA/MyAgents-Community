@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class TenantScopedMemoryStore | MyAgents Community Documentation ">
       
-      <meta name="description" content="Decorator over  that transparently partitions every namespace under tenant:{TenantId}:{namespace} to prevent cross-tenant memory access.">
+      <meta name="description" content="Decorator over  that transparently partitions every namespace under a case-folding-safe tenant:{hexTenantId}:{namespace} prefix to prevent cross-tenant memory access.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -96,7 +96,7 @@
 
   <h1 id="MyAgents_Core_Memory_TenantScopedMemoryStore" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore" class="text-break">
     <span dir="auto">Class TenantScopedMemoryStore</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L9"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L10"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -105,12 +105,12 @@
   </div>
 
   <div class="markdown summary"><p>Decorator over <a class="xref" href="MyAgents.Core.Memory.IMemoryStore.html">IMemoryStore</a> that transparently partitions every namespace
-under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory access.</p>
+under a case-folding-safe <code>tenant:{hexTenantId}:{namespace}</code> prefix to prevent cross-tenant memory access.</p>
 </div>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class TenantScopedMemoryStore : IMemoryStore</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class TenantScopedMemoryStore : IMemoryStore, IMemoryStoreChangeNotifier</code></pre>
   </div>
 
 
@@ -128,6 +128,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
     <dt>Implements</dt>
     <dd>
       <div><a class="xref" href="MyAgents.Core.Memory.IMemoryStore.html">IMemoryStore</a></div>
+      <div><a class="xref" href="MyAgents.Core.Memory.IMemoryStoreChangeNotifier.html">IMemoryStoreChangeNotifier</a></div>
     </dd>
   </dl>
 
@@ -168,7 +169,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore__ctor_MyAgents_Core_Memory_IMemoryStore_MyAgents_Core_Security_AgentTenantContext_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.#ctor(MyAgents.Core.Memory.IMemoryStore,MyAgents.Core.Security.AgentTenantContext)">
     <span dir="auto">TenantScopedMemoryStore(IMemoryStore, AgentTenantContext)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wraps an <a class="xref" href="MyAgents.Core.Memory.IMemoryStore.html">IMemoryStore</a> with namespace isolation for <code class="paramref">tenantContext</code>.</p>
@@ -202,7 +203,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore__ctor_MyAgents_Core_Memory_IMemoryStore_System_String_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.#ctor(MyAgents.Core.Memory.IMemoryStore,System.String)">
     <span dir="auto">TenantScopedMemoryStore(IMemoryStore, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wraps an <a class="xref" href="MyAgents.Core.Memory.IMemoryStore.html">IMemoryStore</a> with namespace isolation for <code class="paramref">tenantId</code>.</p>
@@ -240,7 +241,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_TenantId" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.TenantId">
     <span dir="auto">TenantId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The tenant identifier enforced by this decorator.</p>
@@ -276,7 +277,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_ClearAsync_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.ClearAsync(System.String,System.Threading.CancellationToken)">
     <span dir="auto">ClearAsync(string, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L77"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes all entries in the given namespace.</p>
@@ -315,7 +316,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_DeleteAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.DeleteAsync(System.String,System.String,System.Threading.CancellationToken)">
     <span dir="auto">DeleteAsync(string, string, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Deletes a specific entry. No-op if not found.</p>
@@ -356,7 +357,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_GetAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.GetAsync(System.String,System.String,System.Threading.CancellationToken)">
     <span dir="auto">GetAsync(string, string, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Retrieves an entry by namespace and key, or returns null if not found.</p>
@@ -397,7 +398,7 @@ under <code>tenant:{TenantId}:{namespace}</code> to prevent cross-tenant memory 
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_SearchAsync_System_String_System_String_System_Int32_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.SearchAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">SearchAsync(string, string?, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns all entries in the given namespace whose content contains <code class="paramref">query</code> (case-insensitive).
@@ -441,7 +442,7 @@ When <code class="paramref">query</code> is null or empty, returns all entries i
 
   <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_SetAsync_MyAgents_Core_Memory_MemoryEntry_System_Threading_CancellationToken_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.SetAsync(MyAgents.Core.Memory.MemoryEntry,System.Threading.CancellationToken)">
     <span dir="auto">SetAsync(MemoryEntry, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stores or replaces an entry identified by namespace + key.</p>
@@ -476,11 +477,49 @@ When <code class="paramref">query</code> is null or empty, returns all entries i
 
 
 
+  <a id="MyAgents_Core_Memory_TenantScopedMemoryStore_Subscribe_" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.Subscribe*" data-overload></a>
+
+  <h3 id="MyAgents_Core_Memory_TenantScopedMemoryStore_Subscribe_System_Action_MyAgents_Core_Memory_MemoryStoreChangedEvent__" data-uid="MyAgents.Core.Memory.TenantScopedMemoryStore.Subscribe(System.Action{MyAgents.Core.Memory.MemoryStoreChangedEvent})">
+    <span dir="auto">Subscribe(Action&lt;MemoryStoreChangedEvent&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L83"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a listener invoked whenever an entry is stored, deleted, or a namespace is cleared.
+Disposing the returned token unregisters the listener.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IDisposable Subscribe(Action&lt;MemoryStoreChangedEvent&gt; listener)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>listener</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="MyAgents.Core.Memory.MemoryStoreChangedEvent.html">MemoryStoreChangedEvent</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L9" class="edit-link">Edit this page</a>
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Core/Memory/TenantScopedMemoryStore.cs/#L10" class="edit-link">Edit this page</a>
         </div>
 
 

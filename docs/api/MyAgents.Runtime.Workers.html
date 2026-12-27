@@ -171,9 +171,55 @@ checkpointing and exact asynchronous suspend/resume on <a class="xref" href="MyA
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+      <dd><p>Fluent registration for execution environment support on the hosted run worker (RFC 0019 §5.3).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentCoordinator.html">ExecutionEnvironmentCoordinator</a></dt>
+      <dd><p>Coordinates durable execution environment bindings for worker runs (RFC 0019): lazy acquisition, ownership via the
+run lease's fencing token, checkpoint pairing, and suspend/terminal lifecycle actions.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentOptions.html">ExecutionEnvironmentOptions</a></dt>
+      <dd><p>Settings for durable execution environment coordination in the hosted run worker.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentReaper.html">ExecutionEnvironmentReaper</a></dt>
+      <dd><p>Reconciles open execution environment bindings against durable run state (RFC 0019 §5.6): releases environments of
+terminal or unknown runs, finishes interrupted releases, applies the waiting suspend policy when a worker crashed
+before doing so, and deletes checkpoints no committed agent checkpoint references.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentServiceCollectionExtensions.html">ExecutionEnvironmentServiceCollectionExtensions</a></dt>
+      <dd><p>Dependency-injection registration for durable execution environments.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="MyAgents.Runtime.Workers.WorkflowAgentRunHandler-1.html">WorkflowAgentRunHandler&lt;TState&gt;</a></dt>
       <dd><p>Adapts a typed <a class="xref" href="MyAgents.Core.Workflows.IWorkflow-1.html">IWorkflow&lt;TState&gt;</a> to the queue worker contract, including
 human-input and tool-approval pauses.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentCapturePolicy.html">EnvironmentCapturePolicy</a></dt>
+      <dd><p>When the coordinator captures an environment checkpoint around a turn checkpoint (RFC 0019 §5.4).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.html">EnvironmentSuspendPolicy</a></dt>
+      <dd><p>What the worker does with a live environment when a run pauses for input (RFC 0019 §5.6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html">EnvironmentTerminalPolicy</a></dt>
+      <dd><p>What the worker does with a live environment when a run reaches a terminal state (RFC 0019 §5.6).</p>
 </dd>
     </dl>
 

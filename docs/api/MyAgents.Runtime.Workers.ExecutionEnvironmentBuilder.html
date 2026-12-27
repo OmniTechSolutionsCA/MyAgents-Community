@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class ExecutionEnvironmentBuilder | MyAgents Community Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class ExecutionEnvironmentBuilder | MyAgents Community Documentation ">
+      
+      <meta name="description" content="Fluent registration for execution environment support on the hosted run worker (RFC 0019 &#167;5.3).">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/OmniTechSolutionsCA/MyAgents-Community/new/main/apiSpec/new?filename=MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder.md&amp;value=---%0Auid%3A%20MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="MyAgents Community">
+            MyAgents Community
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder">
+
+
+
+  <h1 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder" class="text-break">
+    <span dir="auto">Class ExecutionEnvironmentBuilder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">MyAgents</span>.<span class="xref">Runtime</span>.<a class="xref" href="MyAgents.Runtime.Workers.html">Workers</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>MyAgents.Runtime.Workers.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Fluent registration for execution environment support on the hosted run worker (RFC 0019 §5.3).</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class ExecutionEnvironmentBuilder</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">ExecutionEnvironmentBuilder</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AllowUnisolatedCommands_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AllowUnisolatedCommands*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AllowUnisolatedCommands" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AllowUnisolatedCommands">
+    <span dir="auto">AllowUnisolatedCommands</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L66"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Explicitly permits commands in environments below <a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html#MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_MinimumIsolationForCommands">MinimumIsolationForCommands</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool AllowUnisolatedCommands { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_CapturePolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.CapturePolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_CapturePolicy" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.CapturePolicy">
+    <span dir="auto">CapturePolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Capture policy for turn checkpoints. Defaults to <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentCapturePolicy.html#MyAgents_Runtime_Workers_EnvironmentCapturePolicy_OnSuspend">OnSuspend</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentCapturePolicy CapturePolicy { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentCapturePolicy.html">EnvironmentCapturePolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_MinimumIsolationForCommands_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.MinimumIsolationForCommands*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_MinimumIsolationForCommands" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.MinimumIsolationForCommands">
+    <span dir="auto">MinimumIsolationForCommands</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Minimum isolation required before agent-issued commands run. Defaults to <a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html#MyAgents_Core_Environments_EnvironmentIsolation_Container">Container</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentIsolation MinimumIsolationForCommands { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentIsolation.html">EnvironmentIsolation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_RetainedDuration_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.RetainedDuration*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_RetainedDuration" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.RetainedDuration">
+    <span dir="auto">RetainedDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>How long <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html#MyAgents_Runtime_Workers_EnvironmentTerminalPolicy_Retain">Retain</a> keeps an environment.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public TimeSpan RetainedDuration { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_Spec_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.Spec*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_Spec" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.Spec">
+    <span dir="auto">Spec</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Environment spec acquired when a run first asks for its environment.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentSpec? Spec { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Core.Environments.EnvironmentSpec.html">EnvironmentSpec</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_SuspendPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.SuspendPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_SuspendPolicy" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.SuspendPolicy">
+    <span dir="auto">SuspendPolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Action applied when a run pauses for input. Defaults to <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.html#MyAgents_Runtime_Workers_EnvironmentSuspendPolicy_CaptureAndRelease">CaptureAndRelease</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentSuspendPolicy SuspendPolicy { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.html">EnvironmentSuspendPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_TerminalPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.TerminalPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_TerminalPolicy" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.TerminalPolicy">
+    <span dir="auto">TerminalPolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Action applied when a run reaches a terminal state. Defaults to <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html#MyAgents_Runtime_Workers_EnvironmentTerminalPolicy_Release">Release</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EnvironmentTerminalPolicy TerminalPolicy { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html">EnvironmentTerminalPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AddProvider_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AddProvider*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AddProvider_MyAgents_Core_Environments_IExecutionEnvironmentProvider_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AddProvider(MyAgents.Core.Environments.IExecutionEnvironmentProvider)">
+    <span dir="auto">AddProvider(IExecutionEnvironmentProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a provider instance.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder AddProvider(IExecutionEnvironmentProvider provider)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>provider</code> <a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentProvider.html">IExecutionEnvironmentProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AddProvider_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AddProvider*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_AddProvider__1" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.AddProvider``1">
+    <span dir="auto">AddProvider&lt;TProvider&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a provider type. The provider is resolved from dependency injection when the coordinator is built.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder AddProvider&lt;TProvider&gt;() where TProvider : class, IExecutionEnvironmentProvider</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TProvider</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseCapturePolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseCapturePolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseCapturePolicy_MyAgents_Runtime_Workers_EnvironmentCapturePolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseCapturePolicy(MyAgents.Runtime.Workers.EnvironmentCapturePolicy)">
+    <span dir="auto">UseCapturePolicy(EnvironmentCapturePolicy)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L122"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the turn capture policy.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseCapturePolicy(EnvironmentCapturePolicy policy)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>policy</code> <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentCapturePolicy.html">EnvironmentCapturePolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSpec_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSpec*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSpec_MyAgents_Core_Environments_EnvironmentSpec_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSpec(MyAgents.Core.Environments.EnvironmentSpec)">
+    <span dir="auto">UseSpec(EnvironmentSpec)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L105"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the environment spec acquired when a run first asks for its environment.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseSpec(EnvironmentSpec spec)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>spec</code> <a class="xref" href="MyAgents.Core.Environments.EnvironmentSpec.html">EnvironmentSpec</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSpec_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSpec*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSpec_System_String_System_String_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSpec(System.String,System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+    <span dir="auto">UseSpec(string, string, IReadOnlyDictionary&lt;string, string&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L115"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the environment spec from a provider ID and template.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseSpec(string providerId, string template, IReadOnlyDictionary&lt;string, string&gt;? options = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>providerId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>template</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseStore_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseStore*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseStore_MyAgents_Core_Environments_IExecutionEnvironmentStore_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseStore(MyAgents.Core.Environments.IExecutionEnvironmentStore)">
+    <span dir="auto">UseStore(IExecutionEnvironmentStore)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Uses the supplied store instance.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseStore(IExecutionEnvironmentStore store)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>store</code> <a class="xref" href="MyAgents.Core.Environments.IExecutionEnvironmentStore.html">IExecutionEnvironmentStore</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseStore_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseStore*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseStore__1" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseStore``1">
+    <span dir="auto">UseStore&lt;TStore&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Uses <code class="typeparamref">TStore</code> as the durable binding store, replacing any earlier store registration.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseStore&lt;TStore&gt;() where TStore : class, IExecutionEnvironmentStore</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TStore</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSuspendPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSuspendPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseSuspendPolicy_MyAgents_Runtime_Workers_EnvironmentSuspendPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseSuspendPolicy(MyAgents.Runtime.Workers.EnvironmentSuspendPolicy)">
+    <span dir="auto">UseSuspendPolicy(EnvironmentSuspendPolicy)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L129"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the waiting-for-input suspend policy.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseSuspendPolicy(EnvironmentSuspendPolicy policy)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>policy</code> <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentSuspendPolicy.html">EnvironmentSuspendPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseTerminalPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseTerminalPolicy*" data-overload></a>
+
+  <h3 id="MyAgents_Runtime_Workers_ExecutionEnvironmentBuilder_UseTerminalPolicy_MyAgents_Runtime_Workers_EnvironmentTerminalPolicy_" data-uid="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.UseTerminalPolicy(MyAgents.Runtime.Workers.EnvironmentTerminalPolicy)">
+    <span dir="auto">UseTerminalPolicy(EnvironmentTerminalPolicy)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L136"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the terminal policy.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ExecutionEnvironmentBuilder UseTerminalPolicy(EnvironmentTerminalPolicy policy)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>policy</code> <a class="xref" href="MyAgents.Runtime.Workers.EnvironmentTerminalPolicy.html">EnvironmentTerminalPolicy</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="MyAgents.Runtime.Workers.ExecutionEnvironmentBuilder.html">ExecutionEnvironmentBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/docs/update-github-pages/MyAgents.Runtime.Workers/ExecutionEnvironmentServiceCollectionExtensions.cs/#L11" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <a class="omni-credit" href="https://omnitechnologysolutions.tech/">Maintained by Omni Technology Solutions</a> <span>Made with <a href="https://dotnet.github.io/docfx">DocFX</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

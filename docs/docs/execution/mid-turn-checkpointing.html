@@ -163,6 +163,8 @@
 </tbody>
 </table>
 <p>The durable worker contract is <strong>at-least-once</strong>. For external writes, pass the operation ID from <code>AgentToolContext.Current?.OperationId</code> to a downstream API that supports idempotency keys. The downstream system must enforce deduplication for that key.</p>
+<h2 id="upgrades-and-mixed-versions">Upgrades and Mixed Versions</h2>
+<p>A checkpoint records its payload version. A node refuses to resume a checkpoint whose payload version is newer than it can read, instead of resuming it with unknown state dropped. Before resuming, the runtime validates the state recovery actually consumes: transcript structure and tool-call arguments, budget counters, pending-approval execution data, journal call identity/results, and non-blank operation ids. Metadata outside that path (for example a persisted decision marker or blank reduced-call ids) is tolerated, so a checkpoint written by the runtime remains resumable. Valid recorded operation ids in imported checkpoints are authoritative and carried into the resumed tool invocation; operation ids are opaque idempotency keys and may contain characters from the original session id. A durable run is retried under its retry policy, so a node running the newer packages can pick it up. Upgrade every worker before newer nodes start writing checkpoints that older ones might claim.</p>
 <h2 id="related-reading">Related Reading</h2>
 <ul>
 <li><a href="durable-runs.html">Durable Runs &amp; Batch Workers</a></li>
