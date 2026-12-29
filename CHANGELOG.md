@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Targets **2.4.3**.
 
 ### Fixed
+- **Scheduler occurrence idempotency keys depended on the process culture (#224).** `AgentRunSchedulerService.CreateOccurrenceIdempotencyKey` now formats the UTC occurrence with invariant culture, so the same schedule and UTC occurrence deduplicate across Gregorian and non-Gregorian locales and UTC-equivalent offsets. Existing canonical keys remain valid.
 - **Batch fan-in resumed a parent while a child retry was scheduled (#229).** `AgentBatchCoordinator.TryFanInAsync` now waits for every nonterminal state, including `RetryScheduled`, and resumes only after all children reach `Succeeded`, `Failed`, `Cancelled`, or `DeadlineExceeded`; the resume payload preserves every child's terminal outcome.
 
 ## [2.4.2] - 2026-12-29

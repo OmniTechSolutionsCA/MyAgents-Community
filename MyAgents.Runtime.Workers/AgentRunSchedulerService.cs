@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -180,6 +181,7 @@ public sealed class AgentRunSchedulerService : BackgroundService
     public static string CreateOccurrenceIdempotencyKey(string scheduleId, DateTimeOffset occurrenceUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
-        return $"schedule:{scheduleId}:{occurrenceUtc.ToUniversalTime():yyyyMMddTHHmm'Z'}";
+        var utc = occurrenceUtc.ToUniversalTime();
+        return $"schedule:{scheduleId}:{utc.ToString("yyyyMMdd'T'HHmm'Z'", CultureInfo.InvariantCulture)}";
     }
 }
