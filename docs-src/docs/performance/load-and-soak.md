@@ -27,8 +27,9 @@ is an accepted risk — recorded in RFC 0012 — that a leak slower than five mi
 the gate.
 
 Scenario size and thresholds are environment-overridable for local work (`MYAGENTS_LOAD_SCOPES`,
-`MYAGENTS_LOAD_RUNS_PER_SCOPE`, `MYAGENTS_SOAK_MINUTES`, `MYAGENTS_SOAK_RUNS_PER_SECOND`); every threshold lives in
-`LoadBudgets.cs` and elsewhere nowhere.
+`MYAGENTS_LOAD_RUNS_PER_SCOPE`, `MYAGENTS_SOAK_MINUTES`, `MYAGENTS_SOAK_RUNS_PER_SECOND`,
+`MYAGENTS_CLAIM_DEPTH_P50_FLOOR_MS`, `MYAGENTS_CLAIM_DEPTH_HEADROOM_MS`); every threshold lives in `LoadBudgets.cs`
+and elsewhere nowhere.
 
 ## What is asserted
 
@@ -36,7 +37,7 @@ Scenario size and thresholds are environment-overridable for local work (`MYAGEN
 | :--- | :--- |
 | Multi-tenant load — 50 scopes × 200 runs, 8 concurrent runs per worker | every run completes; each runs exactly once; the per-scope leased limit is never exceeded (sampled round-robin while the queue drains); submit/claim/complete p95 within budget; no run is left leased; the database holds exactly the submitted rows in a success state |
 | Idle queue | a poll that finds no work stays cheap — an empty deployment must not scan the backlog |
-| Claim cost vs queue depth | the same claim is measured at 200 and 2 000 queued runs in one run; a path that scans or sorts the queue fails on the ratio long before any latency ceiling |
+| Claim cost vs queue depth | the same claim is measured at 200 and 2 000 queued runs in one run; a path that scans or sorts the queue fails on the ratio long before any latency ceiling; a host-relative sanity bound catches an absolute regression without failing a uniformly slow host |
 | Control plane under load | pages walked with the keyset cursor while workers drain return every run exactly once, never a run that was not submitted, with page p95 within budget |
 | Soak — five minutes at a fixed arrival rate | no run executes twice, every accepted run completes, no row exists beyond what was submitted, no lease survives the drain, managed memory in the second half stays within the first half's budget |
 | Worker crash | a run claimed by a worker that disappears is claimed again after the lease expires, completes once, and the dead worker's stale lease cannot write a result |
@@ -99,6 +100,7 @@ hardware-independent checks therefore carry the gate:
 | :--- | :--- | :--- |
 | Every run completes, executes once, limits hold, no lease survives | yes | yes |
 | Claim cost at 200 vs 2 000 queued runs (ratio ≤ 3) | yes | yes |
+| Deep-claim sanity bound (max of 5 ms floor and shallow median + 5 ms headroom) | no | sanity only |
 | Throughput floor (40 runs/s) | calibrated per release | yes |
 | p95 ≤ 25 × p50 for claims and completions | yes | yes |
 | Pages cover every run exactly once | yes | yes |
