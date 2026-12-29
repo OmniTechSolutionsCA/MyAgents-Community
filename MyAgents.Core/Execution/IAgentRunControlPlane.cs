@@ -23,6 +23,7 @@ public interface IAgentRunControlPlane
     /// replay with <see cref="AgentRunSubmission.WasDeduplicated"/> set. To retry a replay that itself failed, replay the
     /// replay run.
     /// Returns <see langword="null"/> if the run does not exist or is not in a replayable terminal state.
+    /// Throws <see cref="ArgumentException"/> before submission when the source has a nonpositive deadline window.
     /// </summary>
     ValueTask<AgentRunSubmission?> ReplayAsync(
         string runId,
@@ -33,7 +34,8 @@ public interface IAgentRunControlPlane
     /// newest first. Non-replayable runs are skipped before the limit applies. When the result's
     /// <see cref="AgentRunReplayBatchResult.NextPage"/> is not <see langword="null"/>, call again with it to continue.
     /// Admission rejection stops the batch and is reported in <see cref="AgentRunReplayBatchResult.AdmissionRejection"/>
-    /// instead of being thrown, so already-replayed runs are never lost.
+    /// instead of being thrown, so already-replayed runs are never lost. An invalid source deadline window throws
+    /// <see cref="ArgumentException"/> before that source is submitted; earlier idempotent replays remain safe to retry.
     /// </summary>
     /// <remarks>Implementations should delegate to <see cref="AgentRunReplay.ReplayBatchAsync"/>.</remarks>
     ValueTask<AgentRunReplayBatchResult> ReplayBatchAsync(

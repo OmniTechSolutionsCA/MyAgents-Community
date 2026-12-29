@@ -68,6 +68,53 @@ public sealed class AgentRunReplayTests
         Assert.That(replay.Deadline, Is.EqualTo(T0.AddMinutes(40)));
     }
 
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void CreateRequest_rejects_nonpositive_original_windows(long windowTicks)
+    {
+        var request = new AgentRunRequest("h", "{}", Deadline: T0.AddTicks(windowTicks));
+        var record = new AgentRunRecord("run-1", request, AgentRunStatus.DeadlineExceeded, 1, 0, T0, T0);
+
+        var ex = Assert.Throws<ArgumentException>(
+            () => AgentRunReplay.CreateRequest(record, T0.AddMinutes(5)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ex!.Message, Does.Contain("run-1"));
+            Assert.That(ex.Message, Does.Contain("nonpositive execution window"));
+        });
+    }
+
+    [Test]
+    public void CreateRequest_rejects_unrepresentable_rebased_deadline()
+    {
+        var request = new AgentRunRequest("h", "{}", Deadline: T0.AddMinutes(10));
+        var record = new AgentRunRecord("run-1", request, AgentRunStatus.DeadlineExceeded, 1, 0, T0, T0);
+        var replayAt = DateTimeOffset.MaxValue.AddMinutes(-5);
+
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
+            () => AgentRunReplay.CreateRequest(record, replayAt));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ex!.ParamName, Is.EqualTo("replayAt"));
+            Assert.That(ex.Message, Does.Contain("run-1"));
+            Assert.That(ex.Message, Does.Contain("cannot be represented"));
+        });
+    }
+
+    [Test]
+    public void CreateRequest_preserves_a_one_tick_positive_window()
+    {
+        var request = new AgentRunRequest("h", "{}", Deadline: T0.AddTicks(1));
+        var record = new AgentRunRecord("run-1", request, AgentRunStatus.DeadlineExceeded, 1, 0, T0, T0);
+        var replayAt = T0.AddMinutes(5);
+
+        var replay = AgentRunReplay.CreateRequest(record, replayAt);
+
+        Assert.That(replay.Deadline, Is.EqualTo(replayAt.AddTicks(1)));
+    }
+
     [Test]
     public void AgentRunQuery_Validate_enforces_MaxLimit()
     {
@@ -95,6 +142,36 @@ public sealed class AgentRunReplayTests
             Assert.That(second.WasDeduplicated, Is.True);
         });
         Assert.That(await fixture.CountAsync(), Is.EqualTo(2), "Exactly one replay run must exist.");
+    }
+
+    [TestCaseSource(nameof(Kinds))]
+    public async Task Replay_of_nonpositive_source_window_throws_without_submitting(BackendKind kind)
+    {
+        await using var fixture = Fixture.Create(kind);
+        var now = fixture.Clock.GetUtcNow();
+        var submission = await fixture.Backend.SubmitAsync(
+            new AgentRunRequest("h", "{}", ScopeKey: Scope, Deadline: now));
+
+        var lease = await fixture.Backend.ClaimAsync("seed-worker", TimeSpan.FromMinutes(1));
+        Assert.That(lease, Is.Null, "The zero-window source must expire during the claim sweep.");
+        var source = await fixture.Backend.GetAsync(submission.RunId);
+        Assert.That(source!.Status, Is.EqualTo(AgentRunStatus.DeadlineExceeded));
+        var countBefore = await fixture.CountAsync();
+
+        var single = Assert.ThrowsAsync<ArgumentException>(
+            async () => await fixture.ControlPlane.ReplayAsync(submission.RunId));
+        var countAfterSingle = await fixture.CountAsync();
+        var batch = Assert.ThrowsAsync<ArgumentException>(
+            async () => await fixture.ControlPlane.ReplayBatchAsync(new AgentRunQuery(ScopeKey: Scope)));
+        var countAfterBatch = await fixture.CountAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(single!.Message, Does.Contain("nonpositive execution window"));
+            Assert.That(batch!.Message, Is.EqualTo(single.Message));
+            Assert.That(countAfterSingle, Is.EqualTo(countBefore));
+            Assert.That(countAfterBatch, Is.EqualTo(countBefore));
+        });
     }
 
     [TestCaseSource(nameof(Kinds))]

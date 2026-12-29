@@ -30,14 +30,40 @@ public static class AgentRunReplay
     /// <summary>Creates the idempotent replay request for <paramref name="source"/> at <paramref name="replayAt"/>.</summary>
     /// <param name="source">The terminal run being replayed.</param>
     /// <param name="replayAt">The instant the replay is submitted; anchors the preserved deadline window.</param>
+    /// <exception cref="ArgumentException">
+    /// The source deadline is at or before <see cref="AgentRunRecord.CreatedAt"/>, so the original execution window is not positive.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The preserved execution window cannot be represented at <paramref name="replayAt"/>.
+    /// </exception>
     public static AgentRunRequest CreateRequest(AgentRunRecord source, DateTimeOffset replayAt)
     {
         ArgumentNullException.ThrowIfNull(source);
 
+        if (source.Request.Deadline is not { } original)
+            return source.Request with { IdempotencyKey = CreateIdempotencyKey(source.RunId), Deadline = null };
+
         // B3: keep the original execution window instead of copying a deadline that has already elapsed.
-        var deadline = source.Request.Deadline is { } original
-            ? replayAt + (original - source.CreatedAt)
-            : (DateTimeOffset?)null;
+        var window = original - source.CreatedAt;
+        if (window <= TimeSpan.Zero)
+        {
+            throw new ArgumentException(
+                $"Source run '{source.RunId}' has a nonpositive execution window: deadline '{original:O}' must be later than creation '{source.CreatedAt:O}'.",
+                nameof(source));
+        }
+
+        DateTimeOffset deadline;
+        try
+        {
+            deadline = replayAt + window;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(replayAt),
+                replayAt,
+                $"The preserved execution window for source run '{source.RunId}' cannot be represented at replay instant '{replayAt:O}'. {ex.Message}");
+        }
 
         return source.Request with { IdempotencyKey = CreateIdempotencyKey(source.RunId), Deadline = deadline };
     }
@@ -55,8 +81,9 @@ public static class AgentRunReplay
     /// <para>Replays created by this call are newer than the cursor (given a non-decreasing clock), so the scan does not
     /// revisit them; they are also <see cref="AgentRunStatus.Queued"/>, which is not replayable.</para>
     /// <para>An <see cref="AgentRunAdmissionRejectedException"/> stops the batch and is returned in
-    /// <see cref="AgentRunReplayBatchResult.AdmissionRejection"/>; other exceptions propagate, and because replay is
-    /// idempotent the whole call can simply be retried.</para>
+    /// <see cref="AgentRunReplayBatchResult.AdmissionRejection"/>. An invalid source deadline window throws
+    /// <see cref="ArgumentException"/> before that source is submitted. Other exceptions propagate, and because replay
+    /// is idempotent the whole call can simply be retried.</para>
     /// </remarks>
     public static async ValueTask<AgentRunReplayBatchResult> ReplayBatchAsync(
         IAgentRunControlPlane listing,

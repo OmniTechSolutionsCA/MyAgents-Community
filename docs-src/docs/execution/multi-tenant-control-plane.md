@@ -54,6 +54,8 @@ var batch = await controlPlane.ReplayBatchAsync(new AgentRunQuery(ScopeKey: "acm
 
 Replay is **idempotent**. A replay resubmits the source run's request with the idempotency key `replay:{sourceRunId}` (see `AgentRunReplay.CreateRequest`), so replaying the same run twice returns the existing replay with `WasDeduplicated = true` instead of creating a duplicate. This holds even when the scope is at its outstanding-run limit, because backends check idempotency before admission. To retry a replay that itself failed, replay the replay run.
 
+A replay preserves the source's positive execution window. If the source deadline is at or before `CreatedAt` (a nonpositive window), `CreateRequest` throws `ArgumentException`; if the rebased deadline cannot be represented, it throws `ArgumentOutOfRangeException`. Single replay throws before submission, and batch replay stops before submitting that source. Earlier idempotent replays in a batch remain safe to retry.
+
 **Idempotency keys are per tenant.** Every backend deduplicates an `IdempotencyKey` within its `ScopeKey` only, so two tenants can use the same key without colliding. A null scope is its own scope. PostgreSQL databases created before 1.7.0 had a global key index; `EnsureSchemaAsync` replaces it automatically. Upgrade every node that submits runs at the same time, because after the migration a 1.6.0 node's submissions that carry an idempotency key fail.
 
 `ReplayBatchAsync` returns an `AgentRunReplayBatchResult`:
