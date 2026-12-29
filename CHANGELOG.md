@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.4.2**.
+Targets **2.4.3**.
+
+## [2.4.2] - 2026-12-29
 
 ### Fixed
 - **`AgentToolGenerator` generated uncompilable code for a parameter named with a C# keyword (#175).** Parameter locals and call arguments now escape reserved and contextual keywords while the JSON schema continues to use the plain parameter name.
