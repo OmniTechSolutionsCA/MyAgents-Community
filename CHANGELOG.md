@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Targets **2.4.3**.
 
 ### Fixed
+- **Durable worker could not start runs with deadlines beyond the platform timer range (#226).** `AgentRunWorkerService` now uses a `TimeProvider`-driven, re-armable deadline timer that caps each timer arm to a safe interval and re-arms until the actual deadline, so long-horizon deadlines execute and expire correctly. Timer initialization failure now transitions the run to an explicit retryable `deadline_timer_failed` failure instead of leaving the claim leased.
 - **Scheduler occurrence idempotency keys depended on the process culture (#224).** `AgentRunSchedulerService.CreateOccurrenceIdempotencyKey` now formats the UTC occurrence with invariant culture, so the same schedule and UTC occurrence deduplicate across Gregorian and non-Gregorian locales and UTC-equivalent offsets. Existing canonical keys remain valid.
 - **Batch fan-in resumed a parent while a child retry was scheduled (#229).** `AgentBatchCoordinator.TryFanInAsync` now waits for every nonterminal state, including `RetryScheduled`, and resumes only after all children reach `Succeeded`, `Failed`, `Cancelled`, or `DeadlineExceeded`; the resume payload preserves every child's terminal outcome.
 
