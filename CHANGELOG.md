@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Targets **2.4.3**.
 
+### Fixed
+- **Batch fan-in resumed a parent while a child retry was scheduled (#229).** `AgentBatchCoordinator.TryFanInAsync` now waits for every nonterminal state, including `RetryScheduled`, and resumes only after all children reach `Succeeded`, `Failed`, `Cancelled`, or `DeadlineExceeded`; the resume payload preserves every child's terminal outcome.
+
 ## [2.4.2] - 2026-12-29
 
 ### Fixed

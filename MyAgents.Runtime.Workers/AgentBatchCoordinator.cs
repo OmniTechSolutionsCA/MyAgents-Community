@@ -58,7 +58,7 @@ public static class AgentBatchCoordinator
         foreach (var childRunId in childRunIds)
         {
             var child = await backend.GetAsync(childRunId, cancellationToken).ConfigureAwait(false);
-            if (child is null || child.Status is AgentRunStatus.Queued or AgentRunStatus.Leased or AgentRunStatus.WaitingForInput)
+            if (child is null || !IsTerminal(child.Status))
                 return false;
 
             children.Add(child);
@@ -67,4 +67,10 @@ public static class AgentBatchCoordinator
         var payloadJson = JsonSerializer.Serialize<IReadOnlyList<AgentRunRecord>>(children, recordsTypeInfo);
         return await backend.ResumeAsync(parentRunId, payloadJson, cancellationToken).ConfigureAwait(false);
     }
+
+    private static bool IsTerminal(AgentRunStatus status) =>
+        status is AgentRunStatus.Succeeded
+            or AgentRunStatus.Failed
+            or AgentRunStatus.Cancelled
+            or AgentRunStatus.DeadlineExceeded;
 }
