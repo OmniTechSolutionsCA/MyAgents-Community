@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MyAgents.Core.Execution;
@@ -238,6 +239,103 @@ public sealed class DurableSchedulingTests
         {
             Assert.That(claimed, Has.Count.EqualTo(expectedSubmittedRuns));
             Assert.That(updated?.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 14, 0, 0, TimeSpan.Zero)));
+        });
+    }
+
+    [TestCase("en-US")]
+    [TestCase("th-TH")]
+    [TestCase("ar-SA")]
+    [TestCase("ja-JP")]
+    public void Scheduler_occurrence_idempotency_key_is_culture_invariant(string cultureName)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+            var occurrence = new DateTimeOffset(2026, 6, 1, 10, 15, 0, TimeSpan.Zero);
+
+            var key = AgentRunSchedulerService.CreateOccurrenceIdempotencyKey("sync-job", occurrence);
+
+            Assert.That(key, Is.EqualTo("schedule:sync-job:20260601T1015Z"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
+    [Test]
+    public void Scheduler_occurrence_idempotency_key_normalizes_offsets_and_distinguishes_occurrences()
+    {
+        var utc = new DateTimeOffset(2026, 6, 1, 10, 15, 0, TimeSpan.Zero);
+        var equivalentOffset = new DateTimeOffset(2026, 6, 1, 15, 45, 0, TimeSpan.FromHours(5.5));
+        var nextMinute = utc.AddMinutes(1);
+
+        var utcKey = AgentRunSchedulerService.CreateOccurrenceIdempotencyKey("sync-job", utc);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                AgentRunSchedulerService.CreateOccurrenceIdempotencyKey("sync-job", equivalentOffset),
+                Is.EqualTo(utcKey));
+            Assert.That(
+                AgentRunSchedulerService.CreateOccurrenceIdempotencyKey("sync-job", nextMinute),
+                Is.Not.EqualTo(utcKey));
+        });
+    }
+
+    [Test]
+    public async Task Scheduler_restart_deduplicates_existing_canonical_occurrence_under_changed_culture()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "culture-restart.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            ScheduleId: "sync-job",
+            CronExpression: "*/15 * * * *",
+            HandlerId: "sync-handler",
+            InputJson: "{}",
+            ScopeKey: "global"));
+        clock.Advance(TimeSpan.FromMinutes(15));
+
+        const string canonicalKey = "schedule:sync-job:20260601T1015Z";
+        var existing = await backend.SubmitAsync(new AgentRunRequest(
+            "sync-handler",
+            "{}",
+            IdempotencyKey: canonicalKey,
+            ScopeKey: "global"));
+        Assert.That(existing.WasDeduplicated, Is.False);
+
+        var previousCulture = CultureInfo.CurrentCulture;
+        var submitted = -1;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+            var scheduler = new AgentRunSchedulerService(
+                store,
+                backend,
+                Options.Create(new AgentRunSchedulerOptions()),
+                NullLogger<AgentRunSchedulerService>.Instance,
+                clock);
+
+            submitted = await scheduler.TickAsync(CancellationToken.None);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+
+        var firstLease = await backend.ClaimAsync("worker-1", TimeSpan.FromMinutes(1));
+        var secondLease = await backend.ClaimAsync("worker-2", TimeSpan.FromMinutes(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(submitted, Is.Zero);
+            Assert.That(firstLease, Is.Not.Null);
+            Assert.That(firstLease!.Request.IdempotencyKey, Is.EqualTo(canonicalKey));
+            Assert.That(secondLease, Is.Null);
         });
     }
 
