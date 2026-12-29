@@ -19,8 +19,8 @@
     <PackageVersion Include="coverlet.msbuild" Version="10.1.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
