@@ -117,6 +117,213 @@ public sealed class MultiAgentScaleTests
         }
     }
 
+    [TestCase(AgentRunStatus.Queued)]
+    [TestCase(AgentRunStatus.Leased)]
+    [TestCase(AgentRunStatus.WaitingForInput)]
+    [TestCase(AgentRunStatus.RetryScheduled)]
+    public async Task AgentBatchCoordinator_TryFanInAsync_waits_for_every_nonterminal_child_status(AgentRunStatus childStatus)
+    {
+        var dbPath = NewDatabasePath("fanin-nonterminal");
+        try
+        {
+            var backend = new SqliteAgentRunBackend(dbPath);
+            var recordsTypeInfo = CreateRecordsTypeInfo();
+            var parentRunId = await CreateWaitingParentAsync(backend);
+            var childIds = await AgentBatchCoordinator.FanOutAsync(backend, "batch-nonterminal", [
+                new AgentRunRequest("child", "{}")
+            ]);
+
+            if (childStatus is not AgentRunStatus.Queued)
+            {
+                var childLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+                Assert.That(childLease, Is.Not.Null);
+
+                switch (childStatus)
+                {
+                    case AgentRunStatus.Leased:
+                        break;
+                    case AgentRunStatus.WaitingForInput:
+                        await backend.WaitForInputAsync(childLease!, "{}", "Need input");
+                        break;
+                    case AgentRunStatus.RetryScheduled:
+                        await backend.RetryAsync(
+                            childLease!,
+                            new AgentRunFailure("transient", "Retry later", Retryable: true),
+                            TimeSpan.FromMinutes(5));
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(childStatus), childStatus, "Unexpected nonterminal status.");
+                }
+            }
+
+            var child = await backend.GetAsync(childIds[0]);
+            Assert.That(child!.Status, Is.EqualTo(childStatus));
+
+            var fannedIn = await AgentBatchCoordinator.TryFanInAsync(
+                backend,
+                parentRunId,
+                childIds,
+                recordsTypeInfo);
+            var parent = await backend.GetAsync(parentRunId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fannedIn, Is.False);
+                Assert.That(parent!.Status, Is.EqualTo(AgentRunStatus.WaitingForInput));
+                Assert.That(parent.ResumeInputJson, Is.Null);
+            });
+        }
+        finally
+        {
+            DeleteDatabase(dbPath);
+        }
+    }
+
+    [Test]
+    public async Task AgentBatchCoordinator_TryFanInAsync_resumes_after_retry_scheduled_child_completes()
+    {
+        var dbPath = NewDatabasePath("fanin-retry-completes");
+        try
+        {
+            var backend = new SqliteAgentRunBackend(dbPath);
+            var recordsTypeInfo = CreateRecordsTypeInfo();
+            var parentRunId = await CreateWaitingParentAsync(backend);
+            var childIds = await AgentBatchCoordinator.FanOutAsync(backend, "batch-retry-completes", [
+                new AgentRunRequest("child", "{\"n\":1}"),
+                new AgentRunRequest("child", "{\"n\":2}")
+            ]);
+
+            var completedLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+            var retryChildLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+            Assert.That(completedLease, Is.Not.Null);
+            Assert.That(retryChildLease, Is.Not.Null);
+            Assert.That(
+                new[] { completedLease!.RunId, retryChildLease!.RunId },
+                Is.EquivalentTo(childIds));
+
+            await backend.CompleteAsync(completedLease, "{\"ok\":true}");
+            await backend.RetryAsync(
+                retryChildLease,
+                new AgentRunFailure("transient", "Retry immediately", Retryable: true),
+                TimeSpan.Zero);
+
+            Assert.That(
+                (await backend.GetAsync(retryChildLease.RunId))!.Status,
+                Is.EqualTo(AgentRunStatus.RetryScheduled));
+            Assert.That(
+                await AgentBatchCoordinator.TryFanInAsync(backend, parentRunId, childIds, recordsTypeInfo),
+                Is.False);
+
+            var retryLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+            Assert.That(retryLease, Is.Not.Null);
+            Assert.That(retryLease!.RunId, Is.EqualTo(retryChildLease.RunId));
+            await backend.CompleteAsync(retryLease, "{\"ok\":true}");
+
+            var fannedIn = await AgentBatchCoordinator.TryFanInAsync(
+                backend,
+                parentRunId,
+                childIds,
+                recordsTypeInfo);
+            var parent = await backend.GetAsync(parentRunId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fannedIn, Is.True);
+                Assert.That(parent!.Status, Is.EqualTo(AgentRunStatus.Queued));
+                Assert.That(parent.ResumeInputJson, Is.Not.Null);
+            });
+
+            var resumedChildren = JsonSerializer.Deserialize(parent!.ResumeInputJson!, recordsTypeInfo);
+            Assert.That(resumedChildren, Has.Count.EqualTo(2));
+            Assert.That(
+                resumedChildren!.Select(static child => child.Status),
+                Is.All.EqualTo(AgentRunStatus.Succeeded));
+        }
+        finally
+        {
+            DeleteDatabase(dbPath);
+        }
+    }
+
+    [TestCase(AgentRunStatus.Succeeded)]
+    [TestCase(AgentRunStatus.Failed)]
+    [TestCase(AgentRunStatus.Cancelled)]
+    [TestCase(AgentRunStatus.DeadlineExceeded)]
+    public async Task AgentBatchCoordinator_TryFanInAsync_preserves_terminal_child_statuses(AgentRunStatus terminalStatus)
+    {
+        var dbPath = NewDatabasePath("fanin-terminal");
+        try
+        {
+            var backend = new SqliteAgentRunBackend(dbPath);
+            var recordsTypeInfo = CreateRecordsTypeInfo();
+            var parentRunId = await CreateWaitingParentAsync(backend);
+            var childIds = await AgentBatchCoordinator.FanOutAsync(backend, "batch-terminal", [
+                new AgentRunRequest(
+                    "child",
+                    "{}",
+                    Deadline: terminalStatus is AgentRunStatus.DeadlineExceeded
+                        ? DateTimeOffset.UtcNow.AddMinutes(-1)
+                        : null)
+            ]);
+
+            switch (terminalStatus)
+            {
+                case AgentRunStatus.Succeeded:
+                {
+                    var childLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+                    Assert.That(childLease, Is.Not.Null);
+                    await backend.CompleteAsync(childLease!, "{\"ok\":true}");
+                    break;
+                }
+                case AgentRunStatus.Failed:
+                {
+                    var childLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+                    Assert.That(childLease, Is.Not.Null);
+                    await backend.FailAsync(
+                        childLease!,
+                        new AgentRunFailure("permanent", "Child failed", Retryable: false));
+                    break;
+                }
+                case AgentRunStatus.Cancelled:
+                    await backend.CancelAsync(childIds[0]);
+                    break;
+                case AgentRunStatus.DeadlineExceeded:
+                {
+                    var childLease = await backend.ClaimAsync("worker-child", TimeSpan.FromMinutes(1));
+                    Assert.That(childLease, Is.Null);
+                    break;
+                }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(terminalStatus), terminalStatus, "Unexpected terminal status.");
+            }
+
+            var child = await backend.GetAsync(childIds[0]);
+            Assert.That(child!.Status, Is.EqualTo(terminalStatus));
+
+            var fannedIn = await AgentBatchCoordinator.TryFanInAsync(
+                backend,
+                parentRunId,
+                childIds,
+                recordsTypeInfo);
+            var parent = await backend.GetAsync(parentRunId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fannedIn, Is.True);
+                Assert.That(parent!.Status, Is.EqualTo(AgentRunStatus.Queued));
+                Assert.That(parent.ResumeInputJson, Is.Not.Null);
+            });
+
+            var resumedChildren = JsonSerializer.Deserialize(parent!.ResumeInputJson!, recordsTypeInfo);
+            Assert.That(resumedChildren, Has.Count.EqualTo(1));
+            Assert.That(resumedChildren![0].Status, Is.EqualTo(terminalStatus));
+        }
+        finally
+        {
+            DeleteDatabase(dbPath);
+        }
+    }
+
     [Test]
     public async Task TokenBucketModelRateLimiter_enforces_maxConcurrentPerModel_and_releases_on_dispose()
     {
@@ -158,5 +365,27 @@ public sealed class MultiAgentScaleTests
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
         Assert.CatchAsync<OperationCanceledException>(async () =>
             await limiter.AcquireAsync("rpm-model", cancellationToken: cts.Token));
+    }
+
+    private static JsonTypeInfo<IReadOnlyList<AgentRunRecord>> CreateRecordsTypeInfo() =>
+        (JsonTypeInfo<IReadOnlyList<AgentRunRecord>>)JsonOptions.GetTypeInfo(typeof(IReadOnlyList<AgentRunRecord>));
+
+    private static string NewDatabasePath(string scenario) =>
+        Path.Combine(Path.GetTempPath(), $"myagents-{scenario}-{Guid.NewGuid():N}.db");
+
+    private static async Task<string> CreateWaitingParentAsync(SqliteAgentRunBackend backend)
+    {
+        var parent = await backend.SubmitAsync(new AgentRunRequest("coordinator", "{}"));
+        var parentLease = await backend.ClaimAsync("worker-parent", TimeSpan.FromMinutes(1));
+        Assert.That(parentLease, Is.Not.Null);
+        await backend.WaitForInputAsync(parentLease!, "{}", "Waiting for children");
+        return parent.RunId;
+    }
+
+    private static void DeleteDatabase(string dbPath)
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        if (File.Exists(dbPath))
+            File.Delete(dbPath);
     }
 }
