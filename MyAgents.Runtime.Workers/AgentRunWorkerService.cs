@@ -17,6 +17,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
     private readonly ILogger<AgentRunWorkerService> _logger;
     private readonly IAgentTenantContextAccessor? _tenantContextAccessor;
     private readonly ExecutionEnvironmentCoordinator? _environmentCoordinator;
+    private readonly TimeProvider _timeProvider;
     private readonly string _workerId;
 
     public AgentRunWorkerService(
@@ -25,7 +26,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         IOptions<AgentRunWorkerOptions> options,
         ILogger<AgentRunWorkerService> logger,
         IAgentTenantContextAccessor? tenantContextAccessor = null,
-        ExecutionEnvironmentCoordinator? environmentCoordinator = null)
+        ExecutionEnvironmentCoordinator? environmentCoordinator = null,
+        TimeProvider? timeProvider = null)
     {
         _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         ArgumentNullException.ThrowIfNull(handlers);
@@ -33,6 +35,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _tenantContextAccessor = tenantContextAccessor;
         _environmentCoordinator = environmentCoordinator;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _options = options.Value;
         ValidateOptions(_options);
 
@@ -137,9 +140,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         }
 
         using var executionCancellation = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        DeadlineCancellationTimer? deadlineTimer = null;
         if (lease.Request.Deadline is { } deadline)
         {
-            var remaining = deadline - DateTimeOffset.UtcNow;
+            var remaining = deadline - _timeProvider.GetUtcNow();
             if (remaining <= TimeSpan.Zero)
             {
                 await _backend.FailAsync(
@@ -149,7 +153,23 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 return;
             }
 
-            executionCancellation.CancelAfter(remaining);
+            try
+            {
+                deadlineTimer = new DeadlineCancellationTimer(_timeProvider, deadline, executionCancellation);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogDeadlineTimerFailed(_logger, lease.Request.HandlerId, lease.RunId, exception.GetType().Name);
+                await _backend.RetryAsync(
+                    lease,
+                    new AgentRunFailure(
+                        "deadline_timer_failed",
+                        "The run deadline cancellation timer could not be initialized.",
+                        Retryable: true),
+                    ComputeRetryDelay(lease.Attempt),
+                    stoppingToken).ConfigureAwait(false);
+                return;
+            }
         }
 
         var handlerTag = new KeyValuePair<string, object?>("agent.handler_id", lease.Request.HandlerId);
@@ -328,6 +348,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         }
         finally
         {
+            deadlineTimer?.Dispose();
             environmentScope?.Dispose();
             environmentSession?.Dispose();
             heartbeatCancellation.Cancel();
@@ -420,11 +441,11 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
     }
 
     /// <summary>
-    /// True when the run's deadline has elapsed. The worker cancels execution with <c>CancelAfter(remaining)</c>, so a
+    /// True when the run's deadline has elapsed. The worker cancels execution with a re-armable deadline timer, so a
     /// cancellation observed at or after the deadline belongs to the deadline, not to the handler.
     /// </summary>
-    private static bool IsDeadlineElapsed(AgentRunLease lease) =>
-        lease.Request.Deadline is { } deadline && deadline <= DateTimeOffset.UtcNow;
+    private bool IsDeadlineElapsed(AgentRunLease lease) =>
+        lease.Request.Deadline is { } deadline && deadline <= _timeProvider.GetUtcNow();
 
     private TimeSpan ComputeRetryDelay(int attempt)
     {
@@ -500,4 +521,14 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         Level = LogLevel.Error,
         Message = "The referenced execution environment checkpoint for provider {ProviderId} is unavailable; failing the run permanently.")]
     private static partial void LogEnvironmentCheckpointUnavailable(ILogger logger, string providerId);
+
+    [LoggerMessage(
+        EventId = 7,
+        Level = LogLevel.Error,
+        Message = "The deadline timer for run {RunId} handler {HandlerId} failed to initialize with {ExceptionType}; the run will be retried.")]
+    private static partial void LogDeadlineTimerFailed(
+        ILogger logger,
+        string handlerId,
+        string runId,
+        string exceptionType);
 }
