@@ -43,6 +43,9 @@ public interface IAgentScheduleStore
     /// Atomically advances a schedule's watermark only when its persisted <see cref="AgentScheduleRecord.NextRunAtUtc"/>
     /// still equals <paramref name="expectedNextRunAtUtc"/>.
     /// </summary>
+    /// <param name="lastTriggeredAtUtc">
+    /// The last triggered occurrence, or <see cref="DateTimeOffset.MinValue"/> when no occurrence has fired.
+    /// </param>
     ValueTask<bool> TryAdvanceAsync(
         string scheduleId,
         DateTimeOffset expectedNextRunAtUtc,

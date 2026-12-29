@@ -239,6 +239,128 @@ public sealed class DurableSchedulingTests
         {
             Assert.That(claimed, Has.Count.EqualTo(expectedSubmittedRuns));
             Assert.That(updated?.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 14, 0, 0, TimeSpan.Zero)));
+            Assert.That(
+                updated?.LastTriggeredAtUtc,
+                Is.EqualTo(policy == MissedOccurrencePolicy.Skip
+                    ? (DateTimeOffset?)null
+                    : new DateTimeOffset(2026, 6, 1, 13, 0, 0, TimeSpan.Zero)));
+        });
+    }
+
+    [Test]
+    public async Task Skip_policy_preserves_null_last_triggered_when_first_occurrence_is_skipped()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "skip-null.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            "skip-null",
+            "0 * * * *",
+            "handler",
+            "{}",
+            MissedPolicy: MissedOccurrencePolicy.Skip));
+
+        var scheduler = new AgentRunSchedulerService(
+            store,
+            backend,
+            Options.Create(new AgentRunSchedulerOptions { GraceWindow = TimeSpan.FromMinutes(1) }),
+            NullLogger<AgentRunSchedulerService>.Instance,
+            clock);
+
+        clock.Advance(TimeSpan.FromHours(3) + TimeSpan.FromMinutes(10));
+        var submitted = await scheduler.TickAsync(CancellationToken.None);
+        var record = await store.GetAsync("skip-null");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(submitted, Is.Zero);
+            Assert.That(record!.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 14, 0, 0, TimeSpan.Zero)));
+            Assert.That(record.LastTriggeredAtUtc, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task Skip_policy_preserves_previous_genuine_last_triggered_on_a_later_skip()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "skip-preserve.db");
+        var backend = new SqliteAgentRunBackend(dbPath, clock);
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        await store.UpsertAsync(new AgentScheduleDefinition(
+            "skip-preserve",
+            "0 * * * *",
+            "handler",
+            "{}",
+            MissedPolicy: MissedOccurrencePolicy.Skip));
+
+        var scheduler = new AgentRunSchedulerService(
+            store,
+            backend,
+            Options.Create(new AgentRunSchedulerOptions { GraceWindow = TimeSpan.FromMinutes(1) }),
+            NullLogger<AgentRunSchedulerService>.Instance,
+            clock);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        Assert.That(await scheduler.TickAsync(CancellationToken.None), Is.EqualTo(1));
+        var fired = await store.GetAsync("skip-preserve");
+        Assert.That(
+            fired!.LastTriggeredAtUtc,
+            Is.EqualTo(new DateTimeOffset(2026, 6, 1, 11, 0, 0, TimeSpan.Zero)));
+
+        clock.Advance(TimeSpan.FromHours(3) + TimeSpan.FromMinutes(10));
+        Assert.That(await scheduler.TickAsync(CancellationToken.None), Is.Zero);
+        var skipped = await store.GetAsync("skip-preserve");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skipped!.NextRunAtUtc, Is.EqualTo(new DateTimeOffset(2026, 6, 1, 15, 0, 0, TimeSpan.Zero)));
+            Assert.That(
+                skipped.LastTriggeredAtUtc,
+                Is.EqualTo(new DateTimeOffset(2026, 6, 1, 11, 0, 0, TimeSpan.Zero)));
+        });
+    }
+
+    [Test]
+    public async Task Sqlite_schedule_store_TryAdvanceAsync_persists_null_for_min_value_and_timestamp()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        var dbPath = Path.Combine(_tempDir, "advance-nullable.db");
+        var store = new SqliteAgentScheduleStore(dbPath, clock);
+
+        var created = await store.UpsertAsync(new AgentScheduleDefinition(
+            "advance-nullable",
+            "0 * * * *",
+            "handler",
+            "{}"));
+
+        var firstNext = created.NextRunAtUtc.AddHours(1);
+        var advancedWithNull = await store.TryAdvanceAsync(
+            "advance-nullable",
+            created.NextRunAtUtc,
+            firstNext,
+            lastTriggeredAtUtc: DateTimeOffset.MinValue);
+        var nullRecord = await store.GetAsync("advance-nullable");
+
+        var triggeredAt = new DateTimeOffset(2026, 6, 1, 11, 0, 0, TimeSpan.Zero);
+        var secondNext = firstNext.AddHours(1);
+        var advancedWithTimestamp = await store.TryAdvanceAsync(
+            "advance-nullable",
+            firstNext,
+            secondNext,
+            triggeredAt);
+        var timestampRecord = await store.GetAsync("advance-nullable");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(advancedWithNull, Is.True);
+            Assert.That(nullRecord!.NextRunAtUtc, Is.EqualTo(firstNext));
+            Assert.That(nullRecord.LastTriggeredAtUtc, Is.Null);
+            Assert.That(advancedWithTimestamp, Is.True);
+            Assert.That(timestampRecord!.NextRunAtUtc, Is.EqualTo(secondNext));
+            Assert.That(timestampRecord.LastTriggeredAtUtc, Is.EqualTo(triggeredAt));
         });
     }
 

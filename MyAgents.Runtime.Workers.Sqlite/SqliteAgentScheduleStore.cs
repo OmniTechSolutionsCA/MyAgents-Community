@@ -255,7 +255,11 @@ public sealed class SqliteAgentScheduleStore : IAgentScheduleStore
               AND next_run_at_utc = $expected_next;
             """;
         command.Parameters.AddWithValue("$new_next", FormatTimestamp(newNextRunAtUtc));
-        command.Parameters.AddWithValue("$last_triggered", FormatTimestamp(lastTriggeredAtUtc));
+        command.Parameters.AddWithValue(
+            "$last_triggered",
+            lastTriggeredAtUtc == DateTimeOffset.MinValue
+                ? (object)DBNull.Value
+                : FormatTimestamp(lastTriggeredAtUtc));
         command.Parameters.AddWithValue("$updated_at_utc", FormatTimestamp(nowUtc));
         command.Parameters.AddWithValue("$schedule_id", scheduleId);
         command.Parameters.AddWithValue("$active", (int)AgentScheduleStatus.Active);
