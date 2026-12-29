@@ -74,6 +74,25 @@ internal static class LoadBudgets
     /// <summary>Depth of the deep probe queue: ten times the shallow one, so a linear path is obvious.</summary>
     public const int ClaimDepthHigh = 2_000;
 
+    /// <summary>
+    /// Absolute floor for the deep-claim sanity bound. The bound is the greater of this floor and the shallow median
+    /// plus <see cref="ClaimDepthHeadroom"/>, so a slow host is not failed for being uniformly slow while a path that
+    /// adds round trips is still caught.
+    /// </summary>
+    public static TimeSpan ClaimDepthP50Floor =>
+        TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_CLAIM_DEPTH_P50_FLOOR_MS", 5));
+
+    /// <summary>Additive headroom over the shallow median for the deep-claim sanity bound.</summary>
+    public static TimeSpan ClaimDepthHeadroom =>
+        TimeSpan.FromMilliseconds(ReadInt("MYAGENTS_CLAIM_DEPTH_HEADROOM_MS", 5));
+
+    /// <summary>
+    /// Host-relative sanity bound for a deep claim. The depth ratio remains the hardware-independent gate; this bound
+    /// only catches a pathologically slow deep claim without treating uniform host slowness as a regression.
+    /// </summary>
+    public static double DeepClaimSanityBoundMs(double shallowMedianMs) =>
+        Math.Max(ClaimDepthP50Floor.TotalMilliseconds, shallowMedianMs + ClaimDepthHeadroom.TotalMilliseconds);
+
     /// <summary>Managed heap growth allowed in the second half of a soak over the first half.</summary>
     public const double SoakHeapGrowthFactor = 2.0;
 

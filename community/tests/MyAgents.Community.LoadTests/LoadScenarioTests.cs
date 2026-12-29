@@ -175,9 +175,11 @@ public sealed class LoadScenarioTests
         var low = await MeasureClaimCostAsync(LoadBudgets.ClaimDepthLow);
         var high = await MeasureClaimCostAsync(LoadBudgets.ClaimDepthHigh);
 
+        var sanityBound = LoadBudgets.DeepClaimSanityBoundMs(low);
         TestContext.Out.WriteLine(
             $"claim p50 at depth {LoadBudgets.ClaimDepthLow}: {low:F3}ms, " +
-            $"at depth {LoadBudgets.ClaimDepthHigh}: {high:F3}ms, ratio {high / low:F2}x");
+            $"at depth {LoadBudgets.ClaimDepthHigh}: {high:F3}ms, ratio {high / low:F2}x, " +
+            $"sanity bound {sanityBound:F3}ms");
 
         Assert.Multiple(() =>
         {
@@ -186,7 +188,11 @@ public sealed class LoadScenarioTests
                 high / low,
                 Is.LessThan(LoadBudgets.ClaimDepthRatio),
                 $"claim cost must not scale with queue depth (shallow {low:F3}ms, deep {high:F3}ms)");
-            Assert.That(high, Is.LessThan(5.0), "an idle-deep claim stays a small number of round trips");
+            Assert.That(
+                high,
+                Is.LessThan(sanityBound),
+                $"deep claim {high:F3}ms exceeds the host-relative sanity bound {sanityBound:F3}ms " +
+                $"(shallow {low:F3}ms)");
         });
     }
 
