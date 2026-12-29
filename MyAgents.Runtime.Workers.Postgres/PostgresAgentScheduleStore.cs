@@ -328,7 +328,10 @@ public sealed class PostgresAgentScheduleStore : IAgentScheduleStore, IAsyncDisp
               AND next_run_at_utc = $6;
             """);
         cmd.Parameters.AddWithValue(newNextRunAtUtc.ToUniversalTime());
-        cmd.Parameters.AddWithValue(lastTriggeredAtUtc.ToUniversalTime());
+        cmd.Parameters.AddWithValue(
+            lastTriggeredAtUtc == DateTimeOffset.MinValue
+                ? (object)DBNull.Value
+                : lastTriggeredAtUtc.ToUniversalTime());
         cmd.Parameters.AddWithValue(nowUtc);
         cmd.Parameters.AddWithValue(scheduleId);
         cmd.Parameters.AddWithValue((int)AgentScheduleStatus.Active);

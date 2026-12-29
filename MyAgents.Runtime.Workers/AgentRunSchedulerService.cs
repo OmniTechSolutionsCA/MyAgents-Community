@@ -140,7 +140,7 @@ public sealed class AgentRunSchedulerService : BackgroundService
         }
 
         var submittedCount = 0;
-        DateTimeOffset lastTriggered = record.LastTriggeredAtUtc ?? record.NextRunAtUtc;
+        DateTimeOffset lastTriggered = record.LastTriggeredAtUtc ?? DateTimeOffset.MinValue;
 
         foreach (var occurrenceUtc in occurrencesToFire)
         {

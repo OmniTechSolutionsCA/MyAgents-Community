@@ -153,6 +153,48 @@ public sealed class PostgresMultiNodeIntegrationTests
     }
 
     [Test]
+    public async Task PostgresAgentScheduleStore_TryAdvanceAsync_persists_null_for_min_value_and_timestamp()
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        await using var store = new PostgresAgentScheduleStore(_connectionString, clock);
+        await store.EnsureSchemaAsync();
+
+        var scheduleId = $"pg-advance-{Guid.NewGuid():N}";
+        var created = await store.UpsertAsync(new AgentScheduleDefinition(
+            scheduleId,
+            "0 * * * *",
+            "handler",
+            "{}"));
+
+        var firstNext = created.NextRunAtUtc.AddHours(1);
+        var advancedWithNull = await store.TryAdvanceAsync(
+            scheduleId,
+            created.NextRunAtUtc,
+            firstNext,
+            lastTriggeredAtUtc: DateTimeOffset.MinValue);
+        var nullRecord = await store.GetAsync(scheduleId);
+
+        var triggeredAt = new DateTimeOffset(2026, 6, 1, 11, 0, 0, TimeSpan.Zero);
+        var secondNext = firstNext.AddHours(1);
+        var advancedWithTimestamp = await store.TryAdvanceAsync(
+            scheduleId,
+            firstNext,
+            secondNext,
+            triggeredAt);
+        var timestampRecord = await store.GetAsync(scheduleId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(advancedWithNull, Is.True);
+            Assert.That(nullRecord!.NextRunAtUtc, Is.EqualTo(firstNext));
+            Assert.That(nullRecord.LastTriggeredAtUtc, Is.Null);
+            Assert.That(advancedWithTimestamp, Is.True);
+            Assert.That(timestampRecord!.NextRunAtUtc, Is.EqualTo(secondNext));
+            Assert.That(timestampRecord.LastTriggeredAtUtc, Is.EqualTo(triggeredAt));
+        });
+    }
+
+    [Test]
     public async Task PostgresAgentScheduleStore_rejects_scope_change_on_upsert()
     {
         await using var store = new PostgresAgentScheduleStore(_connectionString);
