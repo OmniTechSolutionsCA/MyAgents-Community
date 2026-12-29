@@ -11,7 +11,7 @@ a test (`RepositoryHygieneTests.Support_policy_documents_agree_with_the_reposito
 
 | Release line | Status | Security fixes | Notes |
 | :--- | :--- | :--- | :--- |
-| `2.x` | Current published line (2.4.1) | Yes | Durable execution environments (RFC 0019) and portable environment operations (RFC 0020); stored tool approval matching fix (#207) |
+| `2.x` | Current published line (2.4.2) | Yes | Reliability hardening and runtime compatibility fixes (#232) |
 | `1.x` | Previous line (last published 1.6.0) | Yes — security fixes only, for 12 months after the 2.0.0 GA (until 2027-12-10) | No new features; no patch for the 1.6.0 lifecycle defects, which are fixed in 2.0.0 |
 | `0.x` | Unsupported | No | Preview releases only |
 
@@ -96,7 +96,7 @@ The rules above are not conventions; they fail the build:
 
 | Rule | Enforced by |
 | :--- | :--- |
-| A public API or behaviour change against the last published release is caught | `EnablePackageValidation` + `PackageValidationBaselineVersion` on `dotnet pack` (baseline `2.0.0` since the release; every packable package is validated, with no opt-outs) |
+| A public API or behaviour change against the last published release is caught | `EnablePackageValidation` + `PackageValidationBaselineVersion` on `dotnet pack` (baseline `2.4.2`; every packable package is validated, with no opt-outs) |
 | An intentional break is recorded, with a reason and a migration note | `Compatibility_suppressions_name_a_migration_note` |
 | A break is announced | `Every_breaking_change_links_to_a_migration_note` (both directions) |
 | The next version number matches the kind of change | `Unreleased_version_bump_matches_its_changes` (breaking → major, additions → minor, fixes → patch) |
