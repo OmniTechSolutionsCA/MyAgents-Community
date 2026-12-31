@@ -35,7 +35,7 @@ The full policy lives in
 
 ## Local validation
 
-Install the .NET 10 SDK and PowerShell 7, then run these commands from the
+Install the .NET 10 and .NET 11 SDKs and PowerShell 7, then run these commands from the
 repository root:
 
 ```powershell

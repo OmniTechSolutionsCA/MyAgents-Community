@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <PackageId>MyAgents.Aspire</PackageId>
     <Description>.NET Aspire integration for MyAgents Community — wires PostgreSQL durable runs, UTC scheduling, worker hosting, health checks, and OpenTelemetry tracing/metrics in one call.</Description>
     <PackageTags>aspire;opentelemetry;myagents;ai;agents;runtime;postgres</PackageTags>

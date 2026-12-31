@@ -34,10 +34,12 @@ jobs:
           # history and tags. A shallow clone would make the version gate skip, which is the failure it exists to catch.
           fetch-depth: 0
 
-      - name: Install .NET 10 SDK
+      - name: Install .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore
         run: dotnet restore MyAgents.Community.slnx

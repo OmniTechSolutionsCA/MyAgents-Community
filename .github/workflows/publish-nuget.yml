@@ -55,10 +55,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install .NET 10 SDK
+      - name: Install .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Resolve the version and verify the tag
         id: release
@@ -118,7 +120,7 @@ jobs:
           # Microsoft.Extensions.* dependency, so identical file names hold different bytes. A solution-level
           # --output is unsupported for exactly that reason.)
           fingerprints() {
-            find . -path '*/bin/Release/net10.0/*' -name '*.dll' ! -path './artifacts/*' -exec sha256sum {} + | sort -k2
+            find . \( -path '*/bin/Release/net10.0/*' -o -path '*/bin/Release/net11.0/*' \) -name '*.dll' ! -path './artifacts/*' -exec sha256sum {} + | sort -k2
           }
           # Two rebuilds, not "build then rebuild": an earlier step builds with coverage instrumentation, which
           # rewrites the assemblies in place, and comparing against that would fail for a reason unrelated to

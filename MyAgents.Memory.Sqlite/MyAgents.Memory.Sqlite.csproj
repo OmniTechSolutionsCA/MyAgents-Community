@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <PackageId>MyAgents.Memory.Sqlite</PackageId>
     <Description>SQLite memory store for MyAgents Community — durable, WAL-backed entries, metadata and embeddings with in-memory SIMD vector search. Kept out of MyAgents.Memory so the memory abstractions stay provider-neutral.</Description>
     <PackageTags>sqlite;memory;rag;vector;myagents;ai;agents</PackageTags>

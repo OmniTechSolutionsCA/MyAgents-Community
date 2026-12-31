@@ -66,7 +66,11 @@ public static class MyAgentsAspireHostBuilderExtensions
         }
 
         var recordTypeInfo = options.RecordTypeInfo
+#if NET11_0_OR_GREATER
+            ?? s_defaultJsonOptions.GetTypeInfo<AgentRunRecord>();
+#else
             ?? (JsonTypeInfo<AgentRunRecord>)s_defaultJsonOptions.GetTypeInfo(typeof(AgentRunRecord));
+#endif
 
         builder.Services.AddSingleton(new AspireRegistrationMarker());
 

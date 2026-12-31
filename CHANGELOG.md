@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.4.3**.
+Targets **2.5.0**.
+
+### Added
+- **.NET 11 support.** All library packages now target `net10.0` and `net11.0`, CI installs both SDKs, and the regression suite runs on both frameworks. The `MyAgents.Generators` analyzer remains `netstandard2.0`.
 
 ### Fixed
 - **Run replay could enqueue a run whose rebased deadline was already expired (#230).** `AgentRunReplay.CreateRequest` now rejects nonpositive source execution windows with `ArgumentException` and unrepresentable rebased deadlines with `ArgumentOutOfRangeException` before submission; valid positive windows and no-deadline replays are unchanged.

@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AnalysisMode>Default</AnalysisMode>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <SelvageSkill>false</SelvageSkill>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\MyAgents.Core\MyAgents.Core.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Generators\MyAgents.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\..\MyAgents.Agents\MyAgents.Agents.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Runtime.Chat\MyAgents.Runtime.Chat.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Memory\MyAgents.Memory.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Memory.Sqlite\MyAgents.Memory.Sqlite.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Mcp\MyAgents.Mcp.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers\MyAgents.Runtime.Workers.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers.Sqlite\MyAgents.Runtime.Workers.Sqlite.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Workflows.Sqlite\MyAgents.Workflows.Sqlite.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Testing\MyAgents.Testing.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Aspire\MyAgents.Aspire.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.AspNetCore\MyAgents.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Runtime.Workers.Postgres\MyAgents.Runtime.Workers.Postgres.csproj" />
+    <ProjectReference Include="..\..\..\MyAgents.Memory.Postgres\MyAgents.Memory.Postgres.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.VectorData.InMemory" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" VersionOverride="5.0.0" />
+    <PackageReference Include="NUnit.Analyzers" VersionOverride="4.7.0" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="OllamaSharp" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net11.0'">
+    <Compile Remove="Verification\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="Selvage.Build" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>MyAgentsGeneratorPath</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\MyAgents.Generators\bin\$(Configuration)\netstandard2.0\MyAgents.Generators.dll'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>NetCoreTargetingPackRoot</_Parameter1>
+      <_Parameter2>$(NetCoreTargetingPackRoot)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

@@ -4,7 +4,7 @@ Guidance for AI coding agents and contributors working on MyAgents Community.
 
 ## What this is
 
-MyAgents Community is a .NET 10 agent orchestration framework built on `Microsoft.Extensions.AI`. This repository is the MIT-licensed Community distribution; proprietary modules and private exports belong in `MyAgents` and must not be added here. See [README.md](README.md) for the architecture overview and [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines.
+MyAgents Community is a .NET 10 and .NET 11 agent orchestration framework built on `Microsoft.Extensions.AI`. This repository is the MIT-licensed Community distribution; proprietary modules and private exports belong in `MyAgents` and must not be added here. See [README.md](README.md) for the architecture overview and [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines.
 
 ## Code organization & file guidelines
 

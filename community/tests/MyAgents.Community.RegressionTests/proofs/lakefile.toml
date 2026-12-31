@@ -1,0 +1,9 @@
+# Lean package of the evidence for Selvage.Proofs. Created by 'selvage init'.
+# The name is the same for every project: only then can they share the compiled library.
+name = "selvage_proofs"
+version = "0.1.0"
+defaultTargets = ["Selvage"]
+
+# Contract semantics, CIL model and tactics. Do not change; comes from the Selvage SDK.
+[[lean_lib]]
+name = "Selvage"

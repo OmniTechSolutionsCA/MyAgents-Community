@@ -1,6 +1,6 @@
 # Package Ecosystem
 
-MyAgents Community is built as a set of modular, decoupled NuGet packages for .NET 10. Install only what your application requires.
+MyAgents Community is built as a set of modular, decoupled NuGet packages for .NET 10 and .NET 11. Install only what your application requires.
 
 ## Core Packages Matrix
 
