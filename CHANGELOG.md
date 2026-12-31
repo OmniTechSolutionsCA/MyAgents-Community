@@ -11,6 +11,7 @@ Targets **2.5.0**.
 
 ### Added
 - **.NET 11 support.** All library packages now target `net10.0` and `net11.0`, CI installs both SDKs, and the regression suite runs on both frameworks. The `MyAgents.Generators` analyzer remains `netstandard2.0`.
+- **Selvage formal verification for the .NET 11 build.** The regression suite now carries 20 `[Verify]` contracts checked by Selvage in Release builds of the `net11.0` target. Proof workers are bounded with `LEAN_NUM_THREADS` for resource-aware CI; the toolchain lock provides Linux and Windows archives, so macOS validation uses Debug and does not run proofs.
 
 ### Fixed
 - **Run replay could enqueue a run whose rebased deadline was already expired (#230).** `AgentRunReplay.CreateRequest` now rejects nonpositive source execution windows with `ArgumentException` and unrepresentable rebased deadlines with `ArgumentOutOfRangeException` before submission; valid positive windows and no-deadline replays are unchanged.
