@@ -14,6 +14,7 @@ namespace MyAgents.Tests;
 /// <summary>MyAgents capabilities exercised end to end against the local lfm3:1.7b model.</summary>
 [TestFixture]
 [Category("Integration")]
+[Category("LiveModel")]
 [CancelAfter(180_000)]
 public sealed class CapabilityIntegrationTests
 {

@@ -109,7 +109,8 @@ public sealed class FileSystemCheckpointerUnitTests
         var loaded = await checkpointer.LoadAsync("team/alpha", ct);
         Assert.That(loaded, Is.Not.Null, "A session id containing '/' could not be loaded back.");
         Assert.That(loaded!.SessionId, Is.EqualTo("team/alpha"));
-        Assert.That(Directory.GetFiles(_directory).Single(), Does.Not.Contain("/"));
+        var fileName = Path.GetFileName(Directory.GetFiles(_directory).Single());
+        Assert.That(fileName, Does.Not.Contain("/").And.Not.Contain("\\"));
     }
 
     /// <summary>

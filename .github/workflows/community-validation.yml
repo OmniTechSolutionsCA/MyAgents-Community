@@ -47,7 +47,13 @@ jobs:
         run: dotnet restore MyAgents.Community.slnx
 
       - name: Build Release
+        if: matrix.os != 'macos-latest'
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
+
+      # The Selvage toolchain lock only ships Linux and Windows archives, so macOS builds without proofs.
+      - name: Build Release (macOS)
+        if: matrix.os == 'macos-latest'
+        run: dotnet build MyAgents.Community.slnx --no-restore -c Release -p:SelvageVerifyOnBuild=false
 
       # The PostgreSQL fixtures start containers through Testcontainers, so a registry outage surfaces as failing
       # database tests with no hint at the cause. Pull the images first, where the failure is labelled.
@@ -61,7 +67,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: >
           dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
-          --filter "TestCategory!=Load" --logger "trx;LogFileName=community.trx"
+          --filter "TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
           -p:CollectCoverage=true
 
       - name: Enforce coverage floors
@@ -79,7 +85,7 @@ jobs:
 
       - name: Test Release (without Linux Docker)
         if: matrix.os != 'ubuntu-latest'
-        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load" --logger "trx;LogFileName=community.trx"
+        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
 
       - name: Pack Community libraries
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages

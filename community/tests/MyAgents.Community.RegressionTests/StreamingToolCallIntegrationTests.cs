@@ -8,6 +8,7 @@ namespace MyAgents.Tests;
 /// <summary>Tool calls made during a streamed turn on the local lfm3:1.7b model.</summary>
 [TestFixture]
 [Category("Integration")]
+[Category("LiveModel")]
 [CancelAfter(180_000)]
 public sealed class StreamingToolCallIntegrationTests
 {

@@ -104,7 +104,7 @@ jobs:
       - name: Test Release with coverage (with Docker)
         run: >
           dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
-          --filter "TestCategory!=Load" --logger "trx;LogFileName=publish.trx"
+          --filter "TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=publish.trx"
           -p:CollectCoverage=true
 
       - name: Enforce coverage floors

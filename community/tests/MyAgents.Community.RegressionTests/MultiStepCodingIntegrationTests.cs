@@ -12,6 +12,7 @@ namespace MyAgents.Tests;
 /// </summary>
 [TestFixture]
 [Category("Integration")]
+[Category("LiveModel")]
 [CancelAfter(300_000)]
 public sealed class MultiStepCodingIntegrationTests
 {

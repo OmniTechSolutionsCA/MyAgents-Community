@@ -9,6 +9,7 @@ namespace MyAgents.Tests;
 /// <summary>A parent agent, running on the local lfm3:1.7b model, delegates work to a subagent.</summary>
 [TestFixture]
 [Category("Integration")]
+[Category("LiveModel")]
 [CancelAfter(180_000)]
 public sealed class SubagentIntegrationTests
 {

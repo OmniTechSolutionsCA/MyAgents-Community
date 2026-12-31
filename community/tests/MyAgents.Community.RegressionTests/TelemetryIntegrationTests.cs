@@ -15,6 +15,7 @@ namespace MyAgents.Tests;
 /// </summary>
 [TestFixture]
 [Category("Integration")]
+[Category("LiveModel")]
 [CancelAfter(180_000)]
 public sealed class TelemetryIntegrationTests
 {
