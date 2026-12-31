@@ -632,7 +632,6 @@ public sealed class RetentionEmbeddingCacheAndVectorDataUnitTests
     /// Record ids are "{namespace}|{key}", so a '|' in either part can make two different entries share one id.
     /// </summary>
     [Test]
-    [Ignore("Defect #120: record ids '{ns}|{key}' collide when either part contains '|'.")]
     public async Task Vector_NamespaceAndKeyContainingTheSeparator_DoNotCollide()
     {
         using var store = NewStore(new FakeEmbedder(Dims));
@@ -646,7 +645,6 @@ public sealed class RetentionEmbeddingCacheAndVectorDataUnitTests
     }
 
     [Test]
-    [Ignore("Defect #120: record ids '{ns}|{key}' collide when either part contains '|'.")]
     public async Task Vector_NamespaceAndKeyContainingTheSeparator_BothEntriesRemainDistinct()
     {
         using var store = NewStore(new FakeEmbedder(Dims));

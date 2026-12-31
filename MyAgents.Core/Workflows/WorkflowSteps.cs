@@ -123,6 +123,9 @@ public static class WorkflowSteps
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(nextAgentSelector);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxHops, 1);
+
+        termination?.Reset();
 
         var currentAgent = firstAgentName;
         var currentMessages = initialMessages;
@@ -139,8 +142,11 @@ public static class WorkflowSteps
             if (termination?.ShouldTerminate(result, hops) == true)
                 return result;
 
+            if (hops >= maxHops)
+                return result;
+
             var nextAgent = nextAgentSelector(result, hops);
-            if (nextAgent is null || hops >= maxHops)
+            if (nextAgent is null)
                 return result;
 
             currentAgent = nextAgent;

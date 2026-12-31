@@ -26,6 +26,8 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
+      # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+      LEAN_NUM_THREADS: "2"
     steps:
       - name: Check out source
         uses: actions/checkout@v7

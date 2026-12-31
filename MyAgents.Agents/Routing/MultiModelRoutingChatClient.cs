@@ -91,11 +91,11 @@ public sealed class MultiModelRoutingChatClient : IChatClient, IDisposable
         var totalTokens = response.Usage?.TotalTokenCount ?? (inputTokens + outputTokens);
         var costUsd = candidate.Pricing?.CalculateCost(inputTokens, outputTokens) ?? 0m;
 
-        // 4. Validate turn quotas
-        ValidateTurnQuotas(sessionId, totalTokens, costUsd);
-
-        // 5. Update session quotas
+        // 4. Update session quotas before validating the turn so rejected turns still count.
         UpdateSessionSpend(sessionId, totalTokens, costUsd);
+
+        // 5. Validate turn quotas
+        ValidateTurnQuotas(sessionId, totalTokens, costUsd);
 
         // 6. Record telemetry
         if (_telemetrySink is not null)
@@ -157,8 +157,8 @@ public sealed class MultiModelRoutingChatClient : IChatClient, IDisposable
         var totalTokens = inputTokens + outputTokens;
         var costUsd = candidate.Pricing?.CalculateCost(inputTokens, outputTokens) ?? 0m;
 
-        ValidateTurnQuotas(sessionId, totalTokens, costUsd);
         UpdateSessionSpend(sessionId, totalTokens, costUsd);
+        ValidateTurnQuotas(sessionId, totalTokens, costUsd);
 
         if (_telemetrySink is not null)
         {

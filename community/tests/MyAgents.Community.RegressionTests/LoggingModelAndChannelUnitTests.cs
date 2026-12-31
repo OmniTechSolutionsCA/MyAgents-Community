@@ -218,7 +218,6 @@ public sealed class LoggingModelAndChannelUnitTests
     /// Observed on the published 2.2.0 package; a standalone System.Threading.Channels check returns true for both writes.
     /// </summary>
     [Test]
-    [Ignore("Defect #113: DroppedMessages never increments, because TryWrite returns true for a dropped DropWrite item.")]
     public async Task Channel_DroppedMessages_CountsTheMessageThatWasDropped()
     {
         var ct = TestContext.CurrentContext.CancellationToken;

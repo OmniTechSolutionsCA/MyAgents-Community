@@ -142,7 +142,10 @@ public sealed class InMemoryAgentChannel : IAgentChannel, IDisposable
         var channel = Channel.CreateBounded<ChannelEnvelope>(
             new BoundedChannelOptions(_capacity)
             {
-                FullMode         = BoundedChannelFullMode.DropWrite,
+                // Wait makes TryWrite return false when the buffer is full so the
+                // publisher can account for the drop instead of the channel silently
+                // discarding an item.
+                FullMode         = BoundedChannelFullMode.Wait,
                 SingleReader     = true,
                 SingleWriter     = false,
                 AllowSynchronousContinuations = false,

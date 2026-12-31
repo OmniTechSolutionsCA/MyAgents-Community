@@ -92,7 +92,6 @@ public sealed class KnowledgeBaseUnitTests
     /// Observed on the published 2.2.0 package: "clams" returns no hits, "clams." returns the chunk.
     /// </summary>
     [Test]
-    [Ignore("Defect #112: BM25 keeps a trailing '.' in the final word of a sentence, so the bare word does not match.")]
     public async Task Lexical_TheFinalWordOfASentence_IsFoundByItself()
     {
         var ct = TestContext.CurrentContext.CancellationToken;

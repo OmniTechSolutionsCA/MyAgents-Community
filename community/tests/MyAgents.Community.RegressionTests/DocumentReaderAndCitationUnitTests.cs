@@ -46,7 +46,6 @@ public sealed class DocumentReaderAndCitationUnitTests
     }
 
     [Test]
-    [Ignore("Defect #118: NormalizeBlankLines removes every paragraph break from HTML output.")]
     public void Html_StructureBecomesMarkdownLikeText()
     {
         const string html = """
@@ -247,7 +246,6 @@ public sealed class DocumentReaderAndCitationUnitTests
     /// metadata and should not stay in the indexed text.
     /// </summary>
     [Test]
-    [Ignore("Defect #117: the Markdown front-matter reader listed in the README is not implemented.")]
     public async Task Composite_MarkdownFrontMatter_SuppliesTitleAndMetadata_AndIsStripped()
     {
         var ct = TestContext.CurrentContext.CancellationToken;

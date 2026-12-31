@@ -39,11 +39,17 @@ Install the .NET 10 and .NET 11 SDKs and PowerShell 7, then run these commands f
 repository root:
 
 ```powershell
+# Bound Selvage/Lean proof workers; the default scales with available RAM.
+$env:LEAN_NUM_THREADS = "2"
 dotnet restore MyAgents.Community.slnx
 dotnet build MyAgents.Community.slnx --no-restore -c Release
 dotnet test MyAgents.Community.slnx --no-build -c Release
 dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages
 ```
+
+Release builds run the Selvage proofs. `LEAN_NUM_THREADS` limits both the number of concurrent proof workers and
+the threads each Lean process uses; use `1` on memory-constrained machines. On Linux/macOS, set it with
+`export LEAN_NUM_THREADS=2`.
 
 `dotnet pack` runs package validation, so a public API break against the last published release fails here. Run these checks locally before submitting a pull request. The Community
 validation workflow is also configured to run against the sanitized export on

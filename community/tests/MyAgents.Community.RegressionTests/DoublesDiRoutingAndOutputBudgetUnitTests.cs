@@ -668,7 +668,6 @@ public sealed class DoublesDiRoutingAndOutputBudgetUnitTests
     /// session total, or a session can keep spending past its limit one rejected turn at a time.
     /// </summary>
     [Test]
-    [Ignore("Defect #123: a turn rejected by a per-turn quota is not counted toward the session.")]
     public async Task Router_ATurnRejectedForItsQuota_StillCountsTowardTheSession()
     {
         var (router, _, std, _, _) = Router(o =>

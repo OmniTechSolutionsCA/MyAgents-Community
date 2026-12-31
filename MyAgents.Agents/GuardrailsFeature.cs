@@ -73,7 +73,10 @@ public sealed class BlocklistGuardrailPolicy : IGuardrailPolicy
     public BlocklistGuardrailPolicy(IEnumerable<string> blockedPhrases)
     {
         ArgumentNullException.ThrowIfNull(blockedPhrases);
-        _blocklist = blockedPhrases.ToList().AsReadOnly();
+        _blocklist = blockedPhrases
+            .Where(static phrase => !string.IsNullOrWhiteSpace(phrase))
+            .ToList()
+            .AsReadOnly();
     }
 
     public ValueTask<GuardrailViolation?> EvaluateAsync(

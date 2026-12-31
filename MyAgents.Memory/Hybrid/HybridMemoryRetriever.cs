@@ -321,33 +321,8 @@ public sealed class HybridMemoryRetriever : IHybridMemoryRetriever, IDisposable
         }
     }
 
-    private static bool MatchesMetadata(MemoryEntry entry, IReadOnlyDictionary<string, string>? filters)
-    {
-        if (filters is null || filters.Count == 0)
-        {
-            return true;
-        }
-
-        if (entry.Metadata is null)
-        {
-            return false;
-        }
-
-        foreach (var (key, value) in filters)
-        {
-            if (!entry.Metadata.TryGetValue(key, out var existing))
-            {
-                return false;
-            }
-
-            if (!string.Equals(existing, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool MatchesMetadata(MemoryEntry entry, IReadOnlyDictionary<string, string>? filters) =>
+        MetadataFilter.Matches(entry.Metadata, filters);
 
     private static double ScoreRecency(DateTimeOffset? createdAt, TimeSpan halfLife)
     {

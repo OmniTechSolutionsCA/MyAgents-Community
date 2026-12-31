@@ -166,7 +166,6 @@ public sealed class BatchAndSchedulerUnitTests
     }
 
     [Test]
-    [Ignore("Defect #229: fan-in treats a retry-scheduled child as terminal and resumes the parent.")]
     public async Task FanIn_WithRetryScheduledChild_DoesNotResumeParent()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -196,7 +195,6 @@ public sealed class BatchAndSchedulerUnitTests
     }
 
     [Test]
-    [Ignore("Defect #229: fan-in resumes the parent before a retry-scheduled child completes.")]
     public async Task FanIn_AfterRetryScheduledChildCompletes_ResumesParent()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -681,7 +679,6 @@ public sealed class BatchAndSchedulerUnitTests
     }
 
     [Test]
-    [Ignore("Defect #225: a skipped first occurrence is recorded as triggered.")]
     public async Task Skip_FirstOccurrenceOutsideGrace_LeavesLastTriggeredNull()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -723,7 +720,6 @@ public sealed class BatchAndSchedulerUnitTests
     }
 
     [Test]
-    [Ignore("Defect #225: SQLite persists the MinValue sentinel instead of NULL.")]
     public async Task SqliteScheduleStore_MinValueSentinel_PersistsNullLastTriggered()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -863,7 +859,6 @@ public sealed class BatchAndSchedulerUnitTests
 
     [TestCase("th-TH")]
     [TestCase("ar-SA")]
-    [Ignore("Defect #224: occurrence keys use the process culture's calendar.")]
     public void OccurrenceKey_IsCultureInvariant_ForNonGregorianCultures(string cultureName) =>
         AssertOccurrenceKeyForCulture(cultureName);
 

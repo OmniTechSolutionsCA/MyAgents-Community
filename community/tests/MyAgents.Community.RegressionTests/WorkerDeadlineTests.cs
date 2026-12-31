@@ -20,7 +20,6 @@ public sealed class WorkerDeadlineTests
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Test]
-    [Ignore("Defect #226: a deadline beyond the platform timer range strands the claim.")]
     public async Task LongDeadline_StartsHandlerAndSucceeds()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
@@ -61,7 +60,6 @@ public sealed class WorkerDeadlineTests
     }
 
     [Test]
-    [Ignore("Defect #226: a long-deadline run never starts, so its deadline cannot be enforced.")]
     public async Task LongDeadline_TimerRearmsAndCancelsAtDeadline()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
@@ -106,7 +104,6 @@ public sealed class WorkerDeadlineTests
     }
 
     [Test]
-    [Ignore("Defect #226: timer initialization failure leaves the claim leased.")]
     public async Task DeadlineTimerInitializationFailure_DoesNotStrandClaim()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);

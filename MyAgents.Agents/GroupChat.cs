@@ -62,6 +62,8 @@ public sealed class GroupChat
         Func<IReadOnlyList<AgentMessage>, int, AgentDefinition>? selectionFunc = null,
         CancellationToken cancellationToken = default)
     {
+        _options.Termination?.Reset();
+
         var conversation = new List<AgentMessage>(initialMessages);
         var agentIndex = 0;
         var turn = 0;

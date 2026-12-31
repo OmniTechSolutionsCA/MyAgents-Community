@@ -86,7 +86,6 @@ public sealed class PromptAndGroupChatEdgeCaseUnitTests
     /// pre-release such as 2.0.0-rc.1 is newer than 1.0.0, so it should be preferred over 1.0.
     /// </summary>
     [Test]
-    [Ignore("Defect #142: GetLatest ranks semver pre-release versions as 0.0")]
     public void GetLatest_SemverPreRelease_IsNewerThanAnOlderRelease()
     {
         var registry = new PromptRegistry().Register(T("p", "2.0.0-rc.1", "rc")).Register(T("p", "1.0", "old"));
@@ -360,7 +359,6 @@ public sealed class PromptAndGroupChatEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #223: group chat does not reset stateful termination between independent runs.")]
     public async Task TerminationIsolation_GroupChat_RepeatedRunsStartFresh()
     {
         var chat = new ScriptedToolCallClient(_ => ScriptedToolCallClient.TextWithUsage("hop", 60));
@@ -375,7 +373,6 @@ public sealed class PromptAndGroupChatEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #223: group chat does not reset nested stateful termination between independent runs.")]
     public async Task TerminationIsolation_NestedComposite_RepeatedRunsStartFresh()
     {
         var chat = new ScriptedToolCallClient(_ => ScriptedToolCallClient.TextWithUsage("hop", 60));
@@ -534,7 +531,6 @@ public sealed class PromptAndGroupChatEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #223: selector group chat does not reset stateful termination between independent runs.")]
     public async Task TerminationIsolation_SelectorGroupChat_RepeatedRunsStartFresh()
     {
         var selector = new ScriptedChatClient(_ => "a");

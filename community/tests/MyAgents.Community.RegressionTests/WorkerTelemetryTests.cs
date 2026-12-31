@@ -23,7 +23,6 @@ public sealed class WorkerTelemetryTests
     private static string NewHandlerId() => "telemetry-" + Guid.NewGuid().ToString("N");
 
     [Test]
-    [Ignore("Defect #227: worker emits completion after the backend rejects the transition.")]
     public async Task WorkerTelemetry_RejectedCompletion_DoesNotEmitCompleted()
     {
         var handlerId = NewHandlerId();
@@ -49,7 +48,6 @@ public sealed class WorkerTelemetryTests
     }
 
     [Test]
-    [Ignore("Defect #227: worker emits completion after the run is superseded by a terminal failure.")]
     public async Task WorkerTelemetry_SupersededCompletion_DoesNotEmitCompleted()
     {
         var handlerId = NewHandlerId();
@@ -77,7 +75,6 @@ public sealed class WorkerTelemetryTests
     }
 
     [Test]
-    [Ignore("Defect #227: worker emits waiting-for-input after the backend rejects the transition.")]
     public async Task WorkerTelemetry_RejectedWaiting_DoesNotEmitWaiting()
     {
         var handlerId = NewHandlerId();
@@ -104,7 +101,6 @@ public sealed class WorkerTelemetryTests
     }
 
     [Test]
-    [Ignore("Defect #227: worker emits waiting-for-input after the run is superseded by a terminal failure.")]
     public async Task WorkerTelemetry_SupersededWaiting_DoesNotEmitWaiting()
     {
         var handlerId = NewHandlerId();
@@ -133,7 +129,6 @@ public sealed class WorkerTelemetryTests
     }
 
     [Test]
-    [Ignore("Defect #228: worker does not emit agent.run.failed for a confirmed terminal failure.")]
     public async Task WorkerTelemetry_TerminalFailure_EmitsFailedOnce()
     {
         var handlerId = NewHandlerId();
@@ -158,7 +153,6 @@ public sealed class WorkerTelemetryTests
     }
 
     [Test]
-    [Ignore("Defect #228: worker does not emit agent.run.retried for a committed retry transition.")]
     public async Task WorkerTelemetry_RetryThenSuccess_EmitsCommittedOutcomes()
     {
         var handlerId = NewHandlerId();

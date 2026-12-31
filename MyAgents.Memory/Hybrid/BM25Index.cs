@@ -277,29 +277,7 @@ public sealed class BM25Index
 
     private static bool MatchesMetadata(
         IReadOnlyDictionary<string, string>? metadata,
-        IReadOnlyDictionary<string, string>? filters)
-    {
-        if (filters is null || filters.Count == 0)
-        {
-            return true;
-        }
-
-        if (metadata is null)
-        {
-            return false;
-        }
-
-        foreach (var (key, value) in filters)
-        {
-            if (!metadata.TryGetValue(key, out var existing) ||
-                !string.Equals(existing, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+        IReadOnlyDictionary<string, string>? filters) => MetadataFilter.Matches(metadata, filters);
 
     private void RemoveInternal(string docId, int docIdx)
     {
@@ -365,6 +343,11 @@ public sealed class BM25Index
             }
 
             var length = i - start;
+            while (length > 0 && span[start + length - 1] == '.')
+            {
+                length--;
+            }
+
             if (length >= 2)
             {
                 var token = string.Create(length, (text, start), static (dst, state) =>

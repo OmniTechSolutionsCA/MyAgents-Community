@@ -72,7 +72,7 @@ public sealed class TurnSafetyEdgeCaseUnitTests
     /// An empty or blank entry in a blocklist (for example from a trailing comma in configuration) matches every
     /// reply. Records what happens.
     /// </summary>
-    [TestCase("", Ignore = "Defect #140: an empty blocklist phrase blocks every reply")]
+    [TestCase("")]
     [TestCase("   ")]
     public async Task Blocklist_ABlankEntry_DoesNotBlockEveryReply(string entry)
     {
@@ -569,7 +569,6 @@ public sealed class TurnSafetyEdgeCaseUnitTests
     /// The non-streaming path counts only transient errors as failures. A streamed turn that fails with a
     /// non-transient error, or that the caller stops reading early, should not open the circuit either.
     /// </summary>
-    [Ignore("Defect #139: streaming breaker counts non-transient errors and early stops")]
     [TestCase("early-stop")]
     public async Task Breaker_Streaming_OnlyTransientErrorsCountAsFailures(string scenario)
     {

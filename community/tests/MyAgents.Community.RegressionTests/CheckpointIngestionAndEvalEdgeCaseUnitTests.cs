@@ -152,7 +152,6 @@ public sealed class CheckpointIngestionAndEvalEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #169: save fails while a load reads the file")]
     public async Task Checkpointer_LoadDuringConcurrentSaves_NeverSeesAPartialFile()
     {
         var cp = new FileSystemCheckpointer(_dir);
@@ -257,7 +256,6 @@ public sealed class CheckpointIngestionAndEvalEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #170: duplicate source in a batch leaves stale chunks")]
     public async Task Ingest_SameSourceTwiceInOneBatch_TheLastVersionWinsCompletely()
     {
         // A batch that contains a long and then a short version of one source should leave only the short version,

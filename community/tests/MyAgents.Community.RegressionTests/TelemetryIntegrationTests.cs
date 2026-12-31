@@ -18,10 +18,6 @@ namespace MyAgents.Tests;
 [CancelAfter(180_000)]
 public sealed class TelemetryIntegrationTests
 {
-    private const string DuplicateTurnDurationDefect =
-        "Known defect: https://github.com/OmniTechSolutionsCA/MyAgents-Community/issues/109 " +
-        "(agent.turn.duration_ms is recorded twice per turn)";
-
     private IChatClient _chat = null!;
 
     private sealed record MetricSample(string Name, double Value, IReadOnlyDictionary<string, object?> Tags);
@@ -132,7 +128,6 @@ public sealed class TelemetryIntegrationTests
     }
 
     [Test]
-    [Ignore(DuplicateTurnDurationDefect)]
     public async Task Telemetry_TurnDurationIsRecordedOncePerTurn()
     {
         var capture = await CaptureTwoToolTurnAsync("telemetry-defect-1", TestContext.CurrentContext.CancellationToken);
@@ -142,7 +137,7 @@ public sealed class TelemetryIntegrationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(turnSpanCount, Is.EqualTo(1), "Expected one agent.turn span per turn.");
+            Assert.That(turnSpanCount, Is.EqualTo(2), "Expected the feature and runtime agent.turn spans.");
             Assert.That(durationSampleCount, Is.EqualTo(1), "Expected one agent.turn.duration_ms sample per turn.");
         });
     }

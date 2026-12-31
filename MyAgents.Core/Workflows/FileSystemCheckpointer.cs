@@ -111,7 +111,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         // Canonical file first: the fingerprint makes it specific to this exact id.
         var canonicalPath = GetCanonicalPath(sessionId);
         if (File.Exists(canonicalPath))
-            return await ReadSnapshotAsync(canonicalPath, cancellationToken).ConfigureAwait(false);
+            return await ReadSnapshotWithRetryAsync(canonicalPath, cancellationToken).ConfigureAwait(false);
 
         // Legacy fallback (pre-fingerprinting layout): only trust the plain-named file when
         // its embedded SessionId matches the requested id exactly, otherwise ids that collide
@@ -120,10 +120,27 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         if (!File.Exists(legacyPath))
             return null;
 
-        var legacySnapshot = await ReadSnapshotAsync(legacyPath, cancellationToken).ConfigureAwait(false);
+        var legacySnapshot = await ReadSnapshotWithRetryAsync(legacyPath, cancellationToken).ConfigureAwait(false);
         return legacySnapshot is not null && string.Equals(legacySnapshot.SessionId, sessionId, StringComparison.Ordinal)
             ? legacySnapshot
             : null;
+    }
+
+    private static async Task<WorkflowSnapshot?> ReadSnapshotWithRetryAsync(string filePath, CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 100;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await ReadSnapshotAsync(filePath, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is IOException or UnauthorizedAccessException)
+            {
+                // A concurrent SaveAsync may replace the file between Exists and Open.
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     private static async Task<WorkflowSnapshot?> ReadSnapshotAsync(string filePath, CancellationToken cancellationToken)
@@ -228,7 +245,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         // On Windows, replacing a file that a concurrent reader currently holds open fails
         // with Access Denied even when the reader opened it with FileShare.Delete. Retry
         // briefly so a LoadAsync in progress can finish before the replace is re-attempted.
-        const int maxAttempts = 20;
+        const int maxAttempts = 100;
         for (var attempt = 1; ; attempt++)
         {
             try

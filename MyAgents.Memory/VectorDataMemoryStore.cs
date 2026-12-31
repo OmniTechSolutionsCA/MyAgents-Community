@@ -104,7 +104,7 @@ public sealed class VectorDataMemoryRecord
         };
     }
 
-    internal static string ComposeId(string ns, string key) => $"{ns}|{key}";
+    internal static string ComposeId(string ns, string key) => $"{ns.Length}:{ns}{key}";
 }
 
 /// <summary>
@@ -536,29 +536,7 @@ public sealed class VectorDataMemoryStore : IVectorMemoryStore, IMemoryStoreChan
 
     private static bool MatchesMetadata(
         IReadOnlyDictionary<string, string>? metadata,
-        IReadOnlyDictionary<string, string>? filters)
-    {
-        if (filters is null || filters.Count == 0)
-        {
-            return true;
-        }
-
-        if (metadata is null)
-        {
-            return false;
-        }
-
-        foreach (var (key, value) in filters)
-        {
-            if (!metadata.TryGetValue(key, out var existing) ||
-                !string.Equals(existing, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+        IReadOnlyDictionary<string, string>? filters) => MetadataFilter.Matches(metadata, filters);
 
     private void Notify(MemoryStoreChangedEvent change)
     {

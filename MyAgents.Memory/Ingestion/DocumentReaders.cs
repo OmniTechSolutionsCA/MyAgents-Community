@@ -131,6 +131,7 @@ public sealed class HtmlDocumentReader : IDocumentReader
         }
 
         var builder = new StringBuilder(html.Length / 2);
+        var state = new HtmlParseState();
         var i = 0;
 
         while (i < html.Length)
@@ -187,7 +188,7 @@ public sealed class HtmlDocumentReader : IDocumentReader
                     continue;
                 }
 
-                HandleStructuralTag(builder, tagName, isClosing);
+                HandleStructuralTag(builder, tagName, isClosing, state);
             }
             else
             {
@@ -209,11 +210,24 @@ public sealed class HtmlDocumentReader : IDocumentReader
         tagName.Equals("noscript".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         tagName.Equals("head".AsSpan(), StringComparison.OrdinalIgnoreCase);
 
-    private static void HandleStructuralTag(StringBuilder builder, ReadOnlySpan<char> tagName, bool isClosing)
+    private static void HandleStructuralTag(StringBuilder builder, ReadOnlySpan<char> tagName, bool isClosing, HtmlParseState state)
     {
+        if (tagName.Equals("title".AsSpan(), StringComparison.OrdinalIgnoreCase))
+        {
+            if (isClosing)
+            {
+                EnsureNewline(builder, 1);
+                state.LastWasTitle = true;
+            }
+            return;
+        }
+
+        var followedTitle = state.LastWasTitle;
+        state.LastWasTitle = false;
+
         if (tagName.Length == 2 && (tagName[0] == 'h' || tagName[0] == 'H') && tagName[1] is >= '1' and <= '6')
         {
-            EnsureNewline(builder, 2);
+            EnsureNewline(builder, isClosing ? 2 : followedTitle ? 1 : 2);
             if (!isClosing)
             {
                 var level = tagName[1] - '0';
@@ -246,7 +260,7 @@ public sealed class HtmlDocumentReader : IDocumentReader
             tagName.Equals("blockquote".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
             tagName.Equals("pre".AsSpan(), StringComparison.OrdinalIgnoreCase))
         {
-            EnsureNewline(builder, 2);
+            EnsureNewline(builder, isClosing ? 2 : followedTitle ? 1 : 2);
             return;
         }
 
@@ -258,6 +272,11 @@ public sealed class HtmlDocumentReader : IDocumentReader
                 builder.Append(' ');
             }
         }
+    }
+
+    private sealed class HtmlParseState
+    {
+        public bool LastWasTitle { get; set; }
     }
 
     private static void AppendDecodedText(StringBuilder builder, ReadOnlySpan<char> textSpan)
@@ -355,6 +374,7 @@ public sealed class HtmlDocumentReader : IDocumentReader
         var lines = text.Split('\n');
         var sb = new StringBuilder(text.Length);
         var consecutiveEmpty = 0;
+        var hadBlankLine = false;
 
         for (var i = 0; i < lines.Length; i++)
         {
@@ -362,19 +382,29 @@ public sealed class HtmlDocumentReader : IDocumentReader
             if (line.Length == 0)
             {
                 consecutiveEmpty++;
-                if (consecutiveEmpty <= 1 && sb.Length > 0)
+                if (consecutiveEmpty == 1 && sb.Length > 0)
                 {
                     sb.Append('\n');
                 }
+                hadBlankLine = true;
             }
             else
             {
-                consecutiveEmpty = 0;
-                if (sb.Length > 0 && sb[^1] != '\n')
+                if (sb.Length > 0)
                 {
-                    sb.Append('\n');
+                    if (sb[^1] != '\n')
+                    {
+                        sb.Append('\n');
+                    }
+                    else if (hadBlankLine)
+                    {
+                        sb.Append('\n');
+                    }
                 }
+
                 sb.Append(line);
+                consecutiveEmpty = 0;
+                hadBlankLine = false;
             }
         }
 
@@ -491,12 +521,118 @@ public sealed class CompositeDocumentReader : IDocumentReader
             return HtmlDocumentReader.ParseHtml(text, source, metadata);
         }
 
+        var normalizedHint = string.IsNullOrWhiteSpace(hint)
+            ? null
+            : HtmlDocumentReader.NormalizeMediaOrExtension(hint);
+        if (normalizedHint is ".md" or ".markdown" or "text/markdown" &&
+            TryExtractFrontMatter(text, out var body, out var frontMatterTitle, out var frontMatterMetadata))
+        {
+            var mergedMetadata = MergeMetadata(metadata, frontMatterMetadata);
+            return new IngestDocument(
+                Source: source,
+                Content: body,
+                Title: frontMatterTitle ?? TryExtractMarkdownH1Title(body.AsSpan()),
+                Metadata: mergedMetadata);
+        }
+
         var title = TryExtractMarkdownH1Title(text.AsSpan());
         return new IngestDocument(
             Source: source,
             Content: text,
             Title: title,
             Metadata: metadata);
+    }
+
+    private static IReadOnlyDictionary<string, string>? MergeMetadata(
+        IReadOnlyDictionary<string, string>? callerMetadata,
+        IReadOnlyDictionary<string, string>? frontMatterMetadata)
+    {
+        if (frontMatterMetadata is null || frontMatterMetadata.Count == 0)
+        {
+            return callerMetadata;
+        }
+
+        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (callerMetadata is not null)
+        {
+            foreach (var (key, value) in callerMetadata)
+            {
+                merged[key] = value;
+            }
+        }
+
+        foreach (var (key, value) in frontMatterMetadata)
+        {
+            merged[key] = value;
+        }
+
+        return merged;
+    }
+
+    private static bool TryExtractFrontMatter(
+        string text,
+        out string body,
+        out string? title,
+        out IReadOnlyDictionary<string, string>? metadata)
+    {
+        body = text;
+        title = null;
+        metadata = null;
+
+        var lines = text.Split('\n');
+        if (lines.Length < 3 || lines[0].Trim() != "---")
+        {
+            return false;
+        }
+
+        var closingIndex = -1;
+        for (var i = 1; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() is "---" or "...")
+            {
+                closingIndex = i;
+                break;
+            }
+        }
+
+        if (closingIndex < 0)
+        {
+            return false;
+        }
+
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 1; i < closingIndex; i++)
+        {
+            var line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            var separator = line.IndexOf(':', StringComparison.Ordinal);
+            if (separator <= 0)
+            {
+                continue;
+            }
+
+            var key = line[..separator].Trim();
+            var value = line[(separator + 1)..].Trim();
+            if (value.Length >= 2 &&
+                ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+            {
+                value = value[1..^1];
+            }
+
+            if (key.Length > 0)
+            {
+                values[key] = value;
+            }
+        }
+
+        values.TryGetValue("title", out title);
+        body = string.Join('\n', lines[(closingIndex + 1)..]);
+        metadata = values;
+        return true;
     }
 
     private static string? TryExtractMarkdownH1Title(ReadOnlySpan<char> text)

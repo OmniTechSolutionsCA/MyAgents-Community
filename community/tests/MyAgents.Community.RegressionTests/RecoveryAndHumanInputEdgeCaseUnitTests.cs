@@ -158,9 +158,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     [TestCaseSource(nameof(Backends))]
     public async Task RejectedClaimDuration_LeavesRunUnchanged(string kind)
     {
-        if (kind == "memory")
-            Assert.Ignore("Defect #220: InMemoryAgentRunBackend mutates the run before rejecting the lease duration.");
-
         var clock = new ManualClock(T0);
         var b = Backend(kind, clock);
         var sub = await b.SubmitAsync(Req());
@@ -176,9 +173,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     [TestCaseSource(nameof(Backends))]
     public async Task RejectedClaimDuration_AllowsSubsequentValidClaim(string kind)
     {
-        if (kind == "memory")
-            Assert.Ignore("Defect #220: InMemoryAgentRunBackend mutates the run before rejecting the lease duration.");
-
         var clock = new ManualClock(T0);
         var b = Backend(kind, clock);
         await b.SubmitAsync(Req());
@@ -192,7 +186,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #220: InMemoryAgentRunBackend mutates the run before rejecting the lease duration.")]
     public async Task RejectedClaimDuration_WithLeaseLimit_AllowsSubsequentValidClaim()
     {
         var clock = new ManualClock(T0);
@@ -258,9 +251,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     [TestCaseSource(nameof(Backends))]
     public async Task RejectedRetryDelay_LeavesRunAndLeaseUnchanged(string kind)
     {
-        if (kind == "memory")
-            Assert.Ignore("Defect #221: InMemoryAgentRunBackend mutates retry state before rejecting the delay.");
-
         var clock = new ManualClock(T0);
         var b = Backend(kind, clock);
         var sub = await b.SubmitAsync(Req());
@@ -277,9 +267,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     [TestCaseSource(nameof(Backends))]
     public async Task RejectedRetryDelay_AllowsSubsequentValidRetry(string kind)
     {
-        if (kind == "memory")
-            Assert.Ignore("Defect #221: InMemoryAgentRunBackend mutates retry state before rejecting the delay.");
-
         var clock = new ManualClock(T0);
         var b = Backend(kind, clock);
         var sub = await b.SubmitAsync(Req(maxAttempts: 3));
@@ -304,9 +291,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     [TestCaseSource(nameof(Backends))]
     public async Task RejectedRetryDelay_AfterValidRetry_PreservesTerminalExhaustion(string kind)
     {
-        if (kind == "memory")
-            Assert.Ignore("Defect #221: InMemoryAgentRunBackend mutates retry state before rejecting the delay.");
-
         var clock = new ManualClock(T0);
         var b = Backend(kind, clock);
         var sub = await b.SubmitAsync(Req(maxAttempts: 2));
@@ -375,7 +359,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
 
     [TestCase(0)]
     [TestCase(-1)]
-    [Ignore("Defect #230: replay accepts a nonpositive source execution window.")]
     public void CreateRequest_RejectsNonpositiveOriginalWindows(long windowTicks)
     {
         var record = ReplayRecord(T0.AddTicks(windowTicks));
@@ -391,7 +374,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #230: replay surfaces the raw DateTime overflow instead of a validation error.")]
     public void CreateRequest_RejectsUnrepresentableRebasedDeadline()
     {
         var record = ReplayRecord(T0.AddMinutes(10));
@@ -420,7 +402,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [TestCaseSource(nameof(Backends))]
-    [Ignore("Defect #230: replay submits an already-expired run instead of rejecting the source window.")]
     public async Task Replay_NonpositiveSourceWindow_ThrowsWithoutSubmitting(string kind)
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -797,7 +778,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
 
     [TestCase(0)]
     [TestCase(-1)]
-    [Ignore("Defect #222: nonpositive handoff caps must be rejected before dispatch.")]
     public async Task Handoff_RejectsNonPositiveMaxHopsBeforeDispatch(int maxHops)
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -818,7 +798,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #222: the next-speaker selector runs after the final permitted hop.")]
     public async Task Handoff_DoesNotSelectNextAgentAfterFinalHop()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -840,7 +819,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #222: a final-hop selector exception replaces a successful result.")]
     public async Task Handoff_FinalHopSelectorExceptionDoesNotReplaceResult()
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -875,7 +853,6 @@ public sealed class RecoveryAndHumanInputEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #223: handoff does not reset stateful termination between independent runs.")]
     public async Task TerminationIsolation_Handoff_RepeatedRunsStartFresh()
     {
         var ct = TestContext.CurrentContext.CancellationToken;

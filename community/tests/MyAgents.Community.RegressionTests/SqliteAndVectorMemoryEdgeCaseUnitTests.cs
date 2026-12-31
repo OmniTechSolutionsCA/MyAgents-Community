@@ -237,7 +237,6 @@ public sealed class SqliteAndVectorMemoryEdgeCaseUnitTests
 
     [TestCase(Vector)]
     [TestCase(Sqlite)]
-    [Ignore("Defect #151: metadata filter keys are not case-insensitive")]
     public async Task VectorSearch_MetadataFilterKeys_AreCaseInsensitive(string kind)
     {
         // The contract says "case-insensitive metadata filters". The entry's metadata uses an ordinary
@@ -251,7 +250,6 @@ public sealed class SqliteAndVectorMemoryEdgeCaseUnitTests
 
     [TestCase(Vector)]
     [TestCase(Sqlite)]
-    [Ignore("Defect #151: metadata filter keys are not case-insensitive")]
     public async Task VectorSearch_MetadataFilterKeys_MultipleCaseVariantKeys_Match(string kind)
     {
         var ct = TestContext.CurrentContext.CancellationToken;
@@ -478,7 +476,6 @@ public sealed class SqliteAndVectorMemoryEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #152: LoadSnapshotAsync leaves a partial import")]
     public async Task Vector_LoadSnapshot_MalformedEntry_LoadsNothing()
     {
         // The second entry has no embedding. A failed load should not leave the first entry half-imported.
@@ -491,7 +488,6 @@ public sealed class SqliteAndVectorMemoryEdgeCaseUnitTests
     }
 
     [Test]
-    [Ignore("Defect #152: LoadSnapshotAsync leaves a partial import")]
     public async Task Vector_LoadSnapshot_MalformedEntry_PreservesExistingEntries()
     {
         var ct = TestContext.CurrentContext.CancellationToken;

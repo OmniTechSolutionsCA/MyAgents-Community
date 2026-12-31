@@ -29,6 +29,9 @@ jobs:
       contents: read
       actions: read
       security-events: write
+    env:
+      # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+      LEAN_NUM_THREADS: "2"
 
     steps:
       - name: Check out source
