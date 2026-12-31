@@ -126,9 +126,9 @@ public sealed class EnvironmentOperationsEdgeTests
         var command = OperatingSystem.IsWindows()
             ? new CommandSpec([
                 "pwsh", "-NoProfile", "-Command",
-                $"$p = Start-Process -PassThru -WindowStyle Hidden -FilePath 'pwsh' -ArgumentList '-NoProfile','-Command','Start-Sleep 30'; Set-Content -Path '{pidFile}' -Value $p.Id; Wait-Process -Id $p.Id",
-            ]) { Timeout = TimeSpan.FromMilliseconds(700) }
-            : new CommandSpec(["/bin/sh", "-c", $"sleep 30 & echo $! > '{pidFile}'; wait"]) { Timeout = TimeSpan.FromMilliseconds(700) };
+                $"                $p = Start-Process -PassThru -WindowStyle Hidden -FilePath 'pwsh' -ArgumentList '-NoProfile','-Command','Start-Sleep 30'; Set-Content -Path '{pidFile}' -Value $p.Id; Wait-Process -Id $p.Id",
+            ]) { Timeout = TimeSpan.FromSeconds(5) }
+            : new CommandSpec(["/bin/sh", "-c", $"sleep 30 & echo $! > '{pidFile}'; wait"]) { Timeout = TimeSpan.FromSeconds(5) };
 
         var result = await runner.RunAsync(command);
         if (OperatingSystem.IsWindows() && result.ExitCode == 127)

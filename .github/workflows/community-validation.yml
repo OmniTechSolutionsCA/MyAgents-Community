@@ -50,10 +50,11 @@ jobs:
         if: matrix.os != 'macos-latest'
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
 
-      # The Selvage toolchain lock only ships Linux and Windows archives, so macOS builds without proofs.
-      - name: Build Release (macOS)
+      # The Selvage toolchain lock only ships Linux and Windows archives, so macOS uses Debug,
+      # which does not run proof verification.
+      - name: Build (macOS)
         if: matrix.os == 'macos-latest'
-        run: dotnet build MyAgents.Community.slnx --no-restore -c Release -p:SelvageVerifyOnBuild=false
+        run: dotnet build MyAgents.Community.slnx --no-restore -c Debug
 
       # The PostgreSQL fixtures start containers through Testcontainers, so a registry outage surfaces as failing
       # database tests with no hint at the cause. Pull the images first, where the failure is labelled.
@@ -72,20 +73,27 @@ jobs:
 
       - name: Enforce coverage floors
         if: matrix.os == 'ubuntu-latest'
-        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+        run: |
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net10.0.xml
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net11.0.xml
 
       - name: Upload coverage report
         if: matrix.os == 'ubuntu-latest' && always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: artifacts/coverage/coverage.xml
+          path: artifacts/coverage/coverage.*.xml
           if-no-files-found: warn
           retention-days: 30
 
       - name: Test Release (without Linux Docker)
-        if: matrix.os != 'ubuntu-latest'
+        if: matrix.os == 'windows-latest'
         run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
 
+      - name: Test (macOS)
+        if: matrix.os == 'macos-latest'
+        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Debug --filter "TestCategory!=Docker&TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
+
       - name: Pack Community libraries
+        if: matrix.os != 'macos-latest'
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages

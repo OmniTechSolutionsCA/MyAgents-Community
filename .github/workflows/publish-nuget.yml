@@ -108,7 +108,9 @@ jobs:
           -p:CollectCoverage=true
 
       - name: Enforce coverage floors
-        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+        run: |
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net10.0.xml
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net11.0.xml
 
       - name: Pack (package validation and symbol packages)
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages
