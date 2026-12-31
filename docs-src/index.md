@@ -3,7 +3,7 @@
 **The Agent Execution Runtime for .NET 10 and .NET 11.**
 
 [![NuGet Version](https://img.shields.io/nuget/v/MyAgents.Core)](https://www.nuget.org/packages/MyAgents.Core)
-[![Target Framework](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
+[![Target Framework](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/LICENSE)
 [![GitHub Workflow](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions)
 
