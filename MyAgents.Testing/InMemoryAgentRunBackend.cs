@@ -306,6 +306,9 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         lock (_sync)
         {
             var now = _timeProvider.GetUtcNow();
+            if (leaseDuration > DateTimeOffset.MaxValue - now)
+                throw new ArgumentOutOfRangeException(nameof(leaseDuration), "The lease duration cannot be represented.");
+
             foreach (var run in _runs.Values)
             {
                 if (run.Status == AgentRunStatus.Leased && run.LeaseExpiresAt <= now)
@@ -582,6 +585,9 @@ public sealed class InMemoryAgentRunBackend : IAgentRunBackend, IAgentRunBatchCa
         lock (_sync)
         {
             var now = _timeProvider.GetUtcNow();
+            if (retryDelay > DateTimeOffset.MaxValue - now)
+                throw new ArgumentOutOfRangeException(nameof(retryDelay), "The retry delay cannot be represented.");
+
             if (!TryGetCurrentLease(lease, now, out var run))
                 return ValueTask.FromResult(false);
 

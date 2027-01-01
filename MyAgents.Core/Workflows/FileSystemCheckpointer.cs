@@ -108,22 +108,56 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
-        // Canonical file first: the fingerprint makes it specific to this exact id.
-        var canonicalPath = GetCanonicalPath(sessionId);
-        if (File.Exists(canonicalPath))
-            return await ReadSnapshotAsync(canonicalPath, cancellationToken).ConfigureAwait(false);
+        // Serialize with SaveAsync so a reader cannot keep the destination open while the
+        // writer tries to replace it. The retry in ReadSnapshotWithRetryAsync still covers
+        // readers from other processes.
+        var lockEntry = AcquireLockEntry(sessionId);
+        var acquired = false;
+        try
+        {
+            await lockEntry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
 
-        // Legacy fallback (pre-fingerprinting layout): only trust the plain-named file when
-        // its embedded SessionId matches the requested id exactly, otherwise ids that collide
-        // case-insensitively or through sanitization would read another session's state.
-        var legacyPath = GetLegacyPath(sessionId);
-        if (!File.Exists(legacyPath))
-            return null;
+            // Canonical file first: the fingerprint makes it specific to this exact id.
+            var canonicalPath = GetCanonicalPath(sessionId);
+            if (File.Exists(canonicalPath))
+                return await ReadSnapshotWithRetryAsync(canonicalPath, cancellationToken).ConfigureAwait(false);
 
-        var legacySnapshot = await ReadSnapshotAsync(legacyPath, cancellationToken).ConfigureAwait(false);
-        return legacySnapshot is not null && string.Equals(legacySnapshot.SessionId, sessionId, StringComparison.Ordinal)
-            ? legacySnapshot
-            : null;
+            // Legacy fallback (pre-fingerprinting layout): only trust the plain-named file when
+            // its embedded SessionId matches the requested id exactly, otherwise ids that collide
+            // case-insensitively or through sanitization would read another session's state.
+            var legacyPath = GetLegacyPath(sessionId);
+            if (!File.Exists(legacyPath))
+                return null;
+
+            var legacySnapshot = await ReadSnapshotWithRetryAsync(legacyPath, cancellationToken).ConfigureAwait(false);
+            return legacySnapshot is not null && string.Equals(legacySnapshot.SessionId, sessionId, StringComparison.Ordinal)
+                ? legacySnapshot
+                : null;
+        }
+        finally
+        {
+            if (acquired)
+                lockEntry.Semaphore.Release();
+            ReleaseLockEntry(sessionId, lockEntry);
+        }
+    }
+
+    private static async Task<WorkflowSnapshot?> ReadSnapshotWithRetryAsync(string filePath, CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 100;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await ReadSnapshotAsync(filePath, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is IOException or UnauthorizedAccessException)
+            {
+                // A concurrent SaveAsync may replace the file between Exists and Open.
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     private static async Task<WorkflowSnapshot?> ReadSnapshotAsync(string filePath, CancellationToken cancellationToken)
@@ -228,7 +262,7 @@ public sealed class FileSystemCheckpointer : IWorkflowCheckpointer
         // On Windows, replacing a file that a concurrent reader currently holds open fails
         // with Access Denied even when the reader opened it with FileShare.Delete. Retry
         // briefly so a LoadAsync in progress can finish before the replace is re-attempted.
-        const int maxAttempts = 20;
+        const int maxAttempts = 100;
         for (var attempt = 1; ; attempt++)
         {
             try

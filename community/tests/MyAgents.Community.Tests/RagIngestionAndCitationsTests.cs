@@ -438,7 +438,7 @@ public sealed class RagIngestionAndCitationsTests
             Assert.That(batchResult.TotalChunks, Is.EqualTo(1));
             Assert.That(batchResult.TotalReplacedChunks, Is.EqualTo(0));
             Assert.That(batchResult.Documents, Has.Count.EqualTo(2));
-            Assert.That(batchResult.Documents[0].Chunks, Is.Empty);
+            Assert.That(batchResult.Documents[0].Chunks, Has.Count.EqualTo(3));
             Assert.That(batchResult.Documents[1].Chunks, Has.Count.EqualTo(1));
             Assert.That(stored, Has.Count.EqualTo(1));
             Assert.That(stored[0].Key, Is.EqualTo("doc://dup-source#chunk-0000"));

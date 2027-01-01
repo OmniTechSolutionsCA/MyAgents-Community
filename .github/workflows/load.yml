@@ -28,12 +28,17 @@ jobs:
     name: Load and soak (PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+      LEAN_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore
         run: dotnet restore MyAgents.Community.slnx

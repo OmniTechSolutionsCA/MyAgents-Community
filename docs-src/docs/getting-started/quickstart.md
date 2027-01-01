@@ -4,7 +4,7 @@ In this guide, you will build and run your first tool-calling AI agent using MyA
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 10 SDK or .NET 11 SDK](https://dotnet.microsoft.com/download)
 - An API key for an LLM provider (e.g., OpenAI, Azure OpenAI, Ollama, or Anthropic) or an in-memory test runtime.
 
 ## Fastest Path: Scaffold with `dotnet new`

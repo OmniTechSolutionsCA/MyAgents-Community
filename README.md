@@ -4,15 +4,15 @@
 
 # MyAgents Community
 
-**The Agent Execution Runtime for .NET 10.**
+**The Agent Execution Runtime for .NET 10 and .NET 11.**
 
 [![Community validation](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/workflows/community-validation.yml/badge.svg?branch=main)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions/workflows/community-validation.yml)
 [![PR checks](https://img.shields.io/badge/PR%20checks-view-24292f?logo=github)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/pulls)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](#getting-started)
+[![.NET 10 and .NET 11](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4?logo=dotnet&logoColor=white)](#getting-started)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Release: 2.4.2](https://img.shields.io/badge/release-2.4.2-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
+[![Release: 2.5.0](https://img.shields.io/badge/release-2.5.0-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/releases)
 [![NuGet](https://img.shields.io/nuget/v/MyAgents.Core?label=NuGet&logo=nuget)](https://www.nuget.org/packages/MyAgents.Core/)
-[![Status: General Availability](https://img.shields.io/badge/status-GA%202.4.2-brightgreen)](#project-status)
+[![Status: General Availability](https://img.shields.io/badge/status-GA%202.5.0-brightgreen)](#project-status)
 
 **Explore:** [Documentation Site](https://omnitechsolutionsca.github.io/MyAgents-Community/) · [Quick start](#getting-started) · [Capabilities](#capabilities) ·
 [Architecture](#architecture) · [Packages](#packages) · [Examples & Samples](#examples) ·
@@ -21,7 +21,7 @@
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 MyAgents Community is a modular, NativeAOT-ready, and provider-neutral **agent
-execution runtime** for .NET 10. Models are swappable plugins via `Microsoft.Extensions.AI`'s
+execution runtime** for .NET 10 and .NET 11. Models are swappable plugins via `Microsoft.Extensions.AI`'s
 `IChatClient`, while MyAgents owns durable worker execution, mid-turn crash recovery, UTC scheduling,
 fail-closed tenant isolation, execution budgets, OpenTelemetry control-plane metrics, compile-time
 `[AgentTool]` generation, and deterministic model-free testing.
@@ -185,7 +185,7 @@ All packages are published on
 
 ### Install from NuGet
 
-The fastest way to try MyAgents is to add the packages to an existing .NET 10
+The fastest way to try MyAgents is to add the packages to an existing .NET 10 or .NET 11
 project:
 
 ```powershell
@@ -216,7 +216,7 @@ dotnet add package MyAgents.Generators
 
 ### Requirements
 
-- .NET 10 SDK
+- .NET 10 SDK or .NET 11 SDK
 
 ### Build and test from source
 
@@ -323,7 +323,7 @@ Every release is gated by measurement, not by a checklist:
 Verify a package you downloaded:
 
 ```powershell
-gh attestation verify MyAgents.Core.2.4.2.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
+gh attestation verify MyAgents.Core.2.5.0.nupkg --repo OmniTechSolutionsCA/MyAgents-Community
 ```
 
 ### Live model evidence
@@ -351,7 +351,7 @@ security fixes only until 2027-12-10.
 
 ## Project status
 
-The current release line is **`2.x`**, published as **2.4.2** and generally available. **`1.x`** (last published 1.6.0)
+The current release line is **`2.x`**, published as **2.5.0** and generally available. **`1.x`** (last published 1.6.0)
 receives security fixes for twelve months after the 2.0.0 GA and then moves to unsupported. Both follow the support
 policy in
 [Support & Versioning](https://omnitechsolutionsca.github.io/MyAgents-Community/docs/releases/support-and-versioning.html),

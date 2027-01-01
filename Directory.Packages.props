@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageVersion Include="CommunityToolkit.VectorData.InMemory" Version="1.0.1" />
+    <PackageVersion Include="Selvage.Build" Version="1.1.0" />
     <!--
       Pinned above the transitive resolution: 11.0.0 is affected by CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, high), fixed
       in 11.0.1. CentralPackageTransitivePinningEnabled applies the pin to packages that bring it in transitively.

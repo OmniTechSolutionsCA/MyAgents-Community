@@ -307,18 +307,7 @@ public sealed class PostgresVectorMemoryStore : IVectorMemoryStore, IAsyncDispos
 
     private static bool MatchesMetadata(
         IReadOnlyDictionary<string, string>? metadata,
-        IReadOnlyDictionary<string, string> filters)
-    {
-        if (metadata is null)
-            return false;
-
-        foreach (var (k, v) in filters)
-        {
-            if (!metadata.TryGetValue(k, out var actual) || !string.Equals(actual, v, StringComparison.OrdinalIgnoreCase))
-                return false;
-        }
-        return true;
-    }
+        IReadOnlyDictionary<string, string> filters) => MetadataFilter.Matches(metadata, filters);
 
     private static string FormatVector(ReadOnlySpan<float> values)
     {

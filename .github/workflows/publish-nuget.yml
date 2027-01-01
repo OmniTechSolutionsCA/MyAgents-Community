@@ -38,6 +38,8 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
+  # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+  LEAN_NUM_THREADS: "2"
 
 jobs:
   publish:
@@ -55,10 +57,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install .NET 10 SDK
+      - name: Install .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Resolve the version and verify the tag
         id: release
@@ -100,11 +104,13 @@ jobs:
       - name: Test Release with coverage (with Docker)
         run: >
           dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
-          --filter "TestCategory!=Load" --logger "trx;LogFileName=publish.trx"
+          --filter "TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=publish.trx"
           -p:CollectCoverage=true
 
       - name: Enforce coverage floors
-        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+        run: |
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net10.0.xml
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net11.0.xml
 
       - name: Pack (package validation and symbol packages)
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages
@@ -118,7 +124,7 @@ jobs:
           # Microsoft.Extensions.* dependency, so identical file names hold different bytes. A solution-level
           # --output is unsupported for exactly that reason.)
           fingerprints() {
-            find . -path '*/bin/Release/net10.0/*' -name '*.dll' ! -path './artifacts/*' -exec sha256sum {} + | sort -k2
+            find . \( -path '*/bin/Release/net10.0/*' -o -path '*/bin/Release/net11.0/*' \) -name '*.dll' ! -path './artifacts/*' -exec sha256sum {} + | sort -k2
           }
           # Two rebuilds, not "build then rebuild": an earlier step builds with coverage instrumentation, which
           # rewrites the assemblies in place, and comparing against that would fail for a reason unrelated to

@@ -178,22 +178,38 @@ public sealed partial class CircuitBreakerMiddleware : IAgentMiddleware
     {
         ThrowIfOpen();
 
-        // Track whether iteration completed successfully.
-        // The try/finally (no catch) is required because 'yield return' inside
-        // a try/catch is not permitted by the C# compiler.
-        var succeeded = false;
+        var completed = false;
+        var transientFailure = false;
         try
         {
-            await foreach (var chunk in next(context, cancellationToken).ConfigureAwait(false))
-                yield return chunk;
+            await using var enumerator = next(context, cancellationToken).GetAsyncEnumerator(cancellationToken);
+            while (true)
+            {
+                bool moved;
+                try
+                {
+                    moved = await enumerator.MoveNextAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!IsCancellation(ex) && _classifier.IsTransient(ex))
+                {
+                    transientFailure = true;
+                    throw;
+                }
 
-            succeeded = true;
+                if (!moved)
+                {
+                    completed = true;
+                    yield break;
+                }
+
+                yield return enumerator.Current;
+            }
         }
         finally
         {
-            if (succeeded)
+            if (completed)
                 OnSuccess();
-            else
+            else if (transientFailure)
                 OnFailure();
         }
     }

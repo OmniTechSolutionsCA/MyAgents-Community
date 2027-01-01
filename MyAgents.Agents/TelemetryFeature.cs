@@ -51,14 +51,15 @@ public static class MyAgentsActivitySource
 ///   gen_ai.usage.total_tokens    — PromptTokens + CompletionTokens
 /// On exception, the span status is set to Error with the exception message.
 /// </summary>
+/// <remarks>
+/// The chat runtime also emits an <c>agent.turn</c> span and the <c>agent.turn.duration_ms</c>
+/// histogram. This middleware deliberately leaves duration recording to the runtime so a turn
+/// that uses both produces one duration sample; it still records token and error counters.
+/// </remarks>
 public sealed class TelemetryMiddleware : IAgentMiddleware
 {
     // ── OTel Metrics ────────────────────────────────────────────────────────
     private static readonly Meter _meter = MyAgentsTelemetry.Meter;
-
-    /// <summary>Histogram of agent turn durations in milliseconds.</summary>
-    private static readonly Histogram<double> _turnLatency =
-        _meter.CreateHistogram<double>("agent.turn.duration_ms", "ms", "Duration of each agent turn.");
 
     /// <summary>Counter of prompt (input) tokens consumed per turn.</summary>
     private static readonly Counter<long> _promptTokens =
@@ -121,7 +122,6 @@ public sealed class TelemetryMiddleware : IAgentMiddleware
                 activity?.SetTag("gen_ai.usage.total_tokens", result.Telemetry.TotalTokens.Value);
 
             var sessionTag = new KeyValuePair<string, object?>("agent.session_id", context.SessionId);
-            _turnLatency.Record(result.Telemetry.TurnDuration.TotalMilliseconds, sessionTag);
             if (result.Telemetry.PromptTokens.HasValue)
                 _promptTokens.Add(result.Telemetry.PromptTokens.Value, sessionTag);
             if (result.Telemetry.CompletionTokens.HasValue)
@@ -250,7 +250,6 @@ public sealed class TelemetryMiddleware : IAgentMiddleware
         if (last is not null)
         {
             var sessionTag = new KeyValuePair<string, object?>("agent.session_id", context.SessionId);
-            _turnLatency.Record(last.Telemetry.TurnDuration.TotalMilliseconds, sessionTag);
             if (last.Telemetry.PromptTokens.HasValue)
                 _promptTokens.Add(last.Telemetry.PromptTokens.Value, sessionTag);
             if (last.Telemetry.CompletionTokens.HasValue)

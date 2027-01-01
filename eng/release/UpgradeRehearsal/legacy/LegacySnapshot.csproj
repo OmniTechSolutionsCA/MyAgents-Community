@@ -6,6 +6,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>
     <!-- A release tool that pins an old package: keep the repository analyzer policy off this project only. -->

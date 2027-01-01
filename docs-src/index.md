@@ -1,15 +1,15 @@
 # MyAgents Community
 
-**The Agent Execution Runtime for .NET 10.**
+**The Agent Execution Runtime for .NET 10 and .NET 11.**
 
 [![NuGet Version](https://img.shields.io/nuget/v/MyAgents.Core)](https://www.nuget.org/packages/MyAgents.Core)
-[![Target Framework](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
+[![Target Framework](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/blob/main/LICENSE)
 [![GitHub Workflow](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OmniTechSolutionsCA/MyAgents-Community/actions)
 
 ---
 
-MyAgents Community is a provider-neutral **Agent Execution Runtime** for .NET 10 built on `Microsoft.Extensions.AI`. Treat any LLM or local SLM as a swappable plugin while MAC owns durable multi-node worker execution, mid-turn checkpointing & HITL resume, recurring UTC scheduling, fail-closed tenant isolation, execution budgets, compile-time NativeAOT `[AgentTool]` generation, and deterministic model-free testing.
+MyAgents Community is a provider-neutral **Agent Execution Runtime** for .NET 10 and .NET 11 built on `Microsoft.Extensions.AI`. Treat any LLM or local SLM as a swappable plugin while MAC owns durable multi-node worker execution, mid-turn checkpointing & HITL resume, recurring UTC scheduling, fail-closed tenant isolation, execution budgets, compile-time NativeAOT `[AgentTool]` generation, and deterministic model-free testing.
 
 <div class="row" style="margin-top: 24px; margin-bottom: 24px;">
   <div class="col-md-4" style="margin-bottom: 16px;">

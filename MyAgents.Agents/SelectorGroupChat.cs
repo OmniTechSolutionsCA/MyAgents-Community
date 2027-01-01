@@ -70,6 +70,8 @@ public sealed class SelectorGroupChat
         IReadOnlyList<AgentMessage> initialMessages,
         CancellationToken cancellationToken = default)
     {
+        _options.Termination?.Reset();
+
         var conversation = new List<AgentMessage>(initialMessages);
         var turn = 0;
         var selectionReasoning = new List<string>();

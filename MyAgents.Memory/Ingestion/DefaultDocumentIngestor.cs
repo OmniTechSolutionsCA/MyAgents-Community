@@ -87,11 +87,7 @@ public sealed class DefaultDocumentIngestor : IDocumentIngestor
         for (var d = 0; d < documents.Count; d++)
         {
             var document = documents[d];
-            if (lastIndexBySource[document.Source] != d)
-            {
-                perDocChunks[d] = [];
-                continue;
-            }
+            var isEffective = lastIndexBySource[document.Source] == d;
 
             var chunkingOptions = document.ChunkingOptions ?? _defaultChunkingOptions;
             var textChunks = _chunker.Chunk(document.Content, chunkingOptions);
@@ -99,14 +95,17 @@ public sealed class DefaultDocumentIngestor : IDocumentIngestor
             var chunkCountText = textChunks.Count.ToString(CultureInfo.InvariantCulture);
 
             var docEntries = new MemoryEntry[textChunks.Count];
-            var sourceKeySet = new HashSet<string>(StringComparer.Ordinal);
-            newKeysBySource[document.Source] = sourceKeySet;
+            var sourceKeySet = isEffective ? new HashSet<string>(StringComparer.Ordinal) : null;
+            if (sourceKeySet is not null)
+            {
+                newKeysBySource[document.Source] = sourceKeySet;
+            }
 
             for (var i = 0; i < textChunks.Count; i++)
             {
                 var chunk = textChunks[i];
                 var key = $"{document.Source}#chunk-{i:D4}";
-                sourceKeySet.Add(key);
+                sourceKeySet?.Add(key);
 
                 var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 if (document.Metadata is not null)
@@ -130,7 +129,10 @@ public sealed class DefaultDocumentIngestor : IDocumentIngestor
                     CreatedAt: now);
 
                 docEntries[i] = entry;
-                allNewEntries.Add(entry);
+                if (isEffective)
+                {
+                    allNewEntries.Add(entry);
+                }
             }
 
             perDocChunks[d] = docEntries;

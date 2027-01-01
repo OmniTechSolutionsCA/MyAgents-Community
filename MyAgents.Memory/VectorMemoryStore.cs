@@ -381,7 +381,7 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
             return 0;
         }
 
-        var loaded = 0;
+        var pending = new List<(string Key, string Namespace, MemoryEntryRecord Record)>();
         foreach (var item in entriesElement.EnumerateArray())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -423,8 +423,7 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
                 vector[idx++] = num.GetSingle();
             }
 
-            var collection = _collections.GetOrAdd(ns, static _ => new NamespaceCollection());
-            var record = new MemoryEntryRecord
+            pending.Add((key, ns, new MemoryEntryRecord
             {
                 Key = key,
                 Namespace = ns,
@@ -432,14 +431,18 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
                 Metadata = metadata,
                 CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
                 Embedding = Normalize(vector),
-            };
+            }));
+        }
+
+        foreach (var (key, ns, record) in pending)
+        {
+            var collection = _collections.GetOrAdd(ns, static _ => new NamespaceCollection());
             collection.Entries[key] = record;
             var storedEntry = record.ToEntry();
             Notify(new MemoryStoreChangedEvent(MemoryStoreChangeKind.Set, storedEntry.Namespace, storedEntry.Key, storedEntry));
-            loaded++;
         }
 
-        return loaded;
+        return pending.Count;
     }
 
     /// <summary>
@@ -539,29 +542,7 @@ public sealed class VectorMemoryStore : IVectorMemoryStore, IMemoryStoreChangeNo
 
     private static bool MatchesMetadata(
         IReadOnlyDictionary<string, string>? metadata,
-        IReadOnlyDictionary<string, string>? filters)
-    {
-        if (filters is null || filters.Count == 0)
-        {
-            return true;
-        }
-
-        if (metadata is null)
-        {
-            return false;
-        }
-
-        foreach (var (key, value) in filters)
-        {
-            if (!metadata.TryGetValue(key, out var existing) ||
-                !string.Equals(existing, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+        IReadOnlyDictionary<string, string>? filters) => MetadataFilter.Matches(metadata, filters);
 
     private async ValueTask<ReadOnlyMemory<float>> EmbedAsync(string text, CancellationToken ct)
     {

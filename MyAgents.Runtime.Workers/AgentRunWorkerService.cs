@@ -130,12 +130,15 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
 
     private async Task ExecuteLeaseAsync(AgentRunLease lease, CancellationToken stoppingToken)
     {
+        var runStarted = Stopwatch.GetTimestamp();
         if (!_handlers.TryGetValue(lease.Request.HandlerId, out var handler))
         {
-            await _backend.FailAsync(
+            var failed = await _backend.FailAsync(
                 lease,
                 new AgentRunFailure("handler_not_found", "No handler is registered for this run.", Retryable: false),
                 stoppingToken).ConfigureAwait(false);
+            if (failed)
+                await EmitCommittedOutcomeAsync(lease, runStarted, stoppingToken).ConfigureAwait(false);
             return;
         }
 
@@ -146,10 +149,12 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             var remaining = deadline - _timeProvider.GetUtcNow();
             if (remaining <= TimeSpan.Zero)
             {
-                await _backend.FailAsync(
+                var failed = await _backend.FailAsync(
                     lease,
                     new AgentRunFailure("deadline_exceeded", "The run deadline elapsed before execution.", Retryable: false),
                     stoppingToken).ConfigureAwait(false);
+                if (failed)
+                    await EmitCommittedOutcomeAsync(lease, runStarted, stoppingToken).ConfigureAwait(false);
                 return;
             }
 
@@ -160,7 +165,7 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 LogDeadlineTimerFailed(_logger, lease.Request.HandlerId, lease.RunId, exception.GetType().Name);
-                await _backend.RetryAsync(
+                var retried = await _backend.RetryAsync(
                     lease,
                     new AgentRunFailure(
                         "deadline_timer_failed",
@@ -168,6 +173,8 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                         Retryable: true),
                     ComputeRetryDelay(lease.Attempt),
                     stoppingToken).ConfigureAwait(false);
+                if (retried)
+                    await EmitCommittedOutcomeAsync(lease, runStarted, stoppingToken).ConfigureAwait(false);
                 return;
             }
         }
@@ -177,7 +184,6 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
         using var runActivity = MyAgentsTelemetry.ActivitySource.StartActivity("agent.run");
         runActivity?.SetTag("agent.run_id", lease.RunId);
         runActivity?.SetTag("agent.handler_id", lease.Request.HandlerId);
-        var runStarted = Stopwatch.GetTimestamp();
 
         var stopReason = 0;
         using var heartbeatCancellation = CancellationTokenSource.CreateLinkedTokenSource(executionCancellation.Token);
@@ -229,7 +235,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                     new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
                     persistToken).ConfigureAwait(false);
                 if (failed)
+                {
                     await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
+                    await EmitCommittedOutcomeAsync(lease, runStarted, persistToken).ConfigureAwait(false);
+                }
                 return;
             }
 
@@ -238,7 +247,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 // The backend turns an acknowledged cancellation into Cancelled for the run.
                 var cancelled = await _backend.CompleteAsync(lease, cancellationToken: persistToken).ConfigureAwait(false);
                 if (cancelled)
+                {
                     await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
+                    await EmitCommittedOutcomeAsync(lease, runStarted, persistToken).ConfigureAwait(false);
+                }
                 return;
             }
 
@@ -250,9 +262,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 case AgentRunHandlerDisposition.Completed:
                     var completed = await _backend.CompleteAsync(lease, result.OutputJson, persistToken).ConfigureAwait(false);
                     if (completed)
+                    {
                         await ApplyTerminalEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
-                    MyAgentsTelemetry.RunsCompleted.Add(1, handlerTag);
-                    MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
+                        await EmitCommittedOutcomeAsync(lease, runStarted, persistToken).ConfigureAwait(false);
+                    }
                     break;
                 case AgentRunHandlerDisposition.WaitingForInput:
                     if (result.CheckpointJson is null || string.IsNullOrWhiteSpace(result.PendingInputDescription))
@@ -263,9 +276,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                         result.PendingInputDescription,
                         persistToken).ConfigureAwait(false);
                     if (waiting)
+                    {
                         await ApplySuspendEnvironmentPolicyAsync(environmentSession, persistToken).ConfigureAwait(false);
-                    MyAgentsTelemetry.RunsWaitingForInput.Add(1, handlerTag);
-                    MyAgentsTelemetry.RunDuration.Record(Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds, handlerTag);
+                        await EmitCommittedOutcomeAsync(lease, runStarted, persistToken).ConfigureAwait(false);
+                    }
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported run handler disposition '{result.Disposition}'.");
@@ -286,7 +300,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             {
                 var completed = await _backend.CompleteAsync(lease, cancellationToken: CancellationToken.None).ConfigureAwait(false);
                 if (completed)
+                {
                     await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
+                    await EmitCommittedOutcomeAsync(lease, runStarted, CancellationToken.None).ConfigureAwait(false);
+                }
                 return;
             }
 
@@ -298,7 +315,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                     new AgentRunFailure("deadline_exceeded", "The run deadline elapsed during execution.", Retryable: false),
                     CancellationToken.None).ConfigureAwait(false);
                 if (failed)
+                {
                     await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
+                    await EmitCommittedOutcomeAsync(lease, runStarted, CancellationToken.None).ConfigureAwait(false);
+                }
                 return;
             }
 
@@ -311,11 +331,13 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 lease.Attempt,
                 nameof(OperationCanceledException));
 
-            await _backend.RetryAsync(
+            var retried = await _backend.RetryAsync(
                 lease,
                 new AgentRunFailure("handler_cancelled", "The run handler cancelled its own execution.", Retryable: true),
                 ComputeRetryDelay(lease.Attempt),
                 CancellationToken.None).ConfigureAwait(false);
+            if (retried)
+                await EmitCommittedOutcomeAsync(lease, runStarted, CancellationToken.None).ConfigureAwait(false);
         }
         catch (EnvironmentCheckpointUnavailableException exception)
         {
@@ -328,7 +350,10 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                     Retryable: false),
                 CancellationToken.None).ConfigureAwait(false);
             if (failed)
+            {
                 await ApplyTerminalEnvironmentPolicyAsync(environmentSession, CancellationToken.None).ConfigureAwait(false);
+                await EmitCommittedOutcomeAsync(lease, runStarted, CancellationToken.None).ConfigureAwait(false);
+            }
         }
         catch (Exception exception)
         {
@@ -340,11 +365,13 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
                 exception.GetType().Name);
 
             var retryDelay = ComputeRetryDelay(lease.Attempt);
-            await _backend.RetryAsync(
+            var retried = await _backend.RetryAsync(
                 lease,
                 new AgentRunFailure("handler_failed", "The registered run handler failed; inspect worker diagnostics.", Retryable: true),
                 retryDelay,
                 CancellationToken.None).ConfigureAwait(false);
+            if (retried)
+                await EmitCommittedOutcomeAsync(lease, runStarted, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -360,6 +387,36 @@ internal sealed partial class AgentRunWorkerService : BackgroundService
             {
                 // Expected when the run ends or the worker is stopping.
             }
+        }
+    }
+
+    private async Task EmitCommittedOutcomeAsync(AgentRunLease lease, long runStarted, CancellationToken cancellationToken)
+    {
+        var record = await _backend.GetAsync(lease.RunId, cancellationToken).ConfigureAwait(false);
+        if (record is null)
+            return;
+
+        var handlerTag = new KeyValuePair<string, object?>("agent.handler_id", lease.Request.HandlerId);
+        var elapsedMs = Stopwatch.GetElapsedTime(runStarted).TotalMilliseconds;
+        switch (record.Status)
+        {
+            case AgentRunStatus.Succeeded:
+                MyAgentsTelemetry.RunsCompleted.Add(1, handlerTag);
+                MyAgentsTelemetry.RunDuration.Record(elapsedMs, handlerTag);
+                break;
+            case AgentRunStatus.WaitingForInput:
+                MyAgentsTelemetry.RunsWaitingForInput.Add(1, handlerTag);
+                MyAgentsTelemetry.RunDuration.Record(elapsedMs, handlerTag);
+                break;
+            case AgentRunStatus.RetryScheduled:
+                MyAgentsTelemetry.RunsRetried.Add(1, handlerTag);
+                MyAgentsTelemetry.RunDuration.Record(elapsedMs, handlerTag);
+                break;
+            case AgentRunStatus.Failed:
+            case AgentRunStatus.DeadlineExceeded:
+                MyAgentsTelemetry.RunsFailed.Add(1, handlerTag);
+                MyAgentsTelemetry.RunDuration.Record(elapsedMs, handlerTag);
+                break;
         }
     }
 

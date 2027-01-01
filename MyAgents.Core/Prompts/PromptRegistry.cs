@@ -105,14 +105,98 @@ public sealed class PromptRegistry
             .ThenByDescending(t => ParseVersion(t.Version))
             .ToList();
 
-    private static Version ParseVersion(string v)
+    private static SemanticVersion ParseVersion(string v) => SemanticVersion.Parse(v);
+
+    private sealed class SemanticVersion : IComparable<SemanticVersion>
     {
-        if (System.Version.TryParse(v, out var parsed))
-            return parsed;
-        // Fallback: treat single-segment strings like "1" as "1.0"
-        if (int.TryParse(v, out var major))
-            return new Version(major, 0);
-        return new Version(0, 0);
+        private readonly int _major;
+        private readonly int _minor;
+        private readonly int _patch;
+        private readonly string[] _prerelease;
+
+        private SemanticVersion(int major, int minor, int patch, string[] prerelease)
+        {
+            _major = major;
+            _minor = minor;
+            _patch = patch;
+            _prerelease = prerelease;
+        }
+
+        public static SemanticVersion Parse(string value)
+        {
+            var version = value.Trim();
+            var buildIndex = version.IndexOf('+', StringComparison.Ordinal);
+            if (buildIndex >= 0)
+            {
+                version = version[..buildIndex];
+            }
+
+            var prereleaseIndex = version.IndexOf('-', StringComparison.Ordinal);
+            var core = prereleaseIndex >= 0 ? version[..prereleaseIndex] : version;
+            var prerelease = prereleaseIndex >= 0
+                ? version[(prereleaseIndex + 1)..].Split('.', StringSplitOptions.RemoveEmptyEntries)
+                : [];
+
+            var parts = core.Split('.');
+            return new SemanticVersion(
+                ParsePart(parts, 0),
+                ParsePart(parts, 1),
+                ParsePart(parts, 2),
+                prerelease);
+        }
+
+        public int CompareTo(SemanticVersion? other)
+        {
+            if (other is null)
+            {
+                return 1;
+            }
+
+            var coreComparison = _major.CompareTo(other._major);
+            if (coreComparison != 0) return coreComparison;
+            coreComparison = _minor.CompareTo(other._minor);
+            if (coreComparison != 0) return coreComparison;
+            coreComparison = _patch.CompareTo(other._patch);
+            if (coreComparison != 0) return coreComparison;
+
+            if (_prerelease.Length == 0 || other._prerelease.Length == 0)
+            {
+                return _prerelease.Length == other._prerelease.Length ? 0 : _prerelease.Length == 0 ? 1 : -1;
+            }
+
+            var count = Math.Min(_prerelease.Length, other._prerelease.Length);
+            for (var i = 0; i < count; i++)
+            {
+                var left = _prerelease[i];
+                var right = other._prerelease[i];
+                var leftNumeric = int.TryParse(left, out var leftNumber);
+                var rightNumeric = int.TryParse(right, out var rightNumber);
+
+                int comparison;
+                if (leftNumeric && rightNumeric)
+                {
+                    comparison = leftNumber.CompareTo(rightNumber);
+                }
+                else if (leftNumeric != rightNumeric)
+                {
+                    comparison = leftNumeric ? -1 : 1;
+                }
+                else
+                {
+                    comparison = string.Compare(left, right, StringComparison.Ordinal);
+                }
+
+                if (comparison != 0)
+                {
+                    return comparison;
+                }
+            }
+
+            return _prerelease.Length.CompareTo(other._prerelease.Length);
+        }
+
+        private static int ParsePart(string[] parts, int index) =>
+            index < parts.Length && int.TryParse(parts[index], out var value) ? value : 0;
     }
 
     // ── Default implementation ─────────────────────────────────────────────

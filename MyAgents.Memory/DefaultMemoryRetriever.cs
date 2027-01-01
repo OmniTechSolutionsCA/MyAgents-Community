@@ -120,25 +120,8 @@ public sealed class DefaultMemoryRetriever : IMemoryRetriever
         return ranked;
     }
 
-    private static bool MatchesMetadata(MemoryEntry entry, IReadOnlyDictionary<string, string>? filters)
-    {
-        if (filters is null || filters.Count == 0)
-            return true;
-
-        if (entry.Metadata is null)
-            return false;
-
-        foreach (var pair in filters)
-        {
-            if (!entry.Metadata.TryGetValue(pair.Key, out var value) ||
-                !string.Equals(value, pair.Value, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool MatchesMetadata(MemoryEntry entry, IReadOnlyDictionary<string, string>? filters) =>
+        MetadataFilter.Matches(entry.Metadata, filters);
 
     private static double ScoreKeyword(string content, string? query)
     {

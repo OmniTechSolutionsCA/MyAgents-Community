@@ -29,15 +29,20 @@ jobs:
       contents: read
       actions: read
       security-events: write
+    env:
+      # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+      LEAN_NUM_THREADS: "2"
 
     steps:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Install .NET 10 SDK
+      - name: Install .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3

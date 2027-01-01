@@ -26,6 +26,8 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
+      # Selvage otherwise sizes Lean workers from available RAM; cap them to keep proof runs bounded.
+      LEAN_NUM_THREADS: "2"
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -34,16 +36,25 @@ jobs:
           # history and tags. A shallow clone would make the version gate skip, which is the failure it exists to catch.
           fetch-depth: 0
 
-      - name: Install .NET 10 SDK
+      - name: Install .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore
         run: dotnet restore MyAgents.Community.slnx
 
       - name: Build Release
+        if: matrix.os != 'macos-latest'
         run: dotnet build MyAgents.Community.slnx --no-restore -c Release
+
+      # The Selvage toolchain lock only ships Linux and Windows archives, so macOS uses Debug,
+      # which does not run proof verification.
+      - name: Build (macOS)
+        if: matrix.os == 'macos-latest'
+        run: dotnet build MyAgents.Community.slnx --no-restore -c Debug
 
       # The PostgreSQL fixtures start containers through Testcontainers, so a registry outage surfaces as failing
       # database tests with no hint at the cause. Pull the images first, where the failure is labelled.
@@ -57,25 +68,32 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: >
           dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release
-          --filter "TestCategory!=Load" --logger "trx;LogFileName=community.trx"
+          --filter "TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
           -p:CollectCoverage=true
 
       - name: Enforce coverage floors
         if: matrix.os == 'ubuntu-latest'
-        run: python eng/coverage/check-coverage.py artifacts/coverage/coverage.xml
+        run: |
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net10.0.xml
+          python eng/coverage/check-coverage.py artifacts/coverage/coverage.net11.0.xml
 
       - name: Upload coverage report
         if: matrix.os == 'ubuntu-latest' && always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: artifacts/coverage/coverage.xml
+          path: artifacts/coverage/coverage.*.xml
           if-no-files-found: warn
           retention-days: 30
 
       - name: Test Release (without Linux Docker)
-        if: matrix.os != 'ubuntu-latest'
-        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load" --logger "trx;LogFileName=community.trx"
+        if: matrix.os == 'windows-latest'
+        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Release --filter "TestCategory!=Docker&TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
+
+      - name: Test (macOS)
+        if: matrix.os == 'macos-latest'
+        run: dotnet test MyAgents.Community.slnx --no-build --no-restore -c Debug --filter "TestCategory!=Docker&TestCategory!=Load&TestCategory!=LiveModel" --logger "trx;LogFileName=community.trx"
 
       - name: Pack Community libraries
+        if: matrix.os != 'macos-latest'
         run: dotnet pack MyAgents.Community.slnx --no-build --no-restore -c Release -o artifacts/packages

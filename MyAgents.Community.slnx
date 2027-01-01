@@ -16,6 +16,7 @@
   <Project Path="MyAgents.AspNetCore/MyAgents.AspNetCore.csproj" />
   <Project Path="MyAgents.Templates/MyAgents.Templates.csproj" />
   <Project Path="community/tests/MyAgents.Community.Tests/MyAgents.Community.Tests.csproj" />
+  <Project Path="community/tests/MyAgents.Community.RegressionTests/MyAgents.Community.RegressionTests.csproj" />
   <Project Path="community/tests/MyAgents.Community.LoadTests/MyAgents.Community.LoadTests.csproj" />
   <Project Path="community/samples/ChatWithTools/ChatWithTools.csproj" />
   <Project Path="community/samples/LfmInventory/LfmInventory.csproj" />
