@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Targets **2.5.0**.
+Targets **2.5.1**.
+
+## [2.5.0] - 2026-12-31
 
 ### Added
 - **.NET 11 support.** All library packages now target `net10.0` and `net11.0`, CI installs both SDKs, and the regression suite runs on both frameworks. The `MyAgents.Generators` analyzer remains `netstandard2.0`.
